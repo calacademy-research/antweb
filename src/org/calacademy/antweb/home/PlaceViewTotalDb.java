@@ -207,14 +207,46 @@ public class PlaceViewTotalDb {
      */
     public static final String VALID_SPECIES = "validspecies";
 
+    /**
+     * What a museum's page says beside its list totals (Brian Fisher, 27 Dec 2026, D-725), stored with them: of its
+     * Genera the extinct ones and those with no species identified, and of its Species the valid extant and the valid
+     * fossil names (the rest are morphospecies; D-728).
+     */
+    static final String HELD_RULES = "2026-12-27";   // the museums' part of RULES, in their fingerprint
+
+    public static final String[] HELD = {"genusfossil", "genusnospecies", "speciesvalid", "speciesfossil"};
+
+    /** {extinct genera, genera with no species identified, valid extant names, valid fossil names} of a museum; -1: not counted yet. */
+    public int[] readHeld(Overview overview) throws SQLException {
+        int[] out = {-1, -1, -1, -1};
+        if (!(overview instanceof Museum) || !tableExists()) return out;
+        String[] tk = typeAndKey(overview);
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select taxarank, n from place_view_total where list_type = ? and list_key = ?")) {
+            stmt.setString(1, tk[0]);
+            stmt.setString(2, tk[1]);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) for (int i = 0; i < HELD.length; i++) if (HELD[i].equals(r.getString(1))) out[i] = r.getInt(2);
+            }
+        }
+        return out;
+    }
+
     /** Whether the Valid species of the place's page is a stored list total (the AntCat list and Fossil Ants). */
     public static boolean storesValidSpecies(Overview overview) {
         return overview != null && StatusSet.hasOwnStatusSets(overview.getName());
     }
 
-    /** The rows the place's list of this rank shows in its default view, counted by the list page's own code. */
+    /**
+     * The number the header of the place's list of this rank says in its default view, counted by the list page's own
+     * code: the rows shown; of a museum's lists the species, genera or subfamilies among them (D-725, PlaceNameGroups).
+     */
     public int listRows(Overview overview, String rank) throws SQLException {
-        return listRows(overview, rank, StatusSet.defaultChoice(overview));
+        String choice = StatusSet.defaultChoice(overview);
+        TaxaPage page = listPage(overview, rank, choice);
+        if (!ListView.countsWhatIsHeld(overview, choice)) return page.getChildrenCount();
+        if (Rank.SPECIES.equals(rank)) return PlaceNameGroups.tally(page.getChildren()).species;
+        return PlaceNameGroups.heldTally(overview, choice, rank, page.getChildren(), null).counted;
     }
 
     /** The rows the place's list of this rank shows in a view (the address value: StatusSet.LIST_VALID, ...). */
@@ -223,7 +255,7 @@ public class PlaceViewTotalDb {
     }
 
     /** The place's list of this rank in a view, built by the list page's own code. */
-    TaxaPage listPage(Overview overview, String rank, String choice) throws SQLException {
+    public TaxaPage listPage(Overview overview, String rank, String choice) throws SQLException {
         TaxaPage page = new TaxaPage();
         if ((Rank.GENUS.equals(rank) && ListView.readsPlaceSpecimens(overview))
                 || (Rank.SPECIES.equals(rank) && ListView.addsSpecimenNames(overview))) {
@@ -300,19 +332,41 @@ public class PlaceViewTotalDb {
     }
 
     /**
+     * The Subfamilies and Genera of the place's own page, {subfamilies, genera} (-1: not counted yet), for the
+     * Bioregion Data of statsPage.do: one number on both pages (D-NUM-2, D-590). type, key: as stored (typeAndKey).
+     */
+    public int[] pageSubfamiliesAndGenera(String type, String key) throws SQLException {
+        int[] out = {-1, -1};
+        if (!tableExists()) return out;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select taxarank, n from place_view_total where list_type = ? and list_key = ? and taxarank in ('subfamily', 'genus')")) {
+            stmt.setString(1, type);
+            stmt.setString(2, key);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) out[Rank.SUBFAMILY.equals(r.getString(1)) ? 0 : 1] = r.getInt(2);
+            }
+        } catch (SQLException e) {
+            if (e.getErrorCode() != 1146) throw e;   // no such table: nothing is stored yet
+        }
+        return out;
+    }
+
+    /**
      * The stored rows of a place: {genera, species, subfamilies}, -1 where not counted; for the AntCat list and Fossil
-     * Ants a fourth, the species of their view Valid (storesValidSpecies), -1 when not counted.
+     * Ants a fourth, the species of their view Valid (storesValidSpecies), -1 when not counted. A total counted in
+     * another view than the one the place's lists open with now is not counted yet (a museum's of before D-725).
      */
     public int[] read(Overview overview) throws SQLException {
         int[] out = storesValidSpecies(overview) ? new int[] {-1, -1, -1, -1} : new int[] {-1, -1, -1};
         String[] tk = typeAndKey(overview);
         if (tk == null || !tableExists()) return out;
         try (PreparedStatement stmt = connection.prepareStatement(
-                "select taxarank, n from place_view_total where list_type = ? and list_key = ?")) {
+                "select taxarank, n, view_name from place_view_total where list_type = ? and list_key = ?")) {
             stmt.setString(1, tk[0]);
             stmt.setString(2, tk[1]);
             try (ResultSet r = stmt.executeQuery()) {
                 while (r.next()) {
+                    if (overview instanceof Museum && !StatusSet.defaultChoice(overview).equals(r.getString(3))) continue;
                     if (Rank.GENUS.equals(r.getString(1))) out[0] = r.getInt(2);
                     if (Rank.SPECIES.equals(r.getString(1))) out[1] = r.getInt(2);
                     if (Rank.SUBFAMILY.equals(r.getString(1))) out[2] = r.getInt(2);
@@ -577,7 +631,8 @@ public class PlaceViewTotalDb {
     }
 
     /** The parts of a fingerprint, by their first letter (the log line's reasons). */
-    static final String[][] PARTS = {{"l", "list rows"}, {"s", "specimen names"}, {"d", "removed names"}, {"c", "curated morphospecies"}};
+    static final String[][] PARTS = {{"l", "list rows"}, {"s", "specimen names"}, {"d", "removed names"}, {"c", "curated morphospecies"},
+        {"h", "what a museum holds"}};
 
     /**
      * A place's fingerprint: its list rows with the taxon rows of their names (l), the specimen names collected there as
@@ -612,6 +667,8 @@ public class PlaceViewTotalDb {
             f.append(";d").append(checksum("d.taxon_name", "proj_taxon_dispute d where d.project_name = ?", overview.getName()));
         }
         f.append(";c").append(curatedPart(overview, curated));
+        // 27 Dec 2026 (D-725): the rule changed for museums only, so only they are counted again (not RULES: every place)
+        if (overview instanceof Museum) f.append(";h").append(HELD_RULES);
         f.append(";r").append(RULES);
         return f.length() > 255 ? f.substring(0, 255) : f.toString();
     }
@@ -758,6 +815,8 @@ public class PlaceViewTotalDb {
      * counted before anything is stored: when a count fails, nothing of this place was written.
      */
     private void countAndStore(Overview place, String[] tk, String fingerprint) throws SQLException {
+        if (place instanceof Museum) countAndStoreHeld(place, tk);
+        else {
         // subfamilies too (2026-11-04: North America showed 15 stored, its Curated list 11)
         TaxaPage species = listPage(place, Rank.SPECIES, StatusSet.defaultChoice(place));
         List<String> speciesNames = new ArrayList<>();
@@ -765,7 +824,46 @@ public class PlaceViewTotalDb {
         store(place, listRows(place, Rank.GENUS), species.getChildrenCount(), listRows(place, Rank.SUBFAMILY),
             storesValidSpecies(place) ? listRows(place, Rank.SPECIES, StatusSet.LIST_VALID) : -1);
         storeNames(place, speciesNames);   // 2026-12-11: the place page's bar of species imaged
+        }
         writeState(tk, fingerprint, true);
+    }
+
+    /**
+     * A museum (D-725): its lists open with All specimen names, whose headers count species, genera and subfamilies and
+     * say the other rows apart (PlaceNameGroups); the page's numbers are those of the headers.
+     */
+    private void countAndStoreHeld(Overview place, String[] tk) throws SQLException {
+        String all = StatusSet.defaultChoice(place);
+        TaxaPage species = listPage(place, Rank.SPECIES, all);
+        List<String> names = new ArrayList<>();
+        int valid = 0;
+        int fossil = 0;
+        if (species.getChildren() != null) for (org.calacademy.antweb.Taxon t : species.getChildren()) {
+            if (!PlaceNameGroups.SPECIES.equals(PlaceNameGroups.group(t.getRank(), t.getStatus(), t.getGenus(), t.getSpecies()))) continue;
+            names.add(t.getTaxonName());
+            if (org.calacademy.antweb.Status.VALID.equals(t.getStatus())) {
+                if (t.getIsFossil()) fossil++;
+                else valid++;
+            }
+        }
+        TaxaPage genera = listPage(place, Rank.GENUS, all);
+        if (genera.getGenusRows() == null) throw new SQLException("the genus rows of museum " + tk[1] + " could not be read");
+        PlaceNameGroups.HeldTally genus = PlaceNameGroups.heldTally(place, all, Rank.GENUS, genera.getChildren(), genera.getGenusRows());
+        store(place, genus.counted, names.size(), listRows(place, Rank.SUBFAMILY));
+        int[] held = {genus.fossil, genus.noSpecies, valid, fossil};
+        try (PreparedStatement stmt = connection.prepareStatement("replace into place_view_total"
+                + " (list_type, list_key, taxarank, view_name, n, counted) values (?, ?, ?, ?, ?, now())")) {
+            for (int i = 0; i < HELD.length; i++) {
+                stmt.setString(1, tk[0]);
+                stmt.setString(2, tk[1]);
+                stmt.setString(3, HELD[i]);
+                stmt.setString(4, all);
+                stmt.setInt(5, held[i]);
+                stmt.addBatch();
+            }
+            stmt.executeBatch();
+        }
+        storeNames(place, names);
     }
 
     /** Removes one place's totals and state (its rows only). */

@@ -108,7 +108,7 @@ Examples of species with images that don't have h1 images:
               imageRoot = code;
               if (thisChild.getIsFossil()) dagger = "&dagger;"; else dagger = "";
 %>
-<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%
             } %>
 <div class="ratio_has_images">
@@ -287,7 +287,7 @@ Examples of species with images that don't have h1 images:
 
                 <div class="hover medium" onclick="window.location='images.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(thisChild.getBrowserParams())) %>';"></div>
                 <div class="top_gradient medium"></div>
-                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%                } %>
     <div class="ratio_icon"><a href="#" onclick="showRatioOverlay('r<%= index %>','s<%= index %>','n<%= index %>'); return false;"><img src="image/ratio_slideshow.png" title="Click to see additional images"></a></div>
         <div class="clear"></div>
@@ -316,7 +316,8 @@ Examples of species with images that don't have h1 images:
                  // A name: its row of the page's list (specimens, species or genera of the place) and its images of the
                  // ant in all AntWeb, each saying what it counts: "1 specimen here · 70 images in AntWeb" (2026-12-22;
                  // was "1 Specimen" and "70 Images", two scopes unlabelled). ImagesAnywhere.tileCounts, no query. %>
-            <span class="tile_counts" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImagesAnywhere.tileCountsText(thisChild, overview)) %>"><%= org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview) %></span>
+<% org.calacademy.antweb.ListView.PlaceSpecimens tilePlaceSpecimens = (org.calacademy.antweb.ListView.PlaceSpecimens) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.PLACE_SPECIMENS); %>
+            <span class="tile_counts" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImagesAnywhere.tileCountsText(thisChild, overview, tilePlaceSpecimens)) %>"><%= org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview, tilePlaceSpecimens) %></span>
 			  <% } else {
                  // A specimen: its images of the ant + label images (ImageCounts, 2026-10-27). %>
             <span style="float:right; text-align:right;"><%= org.calacademy.antweb.ImageCounts.text(thisChild.getImages()) %></span>

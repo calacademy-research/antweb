@@ -275,8 +275,8 @@ def test_13_the_map_of_many_specimens_says_it_once():
     # (later on 22 Dec 2026: the line also says why a map of many specimens is not coloured by species, or reads like
     # the small map's when it is: tests/unit/test_map_mode.py)
     assert "int names = namesMapped(mappedCodes, searchResults);" in action
-    assert "map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities," in action
-    assert "if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);" in action, "the yellow bar still repeats the line"
+    assert "map.setSubtitle(ResultCounts.map(names, ticked, counts, map.getPointsDrawn(), !mapLocalities," in action
+    assert "map.setNote(" not in action, "the yellow bar still repeats the line"
     page = code(read(*MAP))
     assert 'id="map_note"' in page, "no place left for a real warning"
     assert page.index(INCLUDE) < page.index('id="map_summary"') < page.index('id="map_note"')
@@ -314,7 +314,7 @@ def test_15_the_tool_bar_is_on_no_page_that_is_not_a_result_view():
             if "/search/resultTop.jsp" in text or "/search/compareImagesLink.jsp" in text:
                 users.append(os.path.relpath(path, os.path.join(ROOT, "web")).replace(os.sep, "/"))
     assert sorted(users) == sorted(["search/resultTop.jsp", "search/advancedSearchResults-body.jsp", "search/advancedSearchResultsByTaxon-body.jsp",
-                                    "search/compareImages-body.jsp", "search/fieldGuide-body.jsp", "dynamicMap-body.jsp"]), users
+                                    "search/compareImages-body.jsp", "search/fieldGuide-body.jsp", "search/placeRows-body.jsp", "dynamicMap-body.jsp"]), users
     # the map page of a taxon, a place or a specimen and the field guide of a taxon or a place keep their own headings
     page = code(read(*MAP))
     assert page.count(INCLUDE) == 1 and page.index("} else if (isSearch) {") < page.index(INCLUDE) < page.index("} else if (isSpecimen) {")

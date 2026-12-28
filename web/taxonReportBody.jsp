@@ -147,7 +147,7 @@
 <br>
 <%-- aw-list-scroll / aw-list: on narrow screens the list scrolls sideways inside this box
      (header and rows together) instead of the whole page; see responsive.css. Plain divs at desktop width. --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<div class="aw-list-scroll aw-say-scroll"><div class="aw-list">
     <div class="sd_data">
 
 	  <%
@@ -296,8 +296,10 @@
         <%@include file="/common/isFromSpecimen.jsp" %> 
 
           <a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= browserParams %>"><%= childDagger %><%= org.calacademy.antweb.util.SciName.html(child.getRank(), child.getPrettyName()) %></a><%= org.calacademy.antweb.ListView.removedMarkHtml(listDisputes, child.getTaxonName()) %>
-        </div> 
-        <div class="list_extras author_date"><%= (new Formatter()).clearNull(child.getAuthorDate()) %></div>
+<% String rowAuthor = new Formatter().clearNull(child.getAuthorDate());   // on a phone under the name, not a column (responsive.css, 27 Dec 2026)
+   if (rowAuthor != null && !rowAuthor.isBlank()) { %>          <span class="phone_author<%= Rank.getRankLevel(pageRank) <= Rank.getRankLevel("species") ? "" : " fewer_icons" %>"><%= rowAuthor %></span>
+<% } %>        </div> 
+        <div class="list_extras author_date"><%= rowAuthor %></div>
     <% if (childTaxonSet.exists()) {         
 
           String childCountStr = null;
@@ -317,6 +319,9 @@
             subtaxonTotal += viewSpecies - nextSubtaxonCount;
             childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No species of this genus in this view'>&ndash;</span>"
                 : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(genusRows.choice) + "'><span class='numbers'>" + viewSpecies + "</span></a>";
+            // a genus of a museum without a species-level identification: its specimens, linked (D-725, D-727)
+            String noSpeciesCell = genusRows.noSpeciesCellHtml(child, overview);
+            if (noSpeciesCell != null) childCountStr = noSpeciesCell;
             // A placeholder genus row ("(dorylinae)", All specimen names): its specimens identified only to subfamily here,
             // linked to them, as "Adetomyrma (indet)" on the species list (Brian Fisher, 2026-11-04)
             String subfamilyOnlyCell = genusRows.subfamilyOnlyCellHtml(child, overview);
@@ -491,7 +496,7 @@
            + " species and subspecies of this view; it should equal the header of the species list in the same view.";
      } else if (Rank.GENUS.equals(pageRank)) {
        totalNote = "Species total (administrators only): the Species column adds up to " + Formatter.commaFormat(subtaxonTotal)
-           + " species and subspecies; it should equal Species / subspecies / morphospecies on the " + locale + " overview page.";
+           + " species and subspecies; it should equal Species, subspecies and morphospecies on the " + locale + " overview page.";
      } else {
        totalNote = "Specimen total (administrators only): the " + org.calacademy.antweb.util.Html.esc(totalColumn)
            + " column adds up to " + Formatter.commaFormat(subtaxonTotal) + " specimens. This can be lower than Specimens on the "

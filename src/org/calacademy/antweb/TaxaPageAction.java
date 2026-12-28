@@ -31,6 +31,14 @@ public final class TaxaPageAction extends AntwebAction {
 
     private static final Log s_log = LogFactory.getLog(TaxaPageAction.class);
 
+    /** genera=nospecies on a museum's genus list: only the genera held with no species identified (D-725, 27 Dec 2026). */
+    public static final String GENERA_PARAM = "genera";
+    public static final String NO_SPECIES = "nospecies";
+    /** genera=higher: its specimens identified only to subfamily or family. */
+    public static final String HIGHER_ONLY = "higher";
+    /** identified=genus on a species list in All specimen names: only the specimens identified only to genus (D-728). */
+    public static final String IDENTIFIED_PARAM = "identified";
+
     public ActionForward execute(ActionMapping mapping, ActionForm form,
         HttpServletRequest request, HttpServletResponse response)
         throws IOException, ServletException {
@@ -246,8 +254,39 @@ public final class TaxaPageAction extends AntwebAction {
               // 2026-11-03: names removed from the list are shown in All specimen names, marked
               if (StatusSet.LIST_ALL.equals(statusSetStr)) taxaPage.findDisputes(connection, overview);
             }
+            // 27 Dec 2026 (D-728): "Move specimens identified only to genus to a separate link below the header. Include the
+            // number of specimen records in that link": the "(indet)" rows have a list of their own (not on the Images tab)
+            if (Rank.SPECIES.equals(rank) && !withImages && !"false".equals(isImaged) && ListView.countsWhatIsHeld(overview, statusSetStr) && taxaPage.getChildren() != null) {
+              java.util.ArrayList<Taxon> unidentified = new java.util.ArrayList<>();
+              for (Taxon t : taxaPage.getChildren()) if (org.calacademy.antweb.home.PlaceNameGroups.isUnidentified(t)) unidentified.add(t);
+              request.setAttribute("unidentifiedRecords", taxaPage.specimensHere(unidentified));
+              request.setAttribute("unidentifiedWords", org.calacademy.antweb.home.PlaceNameGroups.tally(unidentified).unidentifiedWords());
+              boolean onlyThem = Rank.GENUS.equals(request.getParameter(IDENTIFIED_PARAM));
+              if (onlyThem) request.setAttribute("onlyUnidentified", Boolean.TRUE);
+              taxaPage.getChildren().removeIf(t -> org.calacademy.antweb.home.PlaceNameGroups.isUnidentified(t) != onlyThem);
+            }
             // 2026-11-02: the genus rows in the view: Species, Not curated, species imaged, and the rows the view shows.
             if (Rank.GENUS.equals(rank)) taxaPage.findGenusRows(connection, overview, statusSetStr);
+            // 27 Dec 2026 (D-725): of a museum's genera those without a species-level identification (genera=nospecies),
+            // or the specimens identified only to subfamily or family, a row a subfamily (genera=higher); each has its
+            // link, and the genus and subfamily lists themselves show no such placeholder rows
+            if (!Rank.SPECIES.equals(rank) && ListView.countsWhatIsHeld(overview, statusSetStr) && taxaPage.getChildren() != null) {
+              ListView.GenusRows heldRows = taxaPage.getGenusRows();
+              String which = heldRows == null ? null : request.getParameter(GENERA_PARAM);
+              int higher = 0;
+              if (heldRows != null) for (Taxon t : taxaPage.getChildren()) if (org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t)) higher += heldRows.subfamilyOnlySpecimens(t.getTaxonName());
+              boolean known = heldRows != null && heldRows.knowsSpecimens();
+              boolean any = false;
+              for (Taxon t : taxaPage.getChildren()) any = any || org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t);
+              request.setAttribute("higherRecords", known ? higher : any ? -1 : 0);   // -1: there are some, not counted
+              if (HIGHER_ONLY.equals(which)) {
+                taxaPage.getChildren().removeIf(t -> !org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t) || (known && heldRows.subfamilyOnlySpecimens(t.getTaxonName()) <= 0));
+                request.setAttribute("heldOnly", HIGHER_ONLY);
+              } else {
+                taxaPage.getChildren().removeIf(t -> org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t) || (NO_SPECIES.equals(which) && !heldRows.noSpeciesIdentified(t)));
+                if (NO_SPECIES.equals(which)) request.setAttribute("heldOnly", NO_SPECIES);
+              }
+            }
             // 2026-11-03 (B77): the subfamily rows' Genera in the view (the genus rows of their browse pages in that view).
             if (Rank.SUBFAMILY.equals(rank)) taxaPage.findSubfamilyRows(connection, overview, statusSetStr);
 

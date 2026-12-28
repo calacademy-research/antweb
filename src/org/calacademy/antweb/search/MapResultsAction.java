@@ -15,6 +15,7 @@ import org.apache.struts.action.ActionMapping;
 import java.sql.*;
 
 import org.calacademy.antweb.Map;  // not redundant.  To disambiguate.
+import org.calacademy.antweb.MapCounts;
 import org.calacademy.antweb.util.*;
 
 import org.apache.commons.logging.Log; 
@@ -24,8 +25,8 @@ import org.apache.commons.logging.LogFactory;
  * /mapResults.do: a map (dynamicMap.jsp) of the rows chosen on a search's or a collection page's results, logged-in
  * users only (Check.loginForFeature). getMap is also used by SearchAction (output=mapSpecimen or mapLocality) and
  * AdvancedSearchAction.getGoogleMap: chosen specimens, or the specimens of chosen species (taxonList); with
- * output=mapLocality, one point per locality; with more than 1,000 specimens, a colour per species when the map can
- * show them (MapMode: up to 10 species and 5,000 dots), else one point per locality. Puts map, chosenList and title in
+ * output=mapLocality, one dot per map point; with more than 1,000 specimens, a colour per species when the map can
+ * show them (MapMode: up to 10 species and 5,000 dots), else one dot per map point. Puts map, chosenList and title in
  * the session. Reads table specimen (org.calacademy.antweb.Map). Docs: docs/flows/search.md. Tests:
  * tests/e2e/test_login_needed.py.
  */
@@ -126,7 +127,7 @@ public final class MapResultsAction extends ResultsAction {
     /**
      * withNames: the map's line leads with the number of species mapped ("26 species: ...", the maps of a search and
      * of ticked rows; the stored maps of museums and places keep their line). ticked: the map is of names the visitor
-     * ticked, and says "3 names: ..." (Map.namesLine).
+     * ticked, and says "3 names: ..." (ResultCounts.map).
      */
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, boolean withNames, boolean ticked, Connection connection) {
@@ -143,7 +144,6 @@ public final class MapResultsAction extends ResultsAction {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
-		String titleEnd = "";     
 		
 		int specimenCount = searchResults.size();   
         int localityCount = 0;
@@ -207,9 +207,7 @@ public final class MapResultsAction extends ResultsAction {
 				info += " chosenList(localities):" + chosenList.size();
 
 				s_log.warn("getMap() beforeSize:" + beforeChosenListSize + " afterSize:"  + chosenList.size());     
-				// say so on the page (Lucas Ralambo 2026-12-14: "Map specimens" silently became the locality map)
-				titleEnd = String.format("%,d specimens are more than %,d, so the map shows one point per locality (%,d localities).",
-					beforeChosenListSize, maxChosenListSize, chosenList.size());
+				// the page says so in the line over the map (ResultCounts.map: "One dot per map point")
 			} else { 
 			    mapLocalities = false;
    	   	  	    //titleEnd = " specimens" + titleTaxaClause + ")";			
@@ -229,25 +227,24 @@ public final class MapResultsAction extends ResultsAction {
 		// The map of a search: the line is the view's count line (one form for every result view, 22 Dec 2026;
 		// ResultCounts.map). A map of localities says specimens and localities once and why it is one dot per locality
 		// (it was a second, yellow line), a map of one specimen has a line too, and one without a point says so.
-		boolean searchLine = false;
-		if (withNames && mappedCodes != null && map.getListStats() != null) {
-		    int[] stats = map.getListStats();
-		    int names = namesMapped(mappedCodes, searchResults);
-		    if (mode != null && mode.coloured())   // "4 names: 2,078 specimens at 333 localities; 297 on the map, ..."
-		        map.setSubtitle(ResultCounts.mapColoured(names, ticked, stats[0], dots.localities, stats[2] > 0 ? dots.localitiesOnMap : 0));
-		    else   // one dot per locality, and why when the reason is the number of species or of dots
-		        map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities,
-		            mode == null ? null : ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)));
-		    // the specimens that are not species (identified only to genus, subfamily or family) are said as on the
-		    // other views (24 Dec 2026: the map said "26 species: 4,565 specimens" and nothing of the 41)
-		    SearchTally mapped = talliedMapped(mappedCodes, searchResults);
-		    map.setSubtitle(ResultCounts.mapUnidentified(map.getSubtitle(), mapped.unidentifiedSpecimens(), mapped.unidentifiedRank()));
-		    searchLine = true;
-		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
-		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
+		// The numbers are of every specimen mapped, on every kind of map (MapCounts, D-719): specimens, unique map
+		// points, specimens without coordinates, recorded localities.
+		if (mappedCodes != null) {
+		    MapCounts counts = MapCounts.of(mappedCodes, searchResults);
+		    if (withNames) {
+		        int names = namesMapped(mappedCodes, searchResults);
+		        map.setSubtitle(ResultCounts.map(names, ticked, counts, map.getPointsDrawn(), !mapLocalities,
+		            mode == null || mode.coloured() ? null : ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)));
+		        // the specimens that are not species (identified only to genus, subfamily or family) are said as on the
+		        // other views (24 Dec 2026: the map said "26 species: 4,565 specimens" and nothing of the 41)
+		        SearchTally mapped = talliedMapped(mappedCodes, searchResults);
+		        map.setSubtitle(ResultCounts.mapUnidentified(map.getSubtitle(), mapped.unidentifiedSpecimens(), mapped.unidentifiedRank()));
+		    } else {   // the stored map of a museum, a group or a place
+		        map.setSubtitle(counts.text("", MapCounts.cutNote(map.getPointsDrawn(), counts.points(), false)));
+		    }
+		}
 
 		map.setTitle(title);
-		if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);   // a search's map says it in its count line
 		
 		//A.log("MapResultsAction.getMap() title:" + map.getTitle() + " resultRank:" + resultRank); //+ " chosenList:" + map.getChosenList() + " searchResults:" + searchResults);
         return map;
@@ -255,7 +252,8 @@ public final class MapResultsAction extends ResultsAction {
     
     /**
      * For a map of localities: the specimens and the distinct species of the results at each locality
-     * (ResultItem.getLocalityKey), keyed by the lower-case code of the specimen that stands for the locality on the map
+     * (MapCounts.localityKey; a locality with two pairs of coordinates has two dots, and both popups give the numbers of the
+     * whole locality, which is what their link "List these specimens" opens), keyed by the lower-case code of the specimen that stands for the locality on the map
      * (localityCodes: one specimen code per locality). specimenCodes: the specimens that count; null for every result.
      * Value: {specimens, species}.
      */
@@ -267,7 +265,10 @@ public final class MapResultsAction extends ResultsAction {
         java.util.Map<String, String> keyOfCode = new java.util.HashMap<>();
         for (ResultItem item : searchResults) {
             if (item == null || item.getCode() == null) continue;
-            String key = item.getLocalityKey();
+            String key = localityKey(item);
+            // neither a locality code nor a name: the dot stands for the specimens at its coordinates
+            if (key == null && MapCounts.located(item.getDecimalLongitude(), item.getDecimalLatitude()))
+                key = MapCounts.dotKey(null, item.getDecimalLongitude(), item.getDecimalLatitude());
             keyOfCode.put(item.getCode(), key);
             if (key == null || (counted != null && !counted.contains(item.getCode()))) continue;
             specimens.merge(key, 1, Integer::sum);
@@ -385,53 +386,31 @@ public final class MapResultsAction extends ResultsAction {
         return codeList;
     }
 
-    private ArrayList<String> getLocalitiesFromSpecimens(ArrayList<String> chosenList, ArrayList<ResultItem> searchResults)
-      throws IndexOutOfBoundsException {
-        //A.slog("getLocalitiesFromSpecimens searchSize:" + searchResults.size() + " chosenSize:" + chosenList.size());
+    /**
+     * One specimen code per dot of a map by locality: the first specimen of each recorded locality at each map point
+     * (MapCounts; until 27 Dec 2026 the first specimen of each locality, so a locality whose first specimen had no
+     * coordinates was not on the map, and one with two pairs of coordinates had one dot). No specimen with
+     * coordinates: the first specimen, so the map can say that none has any.
+     */
+    public static ArrayList<String> getLocalitiesFromSpecimens(ArrayList<String> chosenList, java.util.List<ResultItem> searchResults) {
         ArrayList<String> codeList = new ArrayList<>();
-        HashSet<String> localityList = new HashSet<>();
-        String testCode = "fmnhins0000112290";
-        if (chosenList == null) {
-          for (ResultItem item: searchResults) {
-            String code = item.getCode();
-            //if (testCode.equals(code)) A.log("getLocalitiesFromSpecimens() 1 code:" + code);
-			if (!localityList.contains(item.getLocalityKey())) {
-              //if (testCode.equals(code)) A.log("getLocalitiesFromSpecimens() locality:" + item.getLocalityKey());
-			  codeList.add(code);
-			  localityList.add(item.getLocalityKey());
-			}
-          }
-          return codeList;
+        HashSet<String> seen = new HashSet<>();
+        java.util.Map<String, ResultItem> byCode = new java.util.LinkedHashMap<>();
+        for (ResultItem item : searchResults) byCode.put(item.getCode(), item);
+        String first = null;
+        for (String code : chosenList == null ? new ArrayList<>(byCode.keySet()) : chosenList) {
+            ResultItem item = byCode.get(code);
+            if (item == null) continue;
+            if (first == null) first = item.getCode();
+            float lon = item.getDecimalLongitude(), lat = item.getDecimalLatitude();
+            if (MapCounts.located(lon, lat) && seen.add(MapCounts.dotKey(localityKey(item), lon, lat))) codeList.add(item.getCode());
         }
-
-
-        Hashtable<String, ResultItem> resultsHash = new Hashtable<>();
-        for (ResultItem item: searchResults) {
-          resultsHash.put(item.getCode(), item);
-        }
-        
-        for (String chosen : chosenList) {
-            //AntwebUtil.logFirst("getLocalitiesFromSpecimens() chosen:" + chosen);
-            ResultItem item = resultsHash.get(chosen);
-            if (item != null) {
-                String t = "";
-                if (item.getAdm1() != null && item.getAdm1().equals("Minnesota")) {
-                 // A.slog("getLocalityFromSpecimens() adm1:Minnesota");
-                  t = item.getCode() + " code:" + item.getCode() + " name:" + item.getLocalityName() + " localityCode:" + item.getLocalityCode();
-                }
-                //if (testCode.equals(item.getCode())) A.slog("getLocalitiesFromSpecimens() 2 code:" + item.getCode() + " localityKey:" + item.getLocalityKey() + " contains:" + localityList.contains(item.getLocalityKey()));
-                if (!localityList.contains(item.getLocalityKey())) {
-                  //if (!"".equals(t)) A.slog("getLocalitiesFromSpecimens() t:" + t);
-                  codeList.add(item.getCode());
-                  localityList.add(item.getLocalityKey());
-                }
-            }
-        }
-        //A.slog("getLocalitiesFromSpecimens() returnSize:" + codeList.size());
+        if (codeList.isEmpty() && first != null) codeList.add(first);
         return codeList;
     }
-        
+
+    private static String localityKey(ResultItem item) {
+        return MapCounts.localityKey(item.getLocalityCode(), item.getLocalityName(), item.getCountry(), item.getAdm1());
+    }
+
 }
-
-
-

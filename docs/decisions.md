@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (48)
+### counts (55)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -70,6 +70,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
+- D-729 · 2026-12-27 · current · Museum pages document a collection, geographic pages the known fauna: both counting rules stay; list headers say names.
+- D-728 · 2026-12-27 · current · Names are not species: counts say so everywhere; "(indet)" rows on a list of their own; museum breakdown.
+- D-725 · 2026-12-27 · current · A museum's page and lists show everything it holds; genera without species-level identifications have their own line.
 - D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
 - D-615 · 2026-12-24 · current · Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A...
 - D-616 · 2026-12-24 · current · The values of the type status field fall in three groups and a remainder. A, name-bearing types:...
@@ -96,6 +99,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-669 · 2026-12-24 · current · Formica megacephala, for Tuesday 29 December: before Brian decides about the 49 records marked...
 - D-677 · 2026-12-24 · current · The unrecognized-genus change stays held. Brian first gets the figure of genera that would still...
 - D-680 · 2026-12-24 · current · The unrecognized-genus change is held in its present form. Brian proposes one policy by evidence: an...
+- D-719 · 2026-12-27 · current · Every map counts unique map points, and recorded localities apart from them; the same numbers on every map.
+- D-720 · 2026-12-27 · current · A recorded locality is a locality code, without one the name in its place; never merged; no data changed.
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
 - D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
 - D-631 · 2026-12-24 · for later · Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names...
@@ -108,7 +113,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (27)
+### images (30)
 
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
@@ -142,8 +147,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (27)
+### names (29)
 
+- D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
+- D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
 - D-126 · 2026-10-29 · current · (a) Every genus page has an indet line. (b) A "not recorded from <place>" notice with links. (c) Country...
@@ -294,7 +301,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (104)
+### search (109)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -380,6 +387,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-565 · 2026-12-23 · current · A species with only a ventral, field or other image of the ant shows that image in its column with the...
 - D-567 · 2026-12-23 · current · The number beside a suggestion equals the number of results the search returns when it is clicked; the...
 - D-568 · 2026-12-23 · current · New search page shows a Family field "Formicidae (ants)" under More filters that can be changed or...
+- D-721 · 2026-12-27 · current · The legend of a large map is closed at first; a click opens it.
 - D-718 · 2026-12-27 · current · Every map marks red-flagged specimens and possible outliers, for visitors and curators alike...
 - D-571 · 2026-12-23 · current · Red-flagged specimens left out by default in every view, count, suggestion number, map and download; one...
 - D-572 · 2026-12-23 · current · Port of Entry stays in the search form's Country list: hidden as a place, never in place lists or totals,...
@@ -615,8 +623,12 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (91)
+### design (96)
 
+- D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
+- D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
+- D-727 · 2026-12-27 · current · Words of museum and place pages: they describe the collection; counts are holdings recorded in AntWeb.
+- D-723 · 2026-12-27 · current · Header of the Images pages: tools, counts, then the controls in one row (Names, Caste, Shot, Fourth image).
 - D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
@@ -710,8 +722,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
-
-### releases (17)
+### releases (18)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -727,6 +738,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
 - D-672 · 2026-12-24 · current · Code of the daily update may be merged after a clean run of staging's daily update that Claude...
 - D-692 · 2026-12-25 · current · Pull request 538 (the memory fix) was merged before its full test run had ended. One case, not a new rule...
+- D-724 · 2026-12-27 · current · One page added to the list of expected pages, as the only correction after a full run, needs a short rerun only.
 - D-711 · 2026-12-26 · current · When a correction after a full test run changes only test files, only the failed and the...
 - D-713 · 2026-12-26 · current · 23 slow tests of uploads, recounts and outlier answers are left out of a pull request's full...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
@@ -4844,7 +4856,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** One word for one thing in the result views: "localities" (not points, places or sites).
 - **Brian's words:** | defs D-OTH-3; top
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current; its word for a pair of coordinates was replaced by D-719 ("map points")
 - **Applied:** not recorded.
 
 ### D-523 · 2026-12-22 · lists
@@ -5385,7 +5397,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or unrecognized name is out of Genera and of the Valid and Curated genus lists; it stays if the place also has a valid species or a curated morphospecies of it from any source; it appears under All specimen names; it comes back at the next daily update when the name is corrected; the Genera number always equals the list it opens; the genus list's All specimen names header counts genera only and says what else is listed; a placeholder such as "(myrmicinae)" never counts as a genus.
 - **Brian's words:** "Curated is valid names plus curated morphospecies, and an unrecognized name is neither."
 - **Reason:** not recorded in the notes.
-- **Status:** current (widens the 4 Nov exception; goes on as built, unidentifiable names included: D-611)
+- **Status:** current (widens the 4 Nov exception; goes on as built, unidentifiable names included: D-611); replaced in part by D-725 for museums
 - **Applied:** recorded in: chat 23 Dec; full text the project's working notes
 
 ### D-591 · 2026-12-23 16:25 · design
@@ -6415,6 +6427,114 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Before:** replaces D-571 for maps only (lists, counts, suggestions and downloads still leave red-flagged specimens out); builds D-466.
 - **Status:** current
 - **Applied:** `MapMarks`, `Map.addMarks`, `web/maps/sdk/drawMap.js` (`antwebMapMarks`); `MapMarksDbTest`, `tests/unit/test_map_marks.py`, `tests/e2e/test_map_marks.py`; class 2; recorded in: chat of 2026-12-27
+
+### D-719 · 2026-12-27 12:19 · counts
+
+- **Decision:** Every large map of AntWeb says the same numbers, counted by one rule: "1,404 specimens · 302 unique map points · 17 specimens without coordinates" and under it "333 recorded localities". The specimens without coordinates are a link to them. Links under the numbers: View localities, View collections, View specimens, How are these counted? The dots and the legend count map points, and say so. No number of collections on the maps.
+- **Brian's words:** 11:50 "we need to think about a solution for the following that is well justified and transparent"; 12:12 "Use unique map points consistently on all maps."; "Make the number without coordinates clickable. Also calculate the number of specimens without coordinates so we can decide which is more useful to display."; 12:19 "for now I think we settled the locality issue for mapping correct?"
+- **Reason:** the map of the genus Eburopone said 306 localities and the map of its search 333 for the same 1,404 specimens: one counted pairs of coordinates, the other locality codes, and both called them localities.
+- **Before:** replaces D-522 for pairs of coordinates (they were called localities). D-530 stays: the line of a search still starts with its number of species or names. D-655 stays (split dots).
+- **Status:** current
+- **Applied:** `MapCounts`, `MapLinks`, `PlaceRows`, `ResultCounts.map`, `web/maps/sdk/drawMap.js`, `web/documentation/mapCounts-body.jsp`; definitions D-NUM-11, D-NUM-12, D-LST-5; `MapCountsTest`, `tests/unit/test_map_counts.py`, `tests/e2e/test_map_counts.py`; class 2; recorded in: chat of 2026-12-27
+
+### D-720 · 2026-12-27 12:19 · counts
+
+- **Decision:** AntWeb counts recorded localities, not physical places: one for each locality code; a specimen without a code counts by its locality name within its country and adm1. Localities are never merged, also with the same name or coordinates. A page explains the rule, with codes that are missing, shared between institutions or tied to several coordinates. No locality or collection data is changed for this.
+- **Brian's words:** 12:12 "Explain exactly how AntWeb groups them, including what happens when locality codes are missing, duplicated across institutions or associated with different coordinates."; "Do not merge or alter existing locality or collection data as part of this change."
+- **Reason:** AntWeb can count records reliably; it cannot always tell whether two records mean the same place.
+- **Status:** current
+- **Applied:** `MapCounts.localityKey`, `mapCounts.do`; definition D-NUM-12; `MapCountsTest`; class 2; recorded in: chat of 2026-12-27
+
+### D-721 · 2026-12-27 13:03 · search
+
+- **Decision:** The legend of a large map is closed at first: one line, "Legend (10 names)". A click opens it, another closes it. The two lines that say what the marks of possible outliers and red-flagged specimens mean stay in view.
+- **Brian's words:** "for the big map with a big legend, can there be a way to toggle on and off the legend, I think it should be toggled off and if someone wants to see it they toggle it on"
+- **Reason:** an open legend covers part of the map.
+- **Before:** on a phone it was closed at first since 23 December 2026.
+- **Status:** current
+- **Applied:** `web/maps/sdk/drawMap.js` (`addLegend`, `placeLegend`); `tests/unit/test_map_split_dots.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-722 · 2026-12-27 13:50 · design
+
+- **Decision:** The home page fills the window at every width: the photo, the dark layer and the band under it run from edge to edge, the text keeps its column of 1,000 px. The photos are twelve favorites of the curators, chosen by Brian, one a day in turn; each is 2,200 px wide or more, a file of the site made from the TIFF of the specimen. On a phone the photo is a strip at the top.
+- **Brian's words:** 13:03 "the home page looks different, te white space on both sides but the banner on top and bottom fill"; 13:50 "I like both new versions since it scales to the screen size"; 14:07 "we could scan the favorites to find great images that are also large enough"; 14:27 his list of twelve specimens
+- **Reason:** the menu and the footer filled the window and the page between them did not.
+- **Before:** 1,000 px wide between white margins; seven photos, one for each day of the week, of 740 to 1,115 px.
+- **Status:** current
+- **Applied:** `web/common/antweb.css`, `web/common/responsive.css`, `web/common/antweb.jquery.js`, `web/image/home/`; `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-723 · 2026-12-27 13:50 · design
+
+- **Decision:** The header of every Images page (subfamily, genus, species, places) reads from top to bottom: the tools, the count line, what the counts are of, then the controls in one row: Names, Caste, Shot, Fourth image. The row breaks between controls, never inside one. The words of the controls stay as they are.
+- **Brian's words:** 13:03 "genus page (might be the same for species too) the header text layout looks like it could be improved"; 13:50 "the genus page looks better organized"
+- **Reason:** counts, five controls and tools stood in three uneven columns.
+- **Status:** current
+- **Applied:** `web/taxonChildImages.jsp`, `web/taxonomicPageImages-body.jsp`, `web/common/antweb.css` (`.images_head`); `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-724 · 2026-12-27 15:20 · releases
+
+- **Decision:** When one line added to the list of expected pages (the actions of `tests/e2e/expectations.json`) is the only correction after a full test run, a short rerun is enough: the failed tests and the test that opens every page. Changing or removing a line, or adding a second one, still needs the full run.
+- **Brian's words:** "yes: One question to save this hour next time. When I add a new page to the site, its name must also be added to that list. If that one added line is the only correction after a full run, a short rerun would be just as safe. Changing or removing an existing line would still need the full run. May I add this exception to the rule?"
+- **Reason:** #552 lost its first full run (2,294 passed, 1 failed) to one missing line.
+- **Status:** current; adds to D-711.
+- **Applied:** `tools/release/correction.py` (`added_page`, `settle`), `gate.py`; `tests/unit/test_release_correction.py`; class 1 (release tools only); recorded in: chat of 2026-12-27
+
+### D-725 · 2026-12-27 15:35 · counts
+
+- **Decision:** On a museum's page Genera and Species count everything the museum holds, and its lists open with All specimen names, with Valid and Curated one click away. A line (name: D-727) opens the list of the genera without a species-level identification. Valid species stays as it is. The Statistics page keeps living and fossil genera apart. Countries, bioregions and projects keep D-590.
+- **Brian's words:** "for museums: it is an uncurated view to what they have: so if you remove the 5 from the list: how can we know they actually have these exciting records that need to be studied" (15:31); "yes to your suggested changes" (15:35).
+- **Reason:** A museum's list says what is in its collection. The Curated list hid five genera of CASC (Alloformica, Daceton, Orectognathus, Paratopula, Vombisidris) known there only from specimens identified to genus.
+- **Status:** current; replaces D-590 in part (museums)
+- **Applied:** `StatusSet.defaultChoice`, `PlaceNameGroups.heldTally`, `PlaceViewTotalDb.countAndStoreHeld`, `web/overview-body.jsp`; class 2; definitions D-NUM-5, D-LST-1, D-LST-14; recorded in: chat of 2026-12-27
+
+### D-726 · 2026-12-27 15:35 · design
+
+- **Decision:** The words "(the number opens it)" and the names of the views leave the texts of the place pages. One line above the table says that a number opens its list (words: D-727). The numbers do not change.
+- **Brian's words:** "do you use "(the number opens it)" eleswhere? to me that phrase does not make sense" (15:35); "I approve; thank you" to the new words (15:37).
+- **Reason:** The phrase did not say that a click on the number shows the list.
+- **Status:** current
+- **Applied:** `web/overview-body.jsp`; class 1; recorded in: chat of 2026-12-27
+
+### D-727 · 2026-12-27 16:00 · design
+
+- **Decision:** The words of a museum page describe the collection. Above the table: "These counts reflect the museum's specimens recorded in AntWeb. Select a number to view the corresponding list." Rows "Genera" ("8 extant and 1 fossil"), "Genera without species-level identifications" and "Species, subspecies and morphospecies". Genus list header "308 genera · 5 without species-level identifications", with a separate link "Specimens identified only to subfamily or family". A morphospecies is a species-level identification. The page says that the last row counts names. The same terms on geographic and project pages where the rule is the same.
+- **Brian's words:** "A museum page should describe the collection and help visitors discover material of interest."; "Names are not identified to subfamily or family. Specimens are."; "I believe it should" (a morphospecies counts as a species-level identification); "Please use the same terminology consistently across museum, geographic and project pages wherever the underlying counting rules are the same."
+- **Reason:** The words of 15:37 explained the database. Many museums have collections that are not digitized yet.
+- **Status:** current; replaces the words of D-726 and, in the text of Valid species, "living (non-fossil)" of D-051 by "extant"
+- **Applied:** `web/overview-body.jsp`, `web/taxonomicPage-body.jsp`, `PlaceNameGroups.HeldTally`; class 2 with D-725; recorded in: chat of 2026-12-27
+
+### D-728 · 2026-12-27 16:14 · counts
+
+- **Decision:** (1) Species lists of all geographic, museum and project pages: header "120 species · 2 unidentifiable or unrecognized names"; the specimens identified only to genus have a separate link with the number of specimen records. (2) Every morphospecies is a species-level identification, on a curated list or not. (3) The museum page says "4,247 valid extant names, 4,633 morphospecies and 1 valid fossil name"; curated or not is shown in the detailed lists. (4) Under the table: "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." (5) Everywhere in AntWeb a count of names is kept apart from a count of distinct species. (6) Roadmap: tell apart morphospecies, tentative identifications (cf.), indications of affinity (near) and specimens identified only to genus.
+- **Brian's words:** "Yes, change the species list header on all geographic, museum and project pages."; "A morphospecies can be well characterized by a taxonomist without having been added to a curated list."; "We should never inadvertently present a count of names as a measure of species richness."
+- **Reason:** "Valid or curated" joined two different things and made the other morphospecies look less legitimate. No counting rule changes. Not changed: country, bioregion and project pages count curated morphospecies only (D-SP-3), and the planned richness answer keeps uncurated morphospecies apart (D-600); both told to him the same day.
+- **Status:** current; replaces the header words of 2026-12-23 (D-LST-13) and extends D-596 from the API to the whole site
+- **Applied:** points 1 to 4 with D-725; point 5: place pages now, a review of the other pages follows; recorded in: chat of 2026-12-27
+
+### D-729 · 2026-12-27 16:19 · counts
+
+- **Decision:** Both counting rules stay. A museum page documents the holdings: every morphospecies counts, curated or not. A geographic page documents the known fauna: valid names and curated morphospecies count, the other morphospecies are available separately, because independently assigned codes may duplicate one another. The text beside the counts says so. The rule of project pages stays for now. A species list header that counts species, subspecies and morphospecies one by one says "120 species, subspecies and morphospecies", never "120 species". Species richness keeps curated morphospecies and reports the uncurated ones apart; before it is built, "curated morphospecies" is defined for that purpose (see the list in docs/ROADMAP.md). No other counting change in this release.
+- **Brian's words:** "A museum page documents what is represented in a collection. A country page documents what is known to occur in a country."; "A curator adding a morphospecies to a list does not necessarily establish that it is distinct from every other morphospecies on that list."; "No other counting changes for this release."
+- **Reason:** Three researchers may each give another code to the same undescribed species: all three belong in the museum inventories, but would inflate the fauna of Madagascar.
+- **Status:** current; adds to D-725 and D-728, keeps D-600 with open questions
+- **Applied:** `StatusSet.speciesNames`, `web/overview-body.jsp`; with D-725; recorded in: chat of 2026-12-27
+
+### D-730 · 2026-12-27 16:32 · names
+
+- **Decision:** AntWeb has a museum entry for Dresden: code SMTD, name "SMTD, Dresden", title "Senckenberg Museum für Tierkunde, Dresden".
+- **Brian's words:** "yes" (to "May I add the Dresden museum (SMTD) to AntWeb?")
+- **Reason:** 116 type pins of Dresden stood under Görlitz (SMNG) in TaxonWorks; without the entry they would have no owner on AntWeb once corrected there.
+- **Status:** current
+- **Applied:** 2026-12-27 16:33 in the Museum Manager of www.antweb.org; recorded in: chat of 2026-12-27
+
+
+### D-731 · 2026-12-27 17:50 · names
+
+- **Decision:** A museum's page and its Valid list say "Valid extant species and subspecies", and the page breaks its species down as "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species". The daily update stores four more counts for each museum (fossil genera, genera without species-level identifications, valid extant names, valid fossil names). Until a museum is counted by the new rule, its page says that its counts are being counted again.
+- **Brian's words:** "The 4,247 should be explicitly described as valid extant species and subspecies, since the fossil species is counted separately."; "Yes, approve the four additional stored counts for all 34 museums and the revised daily counting rules."; "Confirm that the new wording does not appear alongside incompatible old counts before the update."
+- **Reason:** The page counts the fossil species on its own, so the reader must see that the first number leaves it out.
+- **Status:** current
+- **Applied:** `web/overview-body.jsp`, `StatusSet.validHeadingOfMuseum`; definition D-SP-2; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

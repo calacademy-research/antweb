@@ -63,9 +63,8 @@ def test_the_images_page_says_what_is_not_a_species_as_the_list_does():
     listed, images = _get(where), _get(where + "&images=true")
     species = int(re.search(r'id="all-names-species" data-n="(\d+)"', listed).group(1))
     assert int(re.search(r'class="display_count" data-imaged="\d+" data-total="(\d+)"', images).group(1)) == species
-    other = re.search(r'id="all-names-genus-only" data-n="\d+">([^<]+)<', listed)
-    if other:
-        assert other.group(1) in re.search(r'<span id="imaged_also_listed">(.*?)</span>', images, re.S).group(1)
+    if 'id="unidentified-link"' in listed:   # D-728: the specimens identified only to genus, linked under the list's header
+        assert re.search(r"identified (only to|to genus or higher)", re.search(r'<span id="imaged_also_listed">(.*?)</span>', images, re.S).group(1))
 
 
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():

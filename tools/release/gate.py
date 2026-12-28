@@ -1153,7 +1153,8 @@ def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged
     compare = get(f"repos/{REPO}/compare/{base}...{head}")
     changed = [f["filename"] for f in compare["files"]] + [f["previous_filename"] for f in compare["files"] if f.get("previous_filename")]
     failed, count = correction.failed_functions(full_notes)
-    wanted = correction.targets(failed, changed, text_at(base), text_at(head), e2e_files(head))
+    changed, page_tests = correction.settle(changed, text_at(base), text_at(head))   # one added page (D-724)
+    wanted = sorted(set(correction.targets(failed, changed, text_at(base), text_at(head), e2e_files(head))) | set(page_tests))
     why = correction.refusal(failed, count, full, changed, compare["status"], wanted,
                              correction.unplaced(full_notes, e2e_files(base)))
     if why:
@@ -1163,7 +1164,7 @@ def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged
         return False, "the correction run left out " + ", ".join(left_out[:4])
     if not staged_as(run, [base, head]):
         return False, "staging did not have the same site during the correction run"
-    return True, (f"full e2e run {of} of {base[:7]} ({count} failed); since then only test files changed; the failed and "
+    return True, (f"full e2e run {of} of {base[:7]} ({count} failed); since then only test files changed{' and one page was added to the expected ones' if page_tests else ''}; the failed and "
                   f"corrected tests passed, run {run['id']}")
 
 

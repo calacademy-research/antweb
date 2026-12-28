@@ -31,7 +31,7 @@ import org.calacademy.antweb.util.*;
  *
  * A specimen is red-flagged at upload when AntWeb's checks find a problem with its data (specimen.flag = 'red', the
  * reason in specimen.issue: coordinates outside the country or the adm1, a genus outside its native bioregion). A
- * red-flagged specimen still has its page but is left out of searches, counts and maps until the data is fixed.
+ * red-flagged specimen still has its page but is left out of searches and counts until the data is fixed; maps mark it (D-718).
  * Nothing is fixed here: the curator corrects the source data (TaxonWorks for CAS, the upload file for others) and
  * the next upload clears the flag.
  *
@@ -210,7 +210,7 @@ public final class RedFlagsAction extends AntwebAction {
         "Specimens that AntWeb red-flagged when they were uploaded, and why: coordinates outside the stated country or adm1, "
             + "or a genus recorded outside the bioregions where it is native. Curators see their own group's specimens; "
             + "administrators see every group.",
-        "A red-flagged specimen keeps its page, but it is left out of searches, species and place counts, and maps until "
+        "A red-flagged specimen keeps its page, but it is left out of searches, lists and species and place counts (maps mark it) until "
             + "its data is corrected, so one wrong coordinate or place name can hide a real record.",
         "Correct the data where it comes from (TaxonWorks for CAS, your upload file for other collections); the next upload "
             + "clears the flag. Nothing is changed on this page. \"Download\" gives the whole list as a tab-separated file "

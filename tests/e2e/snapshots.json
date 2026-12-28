@@ -365,7 +365,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 12,
-  "taxon_links": 18,
+  "taxon_links": 25,
   "text_length": 11631,
   "title": "British Museum of Natural History Ants - AntWeb"
  },
@@ -500,7 +500,7 @@
   "status": 200,
   "table_rows": 0,
   "taxon_links": 1052,
-  "text_length": 38603,
+  "text_length": 47325,
   "title": "Bolton World Catalog Ants (Genera) - AntWeb"
  },
  "/taxonomicPage.do?rank=species&countryName=Algeria": {
@@ -508,14 +508,14 @@
    "h3:Citing AntWeb",
    "h1:Country: Algeria",
    "h3:Download Species",
-   "h2:256 Species (valid and curated)"
+   "h2:256 species, subspecies and morphospecies (valid and curated)"
   ],
   "images": 1044,
   "specimen_links": 0,
   "status": 200,
   "table_rows": 0,
   "taxon_links": 699,
-  "text_length": 32628,
+  "text_length": 36374,
   "title": "Algeria Ants (Species) - AntWeb"
  },
  "/taxonomicPage.do?rank=subfamily&project=allantwebants": {

@@ -145,6 +145,13 @@ if (childrenList != null) {
      displayCount = allNames.html();
      displayCountAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
    }
+   // the genera of a subfamily in a museum, as the museum's genus list (27 Dec 2026, D-725)
+   org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldGenera = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, browseChoice,
+       taxon.getNextRank(), taxon.getChildren(), (org.calacademy.antweb.ListView.GenusRows) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.GENUS_ROWS));
+   if (heldGenera != null) {
+     displayCount = heldGenera.html(null);
+     displayCountAttrs = " id=\"held-head\" data-rows=\"" + heldGenera.total() + "\"";
+   }
    String notCuratedHeader = StatusSet.LIST_NOT_CURATED.equals(browseChoice) ? (String) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.NOT_CURATED_HEADER) : null;
    // 2026-12-23: the rows listed under it are said as what they are ("Listed: 298 species · 1 name identified only to
    // genus · 2 unidentifiable or unrecognized names"; until then "301 Species (not curated)"); the parts add up to the rows.

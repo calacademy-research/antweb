@@ -467,13 +467,30 @@ public class StatusSet extends Status {
     }
 
     /**
-     * The view a list opens with when the address names none: Curated, on every kind of list (Brian Fisher, 2026-11-02;
+     * The view a list opens with when the address names none: Curated, on every kind of list but a museum's, which
+     * opens with All specimen names (D-725, 27 Dec 2026) (Brian Fisher, 2026-11-02;
      * replaces the defaults of 2026-10-30, Valid species on geolocales and curated projects, Valid species +
      * morphospecies elsewhere). The AntCat list (worldants) and Fossil Ants too (2026-11-11; their Curated counts the
      * fossil names, OWN_SET_CHOICES; until then their default was labelled "Valid (with fossils)").
      */
     public static String defaultChoice(String placeType, String overviewName) {
-        return LIST_VETTED;
+        // a museum's lists show what it holds (Brian Fisher, 27 Dec 2026, D-725): "for museums: it is an uncurated view to
+        // what they have"; Valid and Curated stay one click away
+        return org.calacademy.antweb.home.PlaceTotals.MUSEUM.equals(placeType) ? LIST_ALL : LIST_VETTED;
+    }
+
+    /**
+     * What a species list counts: names of species, subspecies and morphospecies, each one counted, so never "120 species"
+     * (Brian Fisher, 27 Dec 2026, 16:19, D-729).
+     */
+    public static String speciesNames(int count) {
+        return count == 1 ? "species, subspecies or morphospecies" : "species, subspecies and morphospecies";
+    }
+
+    /** The Valid header of a museum's species list, whose Species are every species held (D-725), not the curated ones;
+     *  "extant" is said there, because the museum's page counts its fossil species apart (D-731). */
+    public static String validHeadingOfMuseum(String heading) {
+        return heading == null ? null : heading.replace(" names, valid and curated)", " names held)").replace("Valid species and subspecies", "Valid extant species and subspecies");
     }
 
     /**
@@ -551,7 +568,7 @@ public class StatusSet extends Status {
     /**
      * The header of a list (h2 display_count): what it shows, its number first; the number is always the rows of the
      * chosen view (Brian Fisher, 2026-11-02). count: the rows listed; pluralRank: the rows' rank as the page names it
-     * (Species, Genera, Subfamilies, Specimens); speciesTotal: the place page's Species / subspecies / morphospecies
+     * (Species, Genera, Subfamilies, Specimens); speciesTotal: the place page's Species, subspecies and morphospecies
      * (Valid species of a species list name it: "2,672 Valid species (of 6,960 species and morphospecies)"), or a
      * negative number when not known. Examples: "2,700 Species (valid and curated)", "116 Genera (valid and curated)",
      * "7,215 Species (all specimen names)", "12 Fossil species".
@@ -591,12 +608,12 @@ public class StatusSet extends Status {
         String lower = noun.toLowerCase(Locale.ROOT);
         boolean speciesRows = "species".equals(lower);
         if (LIST_VALID.equals(choice)) {
-            String h = num + " Valid " + lower;
+            String h = num + (speciesRows ? " Valid species and subspecies" : " Valid " + lower);
             // the place page's Species, the rows of the default view (2026-11-04: was every morphospecies)
-            if (speciesRows && speciesTotal >= 0) h += " (of " + String.format(Locale.US, "%,d", speciesTotal) + " species, valid and curated)";
+            if (speciesRows && speciesTotal >= 0) h += " (of " + String.format(Locale.US, "%,d", speciesTotal) + " names, valid and curated)";
             return h;
         }
-        if (LIST_VETTED.equals(choice)) return num + " " + noun + " (valid and curated)";
+        if (LIST_VETTED.equals(choice)) return num + " " + (speciesRows ? speciesNames(count) : noun) + " (valid and curated)";
         if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return num + " " + noun + " (all specimen names)";
         // genera and subfamilies: those of the fossil species, living ones too (Brian Fisher, 2026-11-06: "a list of
         // genera with fossil species", not of fossil genera; TaxaPage.genusAwareCriteria)

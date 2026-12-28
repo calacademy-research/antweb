@@ -4,7 +4,7 @@ Brian Fisher, 2026-10-20: the Madagascar country page showed Images 3,435 althou
 about 29,700 image files of Madagascar specimens (the number was the sum of per-taxon image counts that
 nightly set 2 read before set 4 had filled them in). Images now come straight from the image table
 (PlaceImageCountDb, nightly set 4). Brian's layout ("AntWeb Country Pages", 2026-10-20): a table in four
-sections, Taxonomic diversity (Subfamilies, Genera, Species / subspecies / morphospecies, Valid species / subspecies),
+sections, Taxonomic diversity (Subfamilies, Genera, Species, subspecies and morphospecies, Valid species and subspecies),
 Endemism and introduced species (Endemic, Introduced), Specimen holdings (Specimens, Imaged specimens) and
 Image documentation (Images, with Ant images and Label images under it), each row with its definition.
 
@@ -28,16 +28,15 @@ SECTIONS = ["Taxonomic diversity", "Endemism and introduced species", "Specimen 
 # data-stat of each row and the start of its definition.
 DEFINITIONS = [
     # 2026-11-04: each number is the header of the list it opens (default view Curated; Valid species: view Valid)
-    ("subfamilies", "Subfamilies on this country's AntWeb list in its default view, Curated (the number opens it): valid subfamilies only"),
-    ("genera", "Genera on this country's AntWeb list in its default view, Curated (the number opens it): valid genera, and"
+    ("subfamilies", "Valid subfamilies. Specimens identified only to family"),
+    ("genera", "Valid genera, and"
                " morphogenera with a curated morphospecies here"),
-    ("valid", "Currently valid, formally named, living (non-fossil) species and subspecies"),
-    ("species", "Species and subspecies on this country's AntWeb list in its default view, Curated (the number opens it):"
-                " valid names and curated morphospecies"),
+    ("valid", "Currently valid, formally named, extant species and subspecies"),
+    ("species", "Valid names and curated morphospecies"),
     ("endemic", "Valid species and subspecies recorded for this country and no other country in AntWeb"),
     ("introduced", "Species introduced by humans that are not native to this country's bioregion"),
     # 2026-12-24 (Brian Fisher: the place page equals the search): every ant specimen of the place, under any name
-    ("specimens", "Ant specimens collected in this country, under any name: species, morphospecies, names identified only to genus"
+    ("specimens", "Ant specimens collected in this country, under any name: species, morphospecies, specimens identified only to genus"
                   " or family, and names not in AntCat. Red-flagged specimens are not counted."),
 ]
 

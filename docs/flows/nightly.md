@@ -184,7 +184,8 @@ count of normal length (2026-11-15). A line with "FAILED for N places" now also 
 - The line also says why places were counted again and what took the time: "...(12 recounted, 1975 unchanged);
   recounted because: data changed 12 (list rows 3, specimen names 10, curated morphospecies 1); comparing 20 s,
   counting 4 s". Reasons: data changed (with the parts: list rows, specimen names, removed names, curated
-  morphospecies, or "fingerprint of an earlier version"), new place, totals missing, rules changed, counted over 7 days
+  morphospecies, what a museum holds (the rule of the museums' numbers, 2026-12-27, D-725: only they were counted
+  again), or "fingerprint of an earlier version"), new place, totals missing, rules changed, counted over 7 days
   ago, specimen names not stored again since the last count, full count.
 
 ### Set 5 (line 262): maps and checks, about 51 minutes; skipped on staging

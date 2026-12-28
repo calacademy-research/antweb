@@ -276,7 +276,7 @@ public class PlaceTaxonNotesDbTest extends TestCase {
         assertNull("not counted yet: empty cell", valid.notCurated(MYRM, "carebara"));
         assertTrue(valid.hasSpecimens(MYRM, "carebara"));
         ListView.GenusRows all = ListView.loadGenusRows(connection, mad, "all", null);
-        assertEquals("All specimen names: Pheidole a, b, a x, zz", 4, all.species(MYRM, "pheidole"));
+        assertEquals("All specimen names: Pheidole a, b, a x; zz (unrecognized) is no species (D-728)", 3, all.species(MYRM, "pheidole"));
         assertEquals("Pheidole a and b (casent3 p)", 2, all.imaged(MYRM, "pheidole"));
         assertFalse("no Not curated column in All specimen names", all.showsNotCurated());
         // Which rows: Carebara is known here from a morphospecies (mg01): in Valid with no species

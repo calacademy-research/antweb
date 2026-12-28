@@ -465,6 +465,8 @@ public class Map {
                 int totalPointCount = 0;  // for if we exceed MAXMAPPOINTS
                 int chosenListSize = 0;
                 boolean isDiscard = false;
+                MapCounts counted = new MapCounts();
+                java.util.HashSet<String> drawn = new java.util.HashSet<>();
 
                 while (rset.next()) {
                     ++chosenListSize;
@@ -473,9 +475,13 @@ public class Map {
                     thisLat = rset.getFloat("decimal_latitude");
                     thisLon = rset.getFloat("decimal_longitude");
                     String taxonName = rset.getString("taxon_name");
+                    counted.add(rset.getString("localitycode"), rset.getString("localityname"), rset.getString("country"), rset.getString("adm1"), thisLon, thisLat);
                     
                     if (thisLon != 0.0 && thisLat != 0.0) {
                         key = taxonName + ":" + thisLon + ":" + thisLat;
+                        // a map by locality: every recorded locality of a map point is in the popup of its dot (27 Dec 2026)
+                        if (isMapLocalities()) key = MapCounts.dotKey(MapCounts.localityKey(rset.getString("localitycode"),
+                            rset.getString("localityname"), rset.getString("country"), rset.getString("adm1")), thisLon, thisLat);
                         // a red-flagged specimen a search shows has a dot of its own, so its popup can say so even
                         // where a specimen of the same name without a flag was collected at the same place
                         String pointFlag = rset.getString("flag");
@@ -513,6 +519,7 @@ public class Map {
                             if (!isDiscard) {
                               Coordinate coord = new Coordinate(thisLon, thisLat);
                               points.add(coord);
+                              drawn.add(thisLon + "," + thisLat);
                               ++pointCount;
                               ++totalPointCount;
                               mapSpecimens.add(specimen);
@@ -533,11 +540,14 @@ public class Map {
                   + " specimenCount:" + specimenCount + " chosenSpecimens:" + specimens.size()
                   + " chosenListSize:" + chosenListSize + " pointCount:" + pointCount + " localityCount:" + localityCount + " keyCount:" + keyCount); // + " theQuery:" + theQuery);
 
-                // in plain words (2026-12-21; it read "Specimens:1033 Localities:239 Unique Mappable:228")
-                // the numbers of the line, for the count line of a search's map (search.ResultCounts.map, 22 Dec 2026)
-                listStats = new int[] {specimenCount, localityCount, pointCount, totalPointCount};
-                if (specimenCount > 1)  // Looks silly to report 1 specimen, 1 point
-                    setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));
+                // the map points drawn: the line of a map says so when they are not all (MapCounts.cutNote). The numbers of
+                // the line of a search, a museum or a place are of all its specimens (MapResultsAction.getMap); here of
+                // the specimens given.
+                pointsDrawn = drawn.size();
+                // a map by locality is given one specimen a dot, not every specimen: only its maker knows the numbers
+                // (getMap, for searches and for the stored maps of ObjectMapDb), so no line is written here
+                if (specimenCount > 1 && !isMapLocalities())  // Looks silly to report 1 specimen, 1 point
+                    setSubtitle(counted.text("", MapCounts.cutNote(pointsDrawn, counted.points(), false)));
 				addToInfo(" chosenListSize:" + chosenListSize);
                 addToInfo(" mapPoints:" + pointCount);
                 addToInfo(" totalPointCount:" + totalPointCount);
@@ -584,7 +594,7 @@ public class Map {
         // (until 2026-12-21 "order by SECOND(sp.created)" and the first MAXMAPPOINTS localities, which left whole
         // continents empty on the map of a large subfamily).
         String query = "select sp.decimal_longitude, sp.decimal_latitude, sp.code, sp.taxon_name, sp.genus, sp.species, sp.subspecies, localitycode"
-          + ", sp.localityname, sp.country, sp.datecollectedstart" + fromWhere;
+          + ", sp.localityname, sp.country, sp.adm1, sp.datecollectedstart" + fromWhere;
 
         // a value of 1 asks only whether a map should exist: stop at the first point
         boolean existenceOnly = maxMapPoints <= 1;
@@ -596,7 +606,7 @@ public class Map {
             stmt = DBUtil.getStatement(connection, "Map.setPoints(taxon)");
             rset = stmt.executeQuery(query);
             MapSample<ArrayList<String[]>> sample = new MapSample<>(cap);
-            java.util.HashSet<String> unmappableLocalities = new java.util.HashSet<>();
+            MapCounts numbers = new MapCounts();
             LegendCounts counted = new LegendCounts();
             legendCounts = counted;
             int counter = 0;
@@ -604,6 +614,7 @@ public class Map {
                 ++counter;
                 float lon = rset.getFloat("decimal_longitude");
                 float lat = rset.getFloat("decimal_latitude");
+                if (!existenceOnly) numbers.add(rset.getString("localitycode"), rset.getString("localityname"), rset.getString("country"), rset.getString("adm1"), lon, lat);
                 if (lon != 0.0 && lat != 0.0) {
                     // the legend's numbers: every name counts its own places, also where another name's specimen
                     // was read first and is the dot (LegendCounts)
@@ -621,8 +632,6 @@ public class Map {
                     here.add(row);
                     sample.offer(lon, lat, here);
                     if (existenceOnly) break;
-                } else {
-                    unmappableLocalities.add(rset.getString("localitycode"));
                 }
             }
 
@@ -640,10 +649,9 @@ public class Map {
             }
 
             // Taxon maps do not have a title
-            int localityCount = sample.distinct() + unmappableLocalities.size();
-            setSubtitle(TaxonPages.mapSummary(counter, localityCount, places.size(), sample.isCapped()));
+            if (!existenceOnly) setSubtitle(TaxonPages.mapSummary(numbers, places.size()));
 
-            setInfo("Specimen:" + counter + " localities:" + localityCount + " distinctMappableCount:" + sample.distinct() + " distinctUnmappableCount:" + unmappableLocalities.size() + " " + reportStats());
+            setInfo("Specimen:" + counter + " localities:" + numbers.localities() + " mapPoints:" + sample.distinct() + " withoutCoordinates:" + numbers.without() + " " + reportStats());
         } catch (SQLException e) {
             s_log.error("setPoints(5) e:" + e + " taxon:" + taxon + " name:" + name + " query:" + query);
         } finally {
@@ -1020,41 +1028,7 @@ public class Map {
      *  locality, directly above the legend's line about split dots; since those, species that share a
      *  locality share one dot, split into their colours). maps/sdk/drawMap.js looks for these words in the count
      *  line and then leaves its own line about split dots out of the legend. */
-    public static final String DOT_PER_LOCALITY = "One dot per locality, split where species share it.";
-
-    /**
-     * The line over the map of a list of specimens (a search, a museum, a group), in plain words (2026-12-21, Brian
-     * Fisher): "1,033 specimens at 239 localities; 228 localities have coordinates" for a map of localities
-     * (localityCount above 0), "412 specimens at 97 localities. One dot per locality, split where species share it." for a map
-     * of specimens (wording review, 22 Dec 2026: one word, "localities", where it said points and places). When the map holds fewer than there are (its cap), it says how many of how many.
-     */
-    public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
-        String specimens = String.format(java.util.Locale.US, "%,d %s", specimenCount, specimenCount == 1 ? "specimen" : "specimens");
-        boolean cut = totalPointCount > pointCount;
-        if (localityCount > 0) {
-            String at = specimens + String.format(java.util.Locale.US, " at %,d %s; ", localityCount, localityCount == 1 ? "locality" : "localities");
-            if (cut) return at + String.format(java.util.Locale.US, "the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount)
-                + String.format(java.util.Locale.US, " (the first %,d by species name; narrow the search to see the others)", pointCount);
-            return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
-        }
-        String once = " " + DOT_PER_LOCALITY;
-        // how the points shown were chosen (2026-12-21): the rows come by species name and the map stops at its cap
-        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d localities (the first %,d by species name).",
-            pointCount, totalPointCount, pointCount) + once;
-        return specimens + String.format(java.util.Locale.US, " at %,d %s.", pointCount, pointCount == 1 ? "locality" : "localities") + once;
-    }
-
-    /**
-     * The line of a search's map leads with the number of species mapped (2026-12-22, Brian Fisher): "26 species:
-     * 4,524 specimens at 401 localities; 373 localities have coordinates". "species" for a count; "names" only for
-     * what the visitor ticked (ticked: "3 names: ...", wording review of 22 Dec 2026). Nothing counted, or no line:
-     * the line as it is.
-     */
-    public static String namesLine(int count, boolean ticked, String line) {
-        if (line == null || count <= 0) return line;
-        String noun = !ticked ? "species" : count == 1 ? "name" : "names";
-        return String.format(java.util.Locale.US, "%,d %s: ", count, noun) + line;
-    }
+    public static final String DOT_PER_POINT = "One dot per map point, split where species share it.";
 
     // A map of localities made from a search: per locality, the specimens and species of the search there, keyed by
     // the (lower case) code of the specimen that stands for the locality (MapResultsAction.localityCounts).
@@ -1241,13 +1215,12 @@ public class Map {
         }
     }
 
-    // A map of a list of specimens: {specimens, localities (0: a map of specimens), points drawn, points without the cap}.
-    private int[] listStats = null;
+    // A map of a list of specimens: the map points it draws (fewer than there are above SPECIMEN_LIST_MAX_POINTS dots).
+    private int pointsDrawn = 0;
 
-    /** The numbers of a map of a list of specimens: {specimens, localities, points drawn, points without the cap};
-     *  null when the map is of something else or its points could not be read. */
-    public int[] getListStats() {
-        return listStats == null ? null : listStats.clone();
+    /** The map points a map of a list of specimens draws; MapCounts.cutNote says so when they are not all. */
+    public int getPointsDrawn() {
+        return pointsDrawn;
     }
 
     public void setSubtitle(String subtitle) {

@@ -46,17 +46,17 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
     assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
 
 
-def test_4_the_map_says_localities():
+def test_4_the_map_says_map_points():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert '%s on the map' not in java and "drawn once at each place" not in java
-    assert "One dot per locality, split where species share it." in java
+    assert "One dot per map point, split where species share it." in java
     js = read("web", "maps", "sdk", "drawMap.js")
-    assert '"locality" : "localities"' in js and '"site" : "sites"' not in js
+    assert '"map point" : "map points"' in js and '"site" : "sites"' not in js
 
 
 def test_4b_the_map_heading_says_species_or_names_when_ticked():
-    java = read("src", "org", "calacademy", "antweb", "Map.java")
-    assert "public static String namesLine(int count, boolean ticked, String line)" in java
+    counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
+    assert "static String mapLead(int names, boolean ticked)" in counts
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     # (since 23 Dec 2026 the search's red flag option follows the ticked mark in the call)
     assert '"1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(' in action, "the map of a search does not say whether its names were ticked"

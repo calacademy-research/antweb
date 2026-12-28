@@ -80,10 +80,10 @@ def test_marks_popups_and_legend():
     assert "Possible outlier" in outlier["popup"] and "o1" in outlier["popup"] and "o2" in outlier["popup"], "specimens of one place share a mark"
     assert "<i>\"" not in outlier["popup"] and "Aa <i>" not in outlier["popup"], "a name is not escaped"
     assert 'd="M' in flagged["html"] and 'd="M' not in outlier["html"] and flagged["html"] != outlier["html"], "the two differ in shape"
-    assert "locality" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2 specimens)") == 2, big["legend"]
-    # with a legend of species there is no line "locality"; the small maps have the marks, smaller, and no legend
+    assert "map point" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2 specimens)") == 2, big["legend"]
+    # with a legend of species there is no line "map point"; the small maps have the marks, smaller, and no legend
     marks_legend = out["two"]["legend"].split(" || ")[-1]
-    assert "possible outlier" in marks_legend and ">locality<" not in marks_legend and not marks_legend.rstrip().endswith("locality</div>")
+    assert "possible outlier" in marks_legend and ">map point<" not in marks_legend and not marks_legend.rstrip().endswith("map point</div>")
     assert out["small"]["legend"] == "" and len(out["small"]["marks"]) == 3 and out["small"]["marks"][0]["size"] < flagged["size"]
     assert out["none"] == 0
 

@@ -429,6 +429,11 @@ public final class SearchAction extends DispatchAction {
               forward = mapping.findForward("advancedTaxon");          
             }
           }
+          if (Output.isPlaceRows(output) && !results.getResults().isEmpty()) {
+            request.setAttribute("placeRows", PlaceRows.of(results.getResults(), Output.COLLECTIONS.equals(output)));
+            return mapping.findForward("placeRows");
+          }
+          if (Output.isPlaceRows(output)) return mapping.findForward("advanced");
           // a map of no specimens: the results page says nothing matches (Lucas Ralambo 2026-12-14: an empty map page)
           if ((Output.MAP_LOCALITY.equals(output) || Output.MAP_SPECIMEN.equals(output)) && results.getResults().isEmpty()) {
             return mapping.findForward("advanced");

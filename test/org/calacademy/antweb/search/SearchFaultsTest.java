@@ -79,7 +79,7 @@ public class SearchFaultsTest extends TestCase {
     // 4. The map said "26 species: 4,565 specimens" and nothing of the 41 identified only to genus that the other
     //    views say apart; 4,524 + 41 = 4,565.
     public void testTheMapLineSaysTheSpecimensThatAreNotSpecies() {
-        String line = "26 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.";
+        String line = "26 species: 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point.";
         assertEquals(line + " 41 of the specimens are identified only to genus.", ResultCounts.mapUnidentified(line, 41, "genus"));
         assertEquals(line + " 1 of the specimens is identified only to subfamily.", ResultCounts.mapUnidentified(line, 1, "subfamily"));
         assertEquals(line, ResultCounts.mapUnidentified(line, 0, "genus"));

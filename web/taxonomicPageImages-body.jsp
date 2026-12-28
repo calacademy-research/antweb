@@ -20,6 +20,8 @@
     String pageRank = request.getParameter("rank");
 
     TaxaPage taxaPage = (TaxaPage) request.getAttribute("taxaPage");
+    // the specimens of the names that are on the page without being on the list (ImagesAnywhere.tileCounts)
+    if (taxaPage != null && taxaPage.getPlaceSpecimens() != null) request.setAttribute(PlaceTaxonNotes.PLACE_SPECIMENS, taxaPage.getPlaceSpecimens());
 %>
 
 <bean:define id="showNav" value="taxonomic"/>
@@ -70,9 +72,18 @@
         ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
         for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) imagedNames.add(c);
         org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(childrenList);
-        headImaged = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames).species;
+        org.calacademy.antweb.home.PlaceNameGroups.Tally imagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames);
+        headImaged = imagedTally.species;
         headTotal = listedNames.species;
-        imagedAlsoListed = listedNames.notSpeciesText();
+        imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
+    }
+    // a museum's genera and subfamilies in All specimen names: as its list's header, without the placeholders (D-725)
+    org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldListed = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, childrenList, null);
+    if (heldListed != null) {
+        ArrayList<Taxon> heldNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) heldNames.add(c);
+        headImaged = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, heldNames, null).counted;
+        headTotal = heldListed.counted;
     }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
@@ -82,7 +93,7 @@
 %>
 
   <div id="totals_and_tools_container">
-    <div id="totals_and_tools">
+    <div id="totals_and_tools" class="images_head">
         <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= imagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %></h2>
         <p class="image_source_note">Each name is shown with its best images in AntWeb, which may be of a specimen collected elsewhere.</p>
 <%

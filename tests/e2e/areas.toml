@@ -602,6 +602,7 @@ tests = [
   "test_type_review.py",              # type categories in search and "Type status requires review" (2026-12-24)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
   "test_layout_faults.py",            # layout faults of the review of 24 Dec 2026: chips, bars, maps on a phone
+  "test_wide_home_and_images_head.py", # home page over the full width, header of the Images pages (2026-12-27)
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
@@ -798,6 +799,11 @@ paths = [
   "web/maps/**",
   "src/org/calacademy/antweb/Map.java",
   "src/org/calacademy/antweb/MapMarks.java",
+  "src/org/calacademy/antweb/MapCounts.java",
+  "src/org/calacademy/antweb/MapLinks.java",
+  "src/org/calacademy/antweb/search/PlaceRows.java",
+  "web/search/placeRows*",
+  "web/documentation/mapCounts*",
   "src/org/calacademy/antweb/home/ObjectMapDb.java",
   "docs/catalog/actions.csv",
   "tests/e2e/linkcheck.py",
@@ -807,8 +813,10 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
+  "test_map_counts.py",                # the numbers over a map and what each opens (2026-12-27)
   "test_map_marks.py",                 # red-flagged specimens and possible outliers on the maps (2026-12-27)
   "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
+  "test_wide_home_and_images_head.py", # home page over the full width, header of the Images pages (2026-12-27)
   "test_home_page_links.py",
   "test_documentation_links.py",
   "test_world_ant_collections.py",

@@ -1803,7 +1803,7 @@ def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
         assert page.locator(".antweb_map_legend").count() == 0, "the small map has a legend"
         big = page.locator("a", has_text="Enlarge Map").first.get_attribute("href")
         page.goto(big if big.startswith("http") else BASE_URL + big, wait_until="domcontentloaded")
-        page.wait_for_selector(".antweb_map_legend", timeout=20000)
+        _open_legend(page, 20000)
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2101,7 +2101,7 @@ def test_compare_images_chooser_narrows_and_change_species_returns(desktop):
 
 def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
     """The map of a search: the tool bar and what was searched instead of a Back link, and its counts in plain words
-    ("1,033 specimens at 239 localities; 228 localities have coordinates")."""
+    ("1,033 specimens \u00b7 228 unique map points", D-719)."""
     page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
     try:
         page.wait_for_selector("#results_tool_bar")
@@ -2111,7 +2111,7 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         assert page.title().startswith("Map: ") and "Genus is Mystrium" in page.title() and page.title().endswith(" - AntWeb"), page.title()
         body = page.inner_text("body")
         assert "Unique Mappable" not in body and "Specimens:" not in body, "the map's counts are still in the old shorthand"
-        assert re.search(r"[\d,]+ specimens(?: at [\d,]+ localit(?:y|ies))?[;.] ", body), "no counts line over the map"
+        assert re.search(r"[\d,]+ specimens \u00b7 [\d,]+ unique map points", body), "no counts line over the map"
         page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=30000)
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -2125,7 +2125,16 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
 # The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
 # lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
 # are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
-LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
+LEGEND_ENTRIES = ".antweb_map_legend_list > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
+
+
+def _open_legend(page, timeout=30000):
+    """The legend of a large map is closed at first (Brian Fisher, 27 Dec 2026, D-721); a click opens it."""
+    page.wait_for_selector(".antweb_map_legend details", timeout=timeout)
+    page.wait_for_timeout(1500)   # it takes its corner once the map stands still (drawMap.js, placeLegend)
+    if page.locator(".antweb_map_legend details").get_attribute("open") is None:
+        page.locator(".antweb_map_legend summary").click()
+    page.wait_for_selector(".antweb_map_legend_list", state="visible")
 
 
 def _split_dots(page, script):
@@ -2141,6 +2150,10 @@ def _split_dots(page, script):
         raise AssertionError("%s; the page went to: %s" % (e, getattr(page, "went_to", "?"))) from e
 
 
+# what follows the specimens over every map: the map points, and in a line of their own the localities (MapCounts, D-719)
+MAP_NUMBERS = r"[\d,]+ unique map points?(?: \u00b7 [\d,]+ specimens? without coordinates)?\n[\d,]+ recorded localit(?:y|ies)\."
+
+
 def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     """Brian Fisher, 22 Dec 2026: a typed list of four names (2,078 specimens) mapped as red dots without a legend,
     because the switch to one dot per locality was the number of specimens (over 1,000). Four species have a colour
@@ -2148,20 +2161,19 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
         line = page.locator("#map_summary").inner_text().strip()
-        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality, split where species share it\.", line)
+        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         entries = page.locator(LEGEND_ENTRIES)
         assert entries.count() == 4, entries.all_inner_texts()
         texts = entries.all_inner_texts()
-        assert all(re.search(r"^Mystrium \w+ \([\d,]+ localit(?:y|ies)\)$", t.strip()) for t in texts), texts
+        assert all(re.search(r"^Mystrium \w+ \([\d,]+ map points?\)$", t.strip()) for t in texts), texts
         colours = page.locator(LEGEND_ENTRIES + " > span:first-child").evaluate_all(
             "els => els.map(e => getComputedStyle(e).backgroundColor)")
         assert len(set(colours)) == 4, colours   # each species its own colour: the dots are of more than one colour
         # most localities first (the rarest is drawn last and listed last)
-        sites = [int(re.search(r"\(([\d,]+) localit", t).group(1).replace(",", "")) for t in texts]
+        sites = [int(re.search(r"\(([\d,]+) map point", t).group(1).replace(",", "")) for t in texts]
         assert sites == sorted(sites, reverse=True), texts
         assert page.locator("#map_note").count() == 0
         assert _unexpected(page.errors) == [], page.errors
@@ -2175,8 +2187,7 @@ def test_map_of_many_species_says_why_it_is_one_dot_per_locality(desktop):
     page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
     try:
         line = page.locator("#map_summary").inner_text().strip()
-        m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality: ([\d,]+) species are too many to colour; "
+        m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point: ([\d,]+) species are too many to colour; "
                          r"tick up to 10 on the species list to see each in its own colour\."
                          r"( [\d,]+ of the specimens (?:is|are) identified (?:only to (?:genus|subfamily|family)|to genus or higher)\.)?", line)
         assert m, line
@@ -2768,11 +2779,11 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     search of the same name counts them) and stays narrow."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         legend = page.inner_text(".antweb_map_legend")
         entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
         assert len(entries) >= 2, legend
-        assert all(re.search(r"\(\d[\d,]* localit(?:y|ies)\)$", e.strip()) for e in entries), entries
+        assert all(re.search(r"\(\d[\d,]* map points?\)$", e.strip()) for e in entries), entries
         # since 24 Dec 2026 (D-655) the dots are those of the map of a search, split where species share a locality
         assert "the dot shows one of them" not in legend, legend
         assert page.locator("#map_dot_note").count() == 0, page.locator("#map_dot_note").inner_text()
@@ -2786,9 +2797,10 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=" + genus + "&speciesSearchType=equals&species=" + quote_plus(species)
               + "&subspeciesSearchType=equals&subspecies=&output=mapSpecimen")
         page.wait_for_timeout(SETTLE_MS)
-        m = re.search(r"([\d,]+) (?:on the map|localit(?:y has|ies have) coordinates)", page.locator("#map_summary").inner_text())
-        if m and len(name.split()) == 2:
-            assert abs(int(m.group(1).replace(",", "")) - n) <= max(1, n // 20), f"{name}: the legend says {n} localities, the map of its search {m.group(0)}"
+        m = re.search(r"([\d,]+) unique map points?", page.locator("#map_summary").inner_text())
+        assert m, page.locator("#map_summary").inner_text()
+        if len(name.split()) == 2:   # the same rule on both maps since 27 Dec 2026 (D-719): the same number
+            assert int(m.group(1).replace(",", "")) == n, f"{name}: the legend says {n} map points, the map of its search {m.group(0)}"
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2806,11 +2818,11 @@ def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
     }).sort()"""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         genus = page.evaluate(shared)
         assert genus, "the enlarged map of Mystrium has no split dot"
         assert all(";" in s for s in genus), genus[:5]
-        assert "Split dots: localities that species share." in page.inner_text(".antweb_map_legend")
+        assert "Split dots: map points that species share." in page.inner_text(".antweb_map_legend")
         _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=mystrium&subfamilySearchType=equals&subfamily=amblyoponinae&output=mapSpecimen")
         page.wait_for_selector(".leaflet-container", timeout=30000)
         page.wait_for_timeout(SETTLE_MS)
@@ -2820,6 +2832,30 @@ def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
         _goto(page, "/description.do?genus=mystrium&rank=genus&project=allantwebants")
         page.wait_for_selector("#map_dot_note", timeout=30000)
         assert page.evaluate("() => window.antwebMapSplit.markers.length") == 0, "the small map has split dots"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_the_legend_of_a_large_map_is_closed_until_it_is_opened(desktop):
+    """Brian Fisher, 27 Dec 2026 (D-721): "for the big map with a big legend ... I think it should be toggled off and if
+    someone wants to see it they toggle it on". One line, "Legend (10 names)"; a click shows the names, another hides
+    them, and the legend stays in its corner."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend details", timeout=30000)
+        page.wait_for_timeout(1500)
+        entries = page.locator(LEGEND_ENTRIES).first
+        assert not entries.is_visible(), "the legend is open at first"
+        summary = page.locator(".antweb_map_legend summary")
+        assert re.fullmatch(r"Legend \(\d+ names\)", summary.inner_text().strip()), summary.inner_text()
+        corner = "() => document.querySelector('.antweb_map_legend').parentElement.className"
+        before = page.evaluate(corner)
+        summary.click()
+        assert entries.is_visible()
+        assert page.evaluate(corner) == before
+        summary.click()
+        assert not entries.is_visible()
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2856,15 +2892,15 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
     subfamily's map lists genera (one word each), and the world is drawn once."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=formicinae&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         summary = page.inner_text("#map_summary")
-        assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
+        assert re.match(r"^[\d,]+ specimens \u00b7 [\d,]+ unique map points", summary), summary
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
-            assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
+            assert re.search(r"The map shows [\d,]+ of the [\d,]+ map points, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
         # the entries only: the legend of a map by genus also has the line "Split dots: localities that genera share."
         names = page.locator(LEGEND_ENTRIES).evaluate_all(
-            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* localit(?:y|ies)\\)/, '').trim())")
+            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* map points?\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -3946,7 +3982,7 @@ def test_count_lines_of_the_result_views(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_map")
         line = page.locator("#map_summary").inner_text().strip()
-        assert re.match(r"3 names: [\d,]+ specimens at [\d,]+ localit(y|ies)", line), line
+        assert re.match(r"3 names: [\d,]+ specimens \u00b7 [\d,]+ unique map points?", line), line
         assert page.locator("#map_note").count() == 0, "a yellow bar repeats the map's count line"
         assert page.locator("h3#map_summary").count() == 0, "the map's line stands a second time over the map"
         assert _unexpected(page.errors) == [], page.errors
@@ -4383,7 +4419,7 @@ def test_compare_images_and_the_map_fit_a_phone(phone):
         wide = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert wide[0] <= wide[1], "Compare images scrolls sideways on a phone: %s" % wide
         _goto(page, query + "&output=mapSpecimen")
-        page.wait_for_selector(".antweb_map_legend", timeout=60000)
+        _open_legend(page, 60000)
         assert page.locator(".antweb_map_legend").first.is_visible()
     finally:
         page.close()
@@ -4399,10 +4435,10 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
     count line said "one dot per species at each locality" directly above the legend's line about split dots)."""
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         assert page.locator(LEGEND_ENTRIES).count() == 4
         line = page.locator("#map_summary").inner_text().strip()
-        assert line.endswith("One dot per locality, split where species share it."), line
+        assert line.endswith("One dot per map point, split where species share it."), line
         assert page.locator(".antweb_map_legend .antweb_map_legend_split").count() == 0, "the legend repeats the count line"
         colours = _split_dots(page, "() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
         assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]
@@ -4787,7 +4823,7 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
 # The tests find a red-flagged ant of Madagascar on the server with the classic form's own option (Red Flag: only);
 # the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
 RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
-RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it) or show only (?:them|it)\.$")
 RED_LINE_MAP = re.compile(r"^([\d,]+) red-flagged specimens? not counted; marked on the map where (it has|they have) coordinates\.$")
 RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
              ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
@@ -4854,6 +4890,8 @@ def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(d
         default = _red_total(page)
         left_out, href = _red_line(page)
         assert left_out > 0, "a genus with a red-flagged specimen: no line says some are not shown"
+        only = page.locator("#red_flags_only").get_attribute("href")   # the red-flagged alone (27 Dec 2026)
+        assert "redFlagOption=only" in only and "redFlagOption=exclude" not in only, only
         assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href and "page=" not in href, href
         assert page.locator(".red_flagged_mark").count() == 0 and page.locator("div.specimen_layout[data-red-flag]").count() == 0
         summary = page.locator("#search_summary_line").inner_text()
@@ -5781,12 +5819,13 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
 # tools/localsite/place-names-fixture.sql; a server has its own.
 ALL_NAMES_LIST = "/taxonomicPage.do?rank=species&countryName=Madagascar&statusSet=all"
 ALL_NAMES_HEADER = re.compile(
-    r"^[\d,]+ species"
-    r"( · [\d,]+ names? identified (only to genus|to genus or higher|only to subfamily or family))?"
+    r"^[\d,]+ species, subspecies (and|or) morphospecies"
     r"( · [\d,]+ unidentifiable or unrecognized names?)?"
     r"( · [\d,]+ other names?)?$")
 
 
+# 27 Dec 2026 (D-728): "Move specimens identified only to genus to a separate link below the header. Include the number
+# of specimen records in that link": the "(indet)" rows are on the list the link opens.
 def _all_names_header(page):
     """The header of a species list in the view All specimen names: its text, its parts (id and number) and the
     rows it says it counts."""
@@ -5799,7 +5838,7 @@ def _all_names_header(page):
 
 def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_rows(desktop):
     """Madagascar's species list in the view All specimen names: the header says the species first, then the names
-    identified only to genus and the unidentifiable or unrecognized names; its parts add up to the rows listed."""
+    identified only to genus and the unidentifiable or unrecognized names; its parts add up to the rows listed (since D-728 those identified only to genus have a list of their own)."""
     page = _open_settled(desktop, ALL_NAMES_LIST)
     try:
         text, parts, said_rows = _all_names_header(page)
@@ -5807,7 +5846,7 @@ def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_ro
         assert "all specimen names" not in text.lower(), text
         assert parts and parts[0][0] == "all-names-species", parts
         ids = [p[0] for p in parts]
-        assert set(ids) <= {"all-names-species", "all-names-genus-only", "all-names-unresolved", "all-names-other"}, ids
+        assert set(ids) <= {"all-names-species", "all-names-unresolved", "all-names-other"}, ids
         for part_id, n, words in parts:
             shown = re.match(r"([\d,]+) ", words)
             assert shown and int(shown.group(1).replace(",", "")) == n, (part_id, n, words)
@@ -5815,11 +5854,18 @@ def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_ro
         rows = page.locator("div.specimen_layout").count()
         assert sum(p[1] for p in parts) == rows, f"header {text!r}: its parts add up to {sum(p[1] for p in parts)}, {rows} rows listed"
         assert said_rows is not None and int(said_rows) == rows, (said_rows, rows)
-        # a name identified only to genus is a row of this view, and never one of the header's species
-        indet_rows = page.locator("div.specimen_layout", has_text="(indet)").count()
-        not_species = sum(p[1] for p in parts[1:])
-        assert indet_rows <= not_species, f"{indet_rows} rows of \"(indet)\" names, the header says {text!r}"
-        if indet_rows == 0 and not_species == 0:
+        # the specimens identified only to genus are on the list the link opens, with their number
+        assert page.locator("div.specimen_layout", has_text="(indet)").count() == 0, "an (indet) row on the species list"
+        link = page.locator("#unidentified-link")
+        if link.count():
+            said = int(link.get_attribute("data-n"))
+            assert re.match(r"^[\d,]+ specimen records? identified (only to genus|to genus or higher|only to subfamily or family)$", link.inner_text().strip()), link.inner_text()
+            link.click()
+            page.wait_for_load_state("domcontentloaded")
+            assert int(page.locator("#unidentified-records").get_attribute("data-n")) == said
+            # "(indet)", and a name of its own whose status is indetermined ("Hypoponera amd_indet")
+            assert page.locator("div.specimen_layout").count() == page.locator("div.specimen_layout", has_text="indet").count() > 0
+        elif len(parts) == 1:
             pytest.skip("Madagascar's list has only species on this server (local test site: tools/localsite/place-names-fixture.sql)")
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -5832,7 +5878,7 @@ def test_all_specimen_names_header_species_are_at_least_the_curated_list(desktop
     page = _open_settled(desktop, ALL_NAMES_LIST.replace("statusSet=all", "statusSet=curated"))
     try:
         head = " ".join(page.locator("#list-head h2.display_count").inner_text().split())
-        m = re.match(r"^([\d,]+) Species \(valid and curated\)$", head)
+        m = re.match(r"^([\d,]+) species, subspecies (?:and|or) morphospecies \(valid and curated\)$", head)
         assert m, head
         curated = int(m.group(1).replace(",", ""))
         assert page.locator("div.specimen_layout").count() == curated, head

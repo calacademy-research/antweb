@@ -898,7 +898,7 @@ def test_recent_images_count_equals_the_images_uploaded():
     paged = re.search(r'<h2>Showing records <span class="numbers">(\d+)</span> to <span class="numbers">(\d+)</span> '
                       r'of <span class="numbers">(\d+)</span> records</h2>', html)
     assert both or paged, "recentSearchResults.do: no 'N Images + labels' or 'Showing records a to b of N records'"
-    rows = len(re.findall(r'<div class="adv_search_recent_image">', html))
+    rows = len(re.findall(r'<td class="adv_search_recent_image">', html))
     if both:
         n = int(both.group(1)) + int(both.group(2))
         assert rows == n, f"recent images: {n}, {rows} rows listed"

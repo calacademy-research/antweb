@@ -173,7 +173,7 @@ def test_views_header_and_about_this_list():
         assert current_view(page) == "all", old
         count, text = ns.header(page)
         # 2026-12-23: "N species · M names identified only to genus · K unidentifiable or unrecognized names"
-        assert re.match(r"^[\d,]+ species( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
+        assert re.match(r"^[\d,]+ species, subspecies (and|or) morphospecies( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
     # the views nest; All specimen names adds the names of every specimen collected here
     numbers = {v: ns.header(ns.get(MOZ_SPECIES + "&statusSet=" + v, s))[0] for v in ("valid", "curated", "all")}
     assert None not in numbers.values() and numbers["valid"] <= numbers["curated"] <= numbers["all"], numbers
@@ -182,7 +182,7 @@ def test_views_header_and_about_this_list():
 
 
 def test_every_kind_of_list_has_the_four_views():
-    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current), and no
+    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current; of a museum All specimen names), and no
     Names from selector."""
     for path in ("/taxonomicPage.do?rank=species&bioregionName=Afrotropical",
                  "/taxonomicPage.do?rank=genus&museumCode=CASC",
@@ -191,7 +191,7 @@ def test_every_kind_of_list_has_the_four_views():
         html = ns.fetch(path, new_session())
         if html is None:
             continue
-        assert current_view(html) == "curated", path
+        assert current_view(html) == ("all" if "museumCode" in path else "curated"), path   # a museum: D-725
         labels = re.findall(r'<a class="view-btn[^"]*" data-status-choice="[^"]+"[^>]*>([^<]*)</a>', html)
         # Fossil only when that list has fossil names (2026-11-02)
         fossil = ns.fetch(path + "&statusSet=fossil", new_session())
@@ -274,9 +274,9 @@ def test_rows_not_on_the_list_open_their_specimens():
 
 def test_placeholder_genus_rows_open_their_specimens():
     """Genus list, All specimen names (Brian Fisher, 2026-11-04): a placeholder row ("(dorylinae)") shows in its Species
-    column "N Specimens", its specimens collected here identified only to subfamily, linked to them; the page it opens
+    column "N Specimens" (since 27 Dec 2026 on a list of their own, genera=higher, linked under the header), its specimens collected here identified only to subfamily, linked to them; the page it opens
     lists the same number. Real genera keep their species number."""
-    html = ns.get("/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=all", new_session())
+    html = ns.get("/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=all&genera=higher", new_session())
     cells = re.findall(r"""<a class='subfamily-only' title='([^']*)' href='([^']*)'><span class='numbers'>([\d,]+)</span> Specimens?</a>""", html)
     if not cells:
         pytest.skip("no placeholder genus rows with specimens on the Madagascar genus list today")

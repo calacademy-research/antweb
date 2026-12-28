@@ -95,6 +95,7 @@
   "/loginAs": "login",
   "/manageMuseum": "login",
   "/mapComparison": "message",
+  "/mapCounts": "ok",
   "/mapResults": "login",
   "/mapcomparison": "message",
   "/museum": "message",

@@ -31,18 +31,12 @@ public final class TaxonPages {
     }
 
     /**
-     * The line above a taxon's large map. capped: the taxon has more localities with coordinates than the map draws.
-     * "466,130 specimens at 5,167 localities. The map shows 5,000 of them (the most it can draw), so empty areas may
-     * still have records."
+     * The lines above a taxon's large map (MapCounts: "1,404 specimens · 302 unique map points · 17 specimens without
+     * coordinates", "333 recorded localities"). drawn: the map points the map draws; fewer than there are: "... The map
+     * shows 5,000 of the 5,167 map points, an even sample (the most it can draw), so empty areas may still have records."
      */
-    public static String mapSummary(int specimens, int localities, int mapped, boolean capped) {
-        String start = count(specimens, "specimen", "specimens") + " at " + count(localities, "locality", "localities");
-        if (capped) {
-            return start + ". The map shows " + number(mapped) + " of them, an even sample (the most it can draw), so empty areas may still have records.";
-        }
-        if (mapped == 0) return start + ". None has coordinates, so there is no map.";
-        if (mapped >= localities) return start + (localities == 1 ? ", on the map." : ", all on the map.");
-        return start + ". " + number(mapped) + " of them have coordinates and are on the map.";
+    public static String mapSummary(MapCounts counts, int drawn) {
+        return counts.text("", counts.points() == 0 ? "None has coordinates, so there is no map." : MapCounts.cutNote(drawn, counts.points(), true));
     }
 
     private static String clean(String value) {

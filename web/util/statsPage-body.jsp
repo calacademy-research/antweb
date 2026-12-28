@@ -26,7 +26,7 @@
 <h1> AntWeb Statistics</h1>
 <% java.util.Date statsCountedAt = (java.util.Date) request.getAttribute("statsCountedAt"); %>
 <% if (statsCountedAt != null) { %><p id="stats-counted-at">The tables below were counted at <%= new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm z").format(statsCountedAt) %>. They are counted once a day, at the end of the daily update. The numbers under Current Statistics are counted by the daily update too, and again after every upload, so the two can be of different moments.</p><% } %>
-<br><br><br>
+<br>
 
 <h2>Current Statistics:</h2>                    
 <% // The two live numbers come from the caches AntWeb loads in the minutes after a start; until then they are 0.
@@ -168,7 +168,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br>
 <h2>Bioregion Data:</h2>
-<p id="stats-bioregion-note">Valid, living ant (Formicidae) taxa on each bioregion's list. Other families are not counted, as on the bioregion pages.</p>
+<p id="stats-bioregion-note">Living ants (Formicidae) on each bioregion's list. Species and Subspecies are the valid ones. Subfamilies and Genera are the numbers of the bioregion pages: Genera include the morphogenera. Other families are not counted, as on the bioregion pages.</p>
 <% int i = 0;
    String footer = "";
    for (StatSet statSet : bioregionData) {
@@ -182,7 +182,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br>
 <h2>Museum Data:</h2>
-<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
+<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. A museum page counts everything the museum holds: its genera, living and extinct together, also those with no species-level identification, and its morphospecies. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
 
 <br>
 <h3>Valid Extant:</h3>

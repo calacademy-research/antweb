@@ -49,7 +49,7 @@ public class MapModeTest extends TestCase {
         return item;
     }
 
-    /** The dots of a coloured map, from the rows the search already holds: one specimen per species at each locality. */
+    /** The dots of a coloured map, from the rows the search already holds: one specimen per species at each map point. */
     public void testDotsFromRows() {
         List<ResultItem> rows = new ArrayList<>();
         rows.add(row("a1", "mystrium rogeri", "L1", -18.1f, 47.2f));
@@ -58,24 +58,21 @@ public class MapModeTest extends TestCase {
         rows.add(row("a4", "mystrium rogeri", "L2", -19.0f, 46.0f));
         rows.add(row("a5", "mystrium camillae", "L3", 0f, 0f));          // no coordinates: counted, not drawn
         rows.add(row("a6", "mystrium rogeri", "L4", 0f, 46.0f));         // half a coordinate is none (as Map.setPoints)
+        rows.add(row("a7", "mystrium rogeri", "L5", -19.0f, 46.0f));     // another locality code at the point of a4: no new dot (D-719)
         rows.add(null);
         MapMode.Dots dots = MapMode.dots(null, rows);
         assertEquals(3, dots.dots);
         assertEquals(java.util.List.of("a1", "a3", "a4"), dots.codes);
         assertEquals(2, dots.names);                 // the names with a dot: what the legend lists
-        assertEquals(4, dots.localities);
-        assertEquals(2, dots.localitiesOnMap);
         // only the specimens mapped (the specimens of ticked names)
         dots = MapMode.dots(java.util.List.of("a2", "a4", "a5"), rows);
         assertEquals(java.util.List.of("a2", "a4"), dots.codes);
         assertEquals(1, dots.names);
-        assertEquals(3, dots.localities);
-        assertEquals(2, dots.localitiesOnMap);
         // nothing
         dots = MapMode.dots(null, new ArrayList<>());
         assertEquals(0, dots.dots);
         assertTrue(dots.codes.isEmpty());
-        assertEquals(0, MapMode.dots(null, null).localities);
+        assertEquals(0, MapMode.dots(null, null).dots);
     }
 
     /** A big search does not build a list it will not use: the codes stop at the limit, the count goes on. */

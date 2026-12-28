@@ -24,13 +24,13 @@ def test_the_tile_writes_both_numbers_through_one_helper():
     jsp = read("web", "taxonChildImageSet.jsp")
     start = jsp.index('<div class="data_left">')
     tile = jsp[start:jsp.index('<div class="data_checkbox"', start)]
-    assert "ImagesAnywhere.tileCounts(thisChild, overview)" in tile
+    assert "ImagesAnywhere.tileCounts(thisChild, overview, tilePlaceSpecimens)" in tile
     assert "getNextSubtaxon(1)" not in tile, "the tile still writes the unlabelled count of the place"
     assert "ImagesAnywhere.childImages(thisChild, overview)" not in tile, "the tile still writes the unlabelled image count"
     # a specimen's tile is as before: its own images, the labels apart
     assert "ImageCounts.text(thisChild.getImages())" in tile
     # one line that never wraps under the tile; the whole text as a tooltip
-    assert 'class="tile_counts"' in tile and "ImagesAnywhere.tileCountsText(thisChild, overview)" in tile
+    assert 'class="tile_counts"' in tile and "ImagesAnywhere.tileCountsText(thisChild, overview, tilePlaceSpecimens)" in tile
     css = read("web", "common", "antweb.css")
     rule = re.search(r"\.tile_counts\s*\{([^}]*)\}", css)
     assert rule, "no style for the line of a tile"

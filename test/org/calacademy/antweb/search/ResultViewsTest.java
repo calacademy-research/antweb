@@ -274,19 +274,6 @@ public class ResultViewsTest extends TestCase {
 
     /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
     public void testMapNamesLine() {
-        // "species" for a count, "names" only for what was typed or ticked (wording review, 22 Dec 2026)
-        assertEquals("26 species: 4,524 specimens at 401 localities; 373 localities have coordinates",
-            org.calacademy.antweb.Map.namesLine(26, false, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
-        assertEquals("1 species: 2 specimens at 1 locality; 1 locality has coordinates",
-            org.calacademy.antweb.Map.namesLine(1, false, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.namesLine(3, true, org.calacademy.antweb.Map.statsLine(463, 0, 106, 106, 8000)));
-        assertEquals("1 name: 2 specimens at 1 locality. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.namesLine(1, true, org.calacademy.antweb.Map.statsLine(2, 0, 1, 1, 8000)));
-        assertEquals("1,204 species: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, false, "60,000 specimens"));
-        // nothing counted (a stored map of a museum), or no line: as it was
-        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
-        assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
         // the names are those of the species list of the same search: its species, named and morphospecies, among
         // the specimens mapped; "(indet)" is never a species (Brian Fisher, 23 Dec 2026, the general rule of
         // taxonomic counts; until then "(indet)" names were counted here)
@@ -317,20 +304,7 @@ public class ResultViewsTest extends TestCase {
         int speciesCount() { return results.getSpeciesList().size(); }
     }
 
-    /** The line over the map of a search, in plain words with thousands separators. */
-    public void testMapStatsLine() {
-        assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
-            org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
-        assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
-        // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
-        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
-            org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
-        // a map of specimens: one dot per species at each locality; one word, "localities" (wording review, 22 Dec 2026)
-        assertEquals("412 specimens at 97 localities. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("1 specimen at 1 locality. One dot per locality, split where species share it.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+    public void testListHeadings() {
         // the headings of the lists: lower case nouns
         assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
         assertEquals("1 genus (from 1 specimen)", SearchLinks.listHeading("genus", 1, 1));
@@ -473,7 +447,7 @@ public class ResultViewsTest extends TestCase {
     public void testAnUnknownOutputIsTheList() {
         assertEquals("list", org.calacademy.antweb.search.Output.known("speciesList"));
         assertEquals("list", org.calacademy.antweb.search.Output.known("<x>"));
-        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download"})
+        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download", "localities", "collections"})
             assertEquals(known, org.calacademy.antweb.search.Output.known(known));
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
@@ -498,6 +472,9 @@ public class ResultViewsTest extends TestCase {
         assertEquals("genus=Mystrium&redFlagOption=include", SearchLinks.withRedFlagged("genus=Mystrium"));
         assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(""));
         assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(null));
+        // the second link: the red-flagged alone (27 Dec 2026)
+        assertEquals("genus=Mystrium&redFlagOption=only", SearchLinks.onlyRedFlagged("genus=Mystrium&redFlagOption=exclude&page=3"));
+        assertEquals("redFlagOption=only", SearchLinks.onlyRedFlagged(null));
         // a view of ticked names keeps its names and the search it came from
         assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
             SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));

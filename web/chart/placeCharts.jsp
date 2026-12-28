@@ -1,14 +1,14 @@
 <%-- Place-page charts, option A (Brian Fisher 2026-12-10; PlaceCharts): species and specimens per subfamily as
      bars, the endemic / native / introduced bar and the imaging progress bar, drawn on the server from the numbers
      of the statistics table above. Statically included by overview-body.jsp (uses overview, placeImages,
-     validShown, showEndemism, isSpeciesListOnly, listBase, curatedView). Replaced the d3pie pies (chart/pieChart.jsp,
+     validShown, showEndemism, isSpeciesListOnly, listBase, openView). Replaced the d3pie pies (chart/pieChart.jsp,
      still used by overviews-body.jsp). Tests: PlaceChartsTest, tests/e2e/test_place_charts.py. --%>
 <%
   {
     String pcSubfamilyBase = AntwebProps.getDomainApp() + "/description.do?" + overview.getParams() + "&rank=subfamily&subfamily=";
     // species and specimens per subfamily in one chart, two columns (Brian Fisher 2026-12-12; PlaceCharts.subfamilies)
     // 2026-12-21: the species column counts the names of the place's default list (OverviewAction: the stored names of
-    // PlaceViewTotalDb by subfamily), so it sums to "Species / subspecies / morphospecies" above; a place whose names
+    // PlaceViewTotalDb by subfamily), so it sums to "Species, subspecies and morphospecies" above; a place whose names
     // are not stored yet shows the stored pie of its list rows, as before.
     java.util.Map<String, Integer> pcBySubfamily = (java.util.Map<String, Integer>) request.getAttribute("placeSpeciesBySubfamily");
     boolean pcFromList = pcBySubfamily != null && !pcBySubfamily.isEmpty();
@@ -23,7 +23,7 @@
     // specimens-imaged bar is gone until a species-imaged bar (valid names and morphospecies of the list) replaces it.
     int[] pcImagedSpecies = (int[]) request.getAttribute("placeImagedSpecies");   // {imaged, names}, OverviewAction
     String pcImaged = pcImagedSpecies == null ? "" : org.calacademy.antweb.util.PlaceCharts.speciesImaged(
-        pcImagedSpecies[0], pcImagedSpecies[1], placeWord, listBase + "species" + curatedView + "&images=true");
+        pcImagedSpecies[0], pcImagedSpecies[1], placeWord, listBase + "species" + openView + "&images=true");
     // species per adm1 (country) or per country (subregion, bioregion), Brian Fisher 2026-12-11; OverviewAction.setPlaceRichness
     String pcRichness = (String) request.getAttribute("placeRichness");
     if (pcRichness == null) pcRichness = "";

@@ -9,6 +9,9 @@ The full run RUN_ID was of an earlier commit of the same branch. The rule holds 
 is a test file (TEST_FILES): the site is then the one the other tests passed on. A changed page, script, helper of the
 tests (conftest.py, antweb.py ...), recorded page or workflow of the end-to-end tests asks for a full run. The run takes
 every failed test, and every changed test file: only its changed tests when nothing else in the file changed, else all.
+One recorded page may be added (Brian Fisher, 2026-12-27 15:20, D-724): one new line in the list of actions of
+tests/e2e/expectations.json, when it is the only correction beside documents and unit tests. The run then takes the test
+that opens every action too. A changed or removed line, or a second one, asks for a full run.
 The release gate (gate.py, check 2) works all of this out again from GitHub and does not rely on this script's word.
 
 Used by .github/workflows/e2e.yaml ("Choose the tests") and gate.py. Tests: tests/unit/test_release_correction.py.
@@ -28,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[2]
 E2E = "tests/e2e/test_*.py"
 # files that change neither the site nor what the other end-to-end tests do
 TEST_FILES = [E2E, "tests/unit/*", "test/*", "docs/*", "tests/e2e/areas.toml", "tests/e2e/README.md", ".github/workflows/tests.yaml"]
+EXPECTATIONS = "tests/e2e/expectations.json"
+ADDED_PAGE_TESTS = ["tests/e2e/test_actions.py::test_action_anonymous", "tests/e2e/test_actions.py::test_every_action_has_a_decision"]
 MOST_FAILED = 10   # more failures than this are not a slip in a test (and the list of names could be cut short)
 MOST_FILES = 300   # GitHub's list of changed files ends there
 NOTICE = "e2e correction"
@@ -36,6 +41,34 @@ NOTICE = "e2e correction"
 def not_test_files(changed):
     """The changed files that ask for a full run."""
     return sorted(f for f in changed if not any(fnmatch.fnmatch(f, p) for p in TEST_FILES))
+
+
+def _pairs(pairs):
+    if len({k for k, _ in pairs}) != len(pairs):
+        raise ValueError("a name stands there twice")
+    return dict(pairs)
+
+
+def added_page(old, new):
+    """The one action the new expectations.json has more than the old one ("/mapCounts"), or None when anything else in
+    it differs: an entry changed or removed, more than one added, another part of the file."""
+    try:
+        was, now = (json.loads(text, object_pairs_hook=_pairs) for text in (old, new))
+        more = [k for k in now["actions"] if k not in was["actions"]]
+        if len(more) != 1 or not re.fullmatch(r"/[A-Za-z0-9_/]+", more[0]) or now["actions"][more[0]] not in ("ok", "login", "message"):
+            return None
+        rest = dict(now, actions={k: v for k, v in now["actions"].items() if k != more[0]})
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return None
+    return more[0] if rest == was else None
+
+
+def settle(changed, old, new):
+    """(changed, tests): the changed files without expectations.json, and the tests to run for it, when one added page is
+    the only correction (D-724); else the files as they are and no tests. old, new: path -> a file's text then and now."""
+    if EXPECTATIONS not in changed or any(fnmatch.fnmatch(f, E2E) for f in changed) or added_page(old(EXPECTATIONS), new(EXPECTATIONS)) is None:
+        return changed, []
+    return [f for f in changed if f != EXPECTATIONS], list(ADDED_PAGE_TESTS)
 
 
 def function(name):
@@ -177,11 +210,12 @@ def main(argv=None):
     failed, count = failed_functions(notes)
     files = {str(p.relative_to(ROOT)): p.read_text() for p in sorted(ROOT.glob(E2E))}
     was = _file_at(run["head_sha"])
+    changed, page_tests = settle(changed, was, lambda p: (ROOT / p).read_text() if (ROOT / p).is_file() else None)
     if not_test_files(changed) or len(compare["files"]) >= MOST_FILES:   # refused below without reading a file
         chosen, lost = [], []
     else:
         try:
-            chosen, lost = targets(failed, changed, was, files.get, files), unplaced(notes, base_files(files, changed, was))
+            chosen, lost = sorted(set(targets(failed, changed, was, files.get, files)) | set(page_tests)), unplaced(notes, base_files(files, changed, was))
         except SyntaxError as e:
             chosen, lost = [], [f"a test file that cannot be read now ({e.filename or ''} line {e.lineno})"]
     why = refusal(failed, count, run, changed, compare["status"], chosen, lost)
