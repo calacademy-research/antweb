@@ -81,8 +81,10 @@ def test_the_localities_and_the_collections_link_each_other(genus_map):
     other = _get(_href(page, "place_rows_other"))
     assert _href(other, "place_rows_other").count("output=localities") == 1
     count = r"([\d,]+) specimens?"
-    said = [re.search(count, _text(re.search(r'id="place_rows_line".*?</p>', h, re.S).group(0))).group(1) for h in (page, other)]
-    assert said[0] == said[1], said
+    lines = [_text(re.search(r'id="place_rows_line".*?</p>', h, re.S).group(0)) for h in (page, other)]
+    said = [re.search(count, line) for line in lines]
+    assert all(said), lines
+    assert said[0].group(1) == said[1].group(1), lines
 
 
 def test_how_these_are_counted():

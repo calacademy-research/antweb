@@ -115,7 +115,7 @@ public final class PlaceCharts {
                  .append("<span class=\"pc_num\">").append(n(s.value)).append("</span></div>");
                 continue;
             }
-            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label)).append("</a>")
+            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label.replace('_', ' '))).append("</a>")
              .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(s.value, max)).append("%\"></span></span>")
              .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(s.value)).append("</a></div>");
         }

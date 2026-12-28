@@ -1271,7 +1271,8 @@ public final class NumberChecks {
                     + " and ((coalesce(g.is_island, 0) = 0 and s.country = g.name) or (coalesce(g.is_island, 0) = 1 and s.island_country = g.name)))";
                 break;
             case "museum":
-                names = "select t.taxon_name from taxon t where t.taxon_name in (select s.taxon_name from specimen s where s.museum = ?)"
+                names = "select t.taxon_name from taxon t where t.taxon_name in (select s.taxon_name from specimen s where s.museum = ? and "
+                    + org.calacademy.antweb.home.SpecimenDb.notRedFlagged("s") + ")"
                     + " and " + org.calacademy.antweb.home.ImagingProgressDb.living("t");
                 here = "exists (select 1 from specimen s join image i on i.image_of_id = s.code where s.taxon_name = t.taxon_name and s.museum = ? and " + ant + ")";
                 break;

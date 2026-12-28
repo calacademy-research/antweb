@@ -61,6 +61,11 @@
         final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
         children.sort((a, b) -> Integer.compare(sortRows.imaged(b.getSubfamily(), b.getGenus()), sortRows.imaged(a.getSubfamily(), a.getGenus())));
       }
+      // the genera without species-level identifications: the column says their specimens, so it sorts by them
+      if ("species".equals(orderBy) && "nospecies".equals(request.getAttribute("heldOnly"))) {
+        final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
+        children.sort((a, b) -> Integer.compare(sortRows.specimensOf(java.util.Collections.singletonList(b)), sortRows.specimensOf(java.util.Collections.singletonList(a))));
+      }
       // sorting by Not curated (2026-11-02, 21:21: the heading is a sort link like the others): most first
       if ("notCurated".equals(orderBy)) {
         final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
@@ -97,6 +102,10 @@
               + " and specimens under names AntCat calls unidentifiable or does not know (unrecognized). Counted once a day (after an upload it catches up the next morning); click the"
               + " number to see those names and their specimens." : "");
       asterixTitle = "The species and subspecies of the genus in this view";
+      if ("nospecies".equals(request.getAttribute("heldOnly"))) {   // the column says Specimens (noSpeciesCellHtml)
+        asterixNote = "Specimens: the specimen records of the genus in " + locale + " (not red-flagged); none has a species-level identification.";
+        asterixTitle = "The specimen records of the genus here";
+      }
     } else if (Rank.SUBFAMILY.equals(pageRank) && subfamilyRows != null) {
       // 2026-11-03 (B77): a subfamily row's Genera are the genus rows of its browse page in this view
       asterixNote = "Genera: the genera of the subfamily in " + locale + " in this view ("

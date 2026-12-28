@@ -447,9 +447,10 @@ public class ListViewTest extends TestCase {
         assertEquals("nothing was read", 56, TaxaPage.specimensHere(Arrays.asList(asked, flagged, notAsked), null));
     }
 
-    private static org.calacademy.antweb.Taxon row(String name, int specimens) {
-        org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon();
-        t.setTaxonName(name);
+    private static org.calacademy.antweb.Taxon row(String nameOfRow, int specimens) {
+        org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon() {
+            @Override public String getTaxonName() { return nameOfRow; }
+        };
         org.calacademy.antweb.TaxonSet set = new org.calacademy.antweb.MuseumTaxon();
         set.setSpecimenCount(specimens);
         t.setTaxonSet(set);
