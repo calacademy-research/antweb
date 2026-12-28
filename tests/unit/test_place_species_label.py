@@ -118,7 +118,7 @@ def main():
     assert "TaxonWords.kinds(kinds[0], kinds[1], kinds[2])" in body and "if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;" in body
     # a museum whose names are not stored by kind yet keeps the numbers its page had (D-731)
     assert 'in the collection. " : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, "' in body
-    assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "TaxonWords.museumNoteHtml(" in body and "Counts represent names" not in body
+    assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "Counts represent names" not in body
     assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)

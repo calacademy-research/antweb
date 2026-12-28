@@ -73,11 +73,6 @@ public final class TaxonWords {
         return "<a class=\"how_counted\" href=\"" + Html.escAttr((domainApp == null ? "" : domainApp) + METHOD_PAGE) + "\">" + METHOD_NAME + "</a>";
     }
 
-    /** The sentence on a museum's page: every morphospecies held counts there, so none is "eligible" (reviewers, 28 Dec 2026). */
-    public static String museumNoteHtml(String domainApp) {
-        return Html.esc(NOTE.replace("eligible morphospecies", "morphospecies")) + " " + methodLink(domainApp) + ".";
-    }
-
     /** The sentence and the link, as HTML. */
     public static String noteHtml(String domainApp, boolean withMorphospecies) {
         return Html.esc(withMorphospecies ? NOTE : NOTE_VALID) + " " + methodLink(domainApp) + ".";

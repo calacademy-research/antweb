@@ -374,7 +374,7 @@
 <% } %>
 <% } // not a species list only %>
 </table>
-<p id="place-stats-names"><%= isMuseum ? org.calacademy.antweb.util.TaxonWords.museumNoteHtml(AntwebProps.getDomainApp()) : org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
+<p id="place-stats-names"><%= org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
 </div>
 <style>
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }
