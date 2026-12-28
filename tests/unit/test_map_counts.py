@@ -2,8 +2,11 @@
 """The numbers over every map (Brian Fisher, 27 Dec 2026, D-719): one class counts and words them (MapCounts), every
 large map shows them with the links to the same specimens (MapLinks), and a page explains them (mapCounts.do). Text
 checks of the sources; the counting itself: MapCountsTest. Run: python3 tests/unit/test_map_counts.py"""
+import json
 import os
 import re
+import shutil
+import subprocess
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
@@ -111,6 +114,39 @@ def test_the_stored_maps_never_count_red_flagged_specimens():
     maps = src[src.index("public Map getGoogleMap(String country"):src.index("private Map withMarks(")]
     assert maps.count("new SearchParameters()") == 3
     assert maps.count("searchParameters.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);") == 3
+
+
+PREFILL = r"""
+const [source, search] = process.argv.slice(1);
+const added = [], note = {textContent: "", hidden: true, appendChild(n) { this.textContent += n.textContent; }};
+const form = {querySelector: () => null, querySelectorAll: () => added, appendChild: n => added.push(n)};
+global.document = {createElement: () => ({textContent: "", addEventListener() {}}), createTextNode: t => ({textContent: t})};
+const count = new Function("form", "search", "noteBox", source + "; return afPrefill(form, search, noteBox);")(form, search, note);
+console.log(JSON.stringify({count, kept: added.map(n => [n.name, n.value]), note: note.textContent, hidden: note.hidden}));
+"""
+
+
+def prefill(search):
+    """What Edit search keeps of an address that the form has no field for: afPrefill of the page, run in node."""
+    page = read("web/search/filters-body.jsp")
+    source = page[page.index("function afPrefill("):page.index("(function () {\n    if (location.search.length < 2) return;")]
+    assert "<%" not in source
+    node = shutil.which("node")
+    assert node, "node is needed (it is on the GitHub runners)"
+    out = subprocess.run([node, "-e", PREFILL, source, search], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_edit_search_keeps_only_specimens_without_coordinates():
+    """The link "17 specimens without coordinates" of a map, then Edit search: the form dropped coordinates=none as if
+    it were an empty value, so the next search showed every specimen without a word."""
+    kept = prefill("?searchMethod=advancedSearch&coordinates=none&output=list")
+    assert kept["kept"] == [["coordinates", "none"]] and kept["count"] == 1 and not kept["hidden"], kept
+    assert "only specimens without coordinates" in kept["note"], kept
+    # "none" and "off" of every other name still say nothing
+    assert prefill("?searchMethod=advancedSearch&groupBy=none&types=off")["kept"] == []
+    assert prefill("?searchMethod=advancedSearch&coordinates=")["kept"] == []
 
 
 if __name__ == "__main__":
