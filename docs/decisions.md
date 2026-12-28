@@ -6560,10 +6560,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### D-734 · 2026-12-28 11:36 · places
 
 - **Decision:** The text (Contents) of Madagascar's page gives today's numbers: 869 valid species and subspecies, 829 of them native, 731 of these (88%) endemic, 40 introduced. The number of morphospecies is not given as an estimate of undescribed species: "AntWeb also lists 485 curated morphospecies from Madagascar, many of which may be undescribed species."
-- **Brian's words:** "yes update like this: As of December 2026, 869 valid species …" (06:36); "perfect: "AntWeb also lists 485 curated morphospecies from Madagascar, many of which may be undescribed species."" (11:36)
+- **Brian's words:** "yes update like this: As of December 2026, 869 valid species …" (06:36); "perfect: "AntWeb also lists 485 curated morphospecies from Madagascar, many of which may be undescribed species."" (11:36); "just replace: a recent with the" (11:44)
 - **Reason:** The older text said 96% endemic. Its morning version, "estimated to be more than 485 undescribed species", disagreed with How AntWeb counts (D-732): a count of morphospecies is no estimate of species.
 - **Status:** current
-- **Applied:** page text on production, 28 December 06:39 and 11:36, older texts in the page's history; recorded in: chat of 2026-12-28
+- **Applied:** page text on production, 28 December 06:39, 11:36 and 11:45, older texts in the page's history; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
