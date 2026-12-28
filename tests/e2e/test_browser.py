@@ -5863,7 +5863,8 @@ def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_ro
             link.click()
             page.wait_for_load_state("domcontentloaded")
             assert int(page.locator("#unidentified-records").get_attribute("data-n")) == said
-            assert page.locator("div.specimen_layout").count() == page.locator("div.specimen_layout", has_text="(indet)").count() > 0
+            # "(indet)", and a name of its own whose status is indetermined ("Hypoponera amd_indet")
+            assert page.locator("div.specimen_layout").count() == page.locator("div.specimen_layout", has_text="indet").count() > 0
         elif len(parts) == 1:
             pytest.skip("Madagascar's list has only species on this server (local test site: tools/localsite/place-names-fixture.sql)")
         assert _unexpected(page.errors) == [], page.errors

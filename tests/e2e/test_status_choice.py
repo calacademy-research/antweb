@@ -150,8 +150,10 @@ def test_each_choice_header_equals_the_place_page_number():
             headers[choice] = n
             if selector(html)[0] != choice:
                 wrong.append(f"{p} {choice}: the selector shows {selector(html)}")
-            if n and words[choice] not in text:
-                wrong.append(f"{p} {choice}: header {text!r} does not say {words[choice]!r}")
+            # a museum's fossil species are counted apart, so its Valid header says extant (27 Dec 2026, D-731)
+            said = "Valid extant species" if choice == "valid" and p.kind == "museum" else words[choice]
+            if n and said not in text:
+                wrong.append(f"{p} {choice}: header {text!r} does not say {said!r}")
             rows = len(ns.list_rows(html))
             if rows != n:
                 wrong.append(f"{p} {choice}: header {text!r}, {rows} rows listed")
