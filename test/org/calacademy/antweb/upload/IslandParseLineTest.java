@@ -370,7 +370,7 @@ public class IslandParseLineTest extends TestCase {
         assertEquals(46, section.count);
     }
 
-    /** The report names a damaged value's column as the curator's file does: CollXYAccuracy, not collectionnotes (review of #420). */
+    /** The report names a damaged value's column as the curator's file does (review of #420), and says what AntWeb reads CollXYAccuracy as (D-735). */
     public void testGarbledValueNamesTheFileColumn() throws Exception {
         String header = "SpecimenCode\tSubfamily\tGenus\tSpecies\tCountry\tAdm1\tLocLatitude\tLocLongitude\tCollXYAccuracy";
         method("setFileHeaders", String.class).invoke(upload, header);   // as importSpecimens: before the header is lowercased
@@ -385,7 +385,8 @@ public class IslandParseLineTest extends TestCase {
             assertNull(method("parseLine", String.class, int.class, Hashtable.class, Hashtable.class, ArrayList.class, ArrayList.class,
                 String.class, Login.class).invoke(upload, theLine, line, new Hashtable<String, Object>(), new Hashtable<String, Object>(), others, columns, "header.txt", curator));
             assertEquals(1, codesOf(MessageMgr.garbledText, "Adm1: " + damaged));
-            assertEquals(1, codesOf(MessageMgr.garbledText, "CollXYAccuracy: " + damaged));
+            assertEquals(1, codesOf(MessageMgr.garbledText, "CollXYAccuracy (read as Collection notes): " + damaged));   // D-735: what AntWeb reads it as
+            assertEquals(0, codesOf(MessageMgr.garbledText, "CollXYAccuracy: " + damaged));
             assertEquals(0, codesOf(MessageMgr.garbledText, "collectionnotes: " + damaged));
         } finally {
             method("setFileHeaders", String.class).invoke(upload, (Object) null);
