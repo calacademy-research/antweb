@@ -59,13 +59,15 @@
 /* a table still too wide (a phone) scrolls inside its own box, marked by the box's border */
 #imaging-progress .ip-scroll { overflow-x: auto; max-width: 100%; border: 1px solid #ddd; border-radius: 3px; margin: 8px 0 4px; }
 #imaging-progress .ip-scroll table.ip-table { margin: 0; }
+/* on a phone the bar repeats the % beside it and pushed the numbers after it off the screen (reviewers, 28 Dec 2026) */
+@media (max-width: 760px) { #imaging-progress .ip-share { display: none; } }
 #imaging-progress dl.ip-columns dt { font-weight: bold; margin-top: 6px; }
 #imaging-progress dl.ip-columns dd { margin-left: 18px; }
 #imaging-progress svg.ip-trend { max-width: 100%; height: auto; }
 </style>
 
 <div id="page_contents">
-<div id="imaging-progress">
+<div id="imaging-progress" class="aw-say-scroll">
 <br>
 <% if (genusRow != null) { %>
 <h1 id="ip-genus-title">Unimaged species of <i><%= Html.esc(genusRow.label()) %></i></h1>
@@ -198,14 +200,14 @@
 <dl class="ip-columns">
 <dt>Valid living species and subspecies</dt><dd>Bioregions and countries: the valid living species and subspecies on the place's list
   (its Valid view). Genera: those of the genus. Museums: those with at least one specimen at the museum.</dd>
-<dt>Imaged, worldwide</dt><dd>Image coverage, worldwide: of those, the species and subspecies with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
+<dt>Imaged, worldwide</dt><dd>Image coverage, worldwide, of the valid living species and subspecies only (the pages of places and museums count their morphospecies too, so their share is lower): of those, the species and subspecies with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
   and photos of red-flagged specimens are not counted.</dd>
 <dt>Imaged from here</dt><dd>Image coverage, specimens from here: of those, the species and subspecies with a photo of the ant of a specimen collected in this place (museums: a specimen of this museum),
   not red-flagged, and their share.
   A species can be imaged but not imaged from here, when its only photos are of specimens from elsewhere.</dd>
-<dt>Unimaged</dt><dd>Valid living species and subspecies minus imaged. The number links to the list of these names.</dd>
+<dt>Unimaged</dt><dd>Valid living species and subspecies minus imaged. For bioregions and countries the number links to the list of these names.</dd>
 <dt>Unimaged but with specimens in AntWeb</dt><dd>Of the unimaged names, those with at least one specimen record in AntWeb, in any museum
-  (red-flagged specimens included: they are still specimens): they can be imaged now. "At CASC": of those, the names with a specimen at CASC.</dd>
+  (red-flagged specimens included: they are still specimens): they can be imaged now. "At CASC": of those, the names with a specimen at CASC. A museum's own row leaves out names whose only specimens there are red-flagged, so it can be a little lower than the numbers for all of AntWeb.</dd>
 </dl>
 <p class="ip-note">Click a column heading to sort the table.</p>
 
@@ -225,7 +227,7 @@
 <div class="ip-scroll">
 <table class="ip-table ip-sortable" id="ip-table-<%= sec[0] %>" data-kind="<%= sec[0] %>">
 <thead><tr><th data-type="text"><%= sec[2] %></th><% if (ImagingProgressDb.COUNTRY.equals(sec[0])) { %><th data-type="text">Bioregion</th><% } %><% if (ImagingProgressDb.GENUS.equals(sec[0])) { %><th data-type="text">Subfamily</th><% } %>
-<th class="num" data-type="num">Valid living species and subspecies</th><th class="num" data-type="num">Imaged, worldwide</th><th class="num" data-type="num">%</th><th data-type="num">Share imaged, worldwide</th>
+<th class="num" data-type="num">Valid living species and subspecies</th><th class="num" data-type="num">Imaged, worldwide</th><th class="num" data-type="num">%</th><th class="ip-share" data-type="num">Share imaged, worldwide</th>
 <% if (hasHere) { %><th class="num" data-type="num"><%= ImagingProgressDb.MUSEUM.equals(sec[0]) ? "Imaged from this museum" : "Imaged from here" %></th><th class="num" data-type="num">% from <%= ImagingProgressDb.MUSEUM.equals(sec[0]) ? "this museum" : "here" %></th><% } %>
 <th class="num" data-type="num">Unimaged</th><th class="num" data-type="num">Unimaged but with specimens in AntWeb</th><th class="num" data-type="num">At CASC</th></tr></thead>
 <tbody>
@@ -248,7 +250,7 @@
 <tr data-key="<%= Html.escAttr(r.key) %>"><td><a href="<%= Html.escAttr(placeLink) %>"><%= ImagingProgressDb.GENUS.equals(r.type) ? "<i>" + Html.esc(r.label()) + "</i>" : Html.esc(r.label()) %></a></td>
 <% if (ImagingProgressDb.COUNTRY.equals(r.type) || ImagingProgressDb.GENUS.equals(r.type)) { %><td><%= Html.esc(r.parent == null ? "" : r.parent) %></td><% } %>
 <td class="num" data-v="<%= r.total %>"><%= n(r.total) %></td><td class="num" data-v="<%= r.imaged %>"><%= n(r.imaged) %></td>
-<td class="num" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= r.percent() %></td><td data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= bar(r.imaged, r.total) %></td>
+<td class="num" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= r.percent() %></td><td class="ip-share" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= bar(r.imaged, r.total) %></td>
 <% if (hasHere) { %><td class="num" data-v="<%= r.imagedHere %>"><%= r.imagedHere < 0 ? "-" : n(r.imagedHere) %></td><td class="num" data-v="<%= r.imagedHere < 0 || r.total <= 0 ? "-1" : String.format(java.util.Locale.ROOT, "%.3f", 100.0 * r.imagedHere / r.total) %>"><%= r.imagedHere < 0 || r.total <= 0 ? "-" : org.calacademy.antweb.util.TaxonWords.percent(r.imagedHere, r.total) %></td><% } %>
 <td class="num" data-v="<%= r.unimaged() %>"><%= link == null || r.unimaged() == 0 ? n(r.unimaged()) : "<a class=\"ip-unimaged\" href=\"" + Html.escAttr(link) + "\">" + n(r.unimaged()) + "</a>" %></td>
 <td class="num" data-v="<%= r.unimagedWithSpecimens %>"><%= n(r.unimagedWithSpecimens) %></td><td class="num" data-v="<%= r.unimagedCasc %>"><%= n(r.unimagedCasc) %></td></tr>

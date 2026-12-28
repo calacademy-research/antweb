@@ -65,7 +65,7 @@
 <tr><td>Project</td><td>The list its curators keep</td><td>Those a curator has added to a list</td></tr>
 <tr><td>Specimen search, field guide of a search</td><td>The specimens that match the search</td><td>All that match</td></tr>
 </table></div>
-<p>A place can therefore list a species that is known there only from the literature, with no specimen in AntWeb; the list marks the source of each entry. The other morphospecies of a place are listed under All specimen names. Each list can also be switched to Valid (species and subspecies only).</p>
+<p>A place can therefore list a species that is known there only from the literature, with no specimen in AntWeb; the list marks the source of each entry. The other morphospecies of a place are listed under All specimen names. The list of a place, museum or project can also be switched to Valid (species and subspecies only).</p>
 
 <h2 id="left-out">What is left out</h2>
 <ul>
@@ -75,7 +75,7 @@
 <li><b>Unidentifiable and unrecognized names.</b> Names that AntCat calls unidentifiable or does not have are listed apart. Their specimens count as specimens.</li>
 <li><b>Hybrids</b> count as specimens and for their genus, not as a species.</li>
 <li><b>Fossils</b> are not in the totals of places. Museums include them and say how many there are.</li>
-<li><b>Red-flagged specimens</b>, whose record failed a check (for example, coordinates outside the country), are left out of every count of specimens, taxa and images on lists, place pages and searches until the record is corrected. A search can ask for them.</li>
+<li><b>Red-flagged specimens</b>, whose record failed a check (for example, coordinates outside the country), are left out of every count of specimens, taxa and images on lists, place pages and searches until the record is corrected. A search can ask for them. The one exception: Imaging progress counts them when it says which species without an image have a specimen that could be photographed.</li>
 </ul>
 
 <h2 id="richness">Species richness and comparisons</h2>
@@ -88,7 +88,7 @@
 <li><b>Image coverage, worldwide:</b> the share of the taxa of an inventory represented by specimen images from anywhere in AntWeb. It tells you whether you can see what the ant looks like.</li>
 <li><b>Image coverage, specimens from a place or a collection:</b> the share represented by images of specimens collected in that place, or held by that museum. It is counted for valid species and subspecies.</li>
 </ul>
-<p>The two can differ widely. On 27 December 2026, 833 of the 1,175 valid species and subspecies of China had an image from anywhere (71%), and 329 had an image of a specimen from China (28%). <a href="<%= mcApp %>/imagingProgress.do">Imaging progress</a> gives both for every country, bioregion and museum.</p>
+<p>The two can differ widely. On 27 December 2026, 833 of the 1,175 valid species and subspecies of China had an image from anywhere (71%), and 329 had an image of a specimen from China (28%). <a href="<%= mcApp %>/imagingProgress.do">Imaging progress</a> gives both for every country, bioregion and museum, for valid species and subspecies only; the pages of places and museums give the first measure for all their taxa, morphospecies included, so the two pages can show different shares.</p>
 
 <h2 id="map">Numbers over a map</h2>
 <p>A large map says, for example: <b>1,404 specimens &middot; 302 unique map points &middot; 17 specimens without coordinates</b>, and under it <b>333 recorded localities</b>. Each number counts something different.</p>
@@ -114,7 +114,7 @@
 <p>A collection, or collecting event, is one sampling at one locality and time, with its own collection code. Two methods used on the same day at the same locality can be two collections. View collections lists the collection codes. Specimens without a code are counted apart there.</p>
 
 <h2 id="cite">Citing a count</h2>
-<p>AntWeb changes every day, as specimens, identifications and names are corrected. Give the inventory and view you used, the AntWeb version, the date of the AntCat names and the day you read the page. &ldquo;Cite this page&rdquo; at the top right of a page gives all four. Keep a download of the list if you need to reproduce a count: an access date alone does not preserve it.</p>
+<p>AntWeb changes every day, as specimens, identifications and names are corrected. Give the inventory and view you used, the AntWeb version, the date of the AntCat names and the day you read the page. &ldquo;Cite this page&rdquo; at the top right of the pages of places, museums and taxa gives all four. For a search, name what you searched for as well (the line &ldquo;Searched&rdquo; over the result). Keep a download of the list if you need to reproduce a count: an access date alone does not preserve it.</p>
 
 <h2 id="wrong">When a number looks wrong</h2>
 <p>The numbers come from the records as their curators uploaded them. A locality recorded under two codes counts twice until its curator corrects the records.</p>

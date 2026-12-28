@@ -604,6 +604,8 @@ jobs:
         run: python3 tests/unit/test_map_marks.py
       - name: The numbers over every map, their links and the page that explains them (tests/unit/test_map_counts.py; D-719)
         run: python3 tests/unit/test_map_counts.py
+      - name: Faults found by the reviewers of the release of 28 Dec 2026 (tests/unit/test_review_554.py)
+        run: python3 tests/unit/test_review_554.py
       - name: The words of taxon counts and the page How AntWeb counts (tests/unit/test_taxon_words.py; D-732)
         run: python3 tests/unit/test_taxon_words.py
       - name: Small faults of the production review of 26 Dec 2026 (tests/unit/test_review_faults_2026_12_27.py)

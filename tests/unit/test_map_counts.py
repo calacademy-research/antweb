@@ -70,7 +70,7 @@ def test_the_list_of_genera_without_species_is_headed_specimens_and_the_ant_is_e
     page = read("web/taxonReportBody.jsp")
     assert '"nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Taxa"' in page
     key = page[page.index('id="list-icon-key"'):page.index("<!--  Column Headings -->")]
-    assert "yellow_ant.png" in key and "added from specimens collected here, not on the list" in key
+    assert "yellow_ant.png" in key and "added from specimens collected here" in key and "not on the list" not in key
 
 
 def test_the_key_of_the_yellow_ant_follows_the_rows():
