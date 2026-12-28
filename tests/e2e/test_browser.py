@@ -5819,12 +5819,13 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
 # tools/localsite/place-names-fixture.sql; a server has its own.
 ALL_NAMES_LIST = "/taxonomicPage.do?rank=species&countryName=Madagascar&statusSet=all"
 ALL_NAMES_HEADER = re.compile(
-    r"^[\d,]+ species"
-    r"( · [\d,]+ names? identified (only to genus|to genus or higher|only to subfamily or family))?"
+    r"^[\d,]+ species, subspecies (and|or) morphospecies"
     r"( · [\d,]+ unidentifiable or unrecognized names?)?"
     r"( · [\d,]+ other names?)?$")
 
 
+# 27 Dec 2026 (D-728): "Move specimens identified only to genus to a separate link below the header. Include the number
+# of specimen records in that link": the "(indet)" rows are on the list the link opens.
 def _all_names_header(page):
     """The header of a species list in the view All specimen names: its text, its parts (id and number) and the
     rows it says it counts."""
@@ -5837,7 +5838,7 @@ def _all_names_header(page):
 
 def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_rows(desktop):
     """Madagascar's species list in the view All specimen names: the header says the species first, then the names
-    identified only to genus and the unidentifiable or unrecognized names; its parts add up to the rows listed."""
+    identified only to genus and the unidentifiable or unrecognized names; its parts add up to the rows listed (since D-728 those identified only to genus have a list of their own)."""
     page = _open_settled(desktop, ALL_NAMES_LIST)
     try:
         text, parts, said_rows = _all_names_header(page)
@@ -5845,7 +5846,7 @@ def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_ro
         assert "all specimen names" not in text.lower(), text
         assert parts and parts[0][0] == "all-names-species", parts
         ids = [p[0] for p in parts]
-        assert set(ids) <= {"all-names-species", "all-names-genus-only", "all-names-unresolved", "all-names-other"}, ids
+        assert set(ids) <= {"all-names-species", "all-names-unresolved", "all-names-other"}, ids
         for part_id, n, words in parts:
             shown = re.match(r"([\d,]+) ", words)
             assert shown and int(shown.group(1).replace(",", "")) == n, (part_id, n, words)
@@ -5853,11 +5854,17 @@ def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_ro
         rows = page.locator("div.specimen_layout").count()
         assert sum(p[1] for p in parts) == rows, f"header {text!r}: its parts add up to {sum(p[1] for p in parts)}, {rows} rows listed"
         assert said_rows is not None and int(said_rows) == rows, (said_rows, rows)
-        # a name identified only to genus is a row of this view, and never one of the header's species
-        indet_rows = page.locator("div.specimen_layout", has_text="(indet)").count()
-        not_species = sum(p[1] for p in parts[1:])
-        assert indet_rows <= not_species, f"{indet_rows} rows of \"(indet)\" names, the header says {text!r}"
-        if indet_rows == 0 and not_species == 0:
+        # the specimens identified only to genus are on the list the link opens, with their number
+        assert page.locator("div.specimen_layout", has_text="(indet)").count() == 0, "an (indet) row on the species list"
+        link = page.locator("#unidentified-link")
+        if link.count():
+            said = int(link.get_attribute("data-n"))
+            assert re.match(r"^[\d,]+ specimen records? identified (only to genus|to genus or higher|only to subfamily or family)$", link.inner_text().strip()), link.inner_text()
+            link.click()
+            page.wait_for_load_state("domcontentloaded")
+            assert int(page.locator("#unidentified-records").get_attribute("data-n")) == said
+            assert page.locator("div.specimen_layout").count() == page.locator("div.specimen_layout", has_text="(indet)").count() > 0
+        elif len(parts) == 1:
             pytest.skip("Madagascar's list has only species on this server (local test site: tools/localsite/place-names-fixture.sql)")
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -5870,7 +5877,7 @@ def test_all_specimen_names_header_species_are_at_least_the_curated_list(desktop
     page = _open_settled(desktop, ALL_NAMES_LIST.replace("statusSet=all", "statusSet=curated"))
     try:
         head = " ".join(page.locator("#list-head h2.display_count").inner_text().split())
-        m = re.match(r"^([\d,]+) Species \(valid and curated\)$", head)
+        m = re.match(r"^([\d,]+) species, subspecies (?:and|or) morphospecies \(valid and curated\)$", head)
         assert m, head
         curated = int(m.group(1).replace(",", ""))
         assert page.locator("div.specimen_layout").count() == curated, head

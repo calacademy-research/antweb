@@ -812,7 +812,7 @@ public final class ListView {
             return this;
         }
 
-        /** A museum's All specimen names (D-725): the valid species and morphospecies by genus; null in other lists. */
+        /** All specimen names (D-725): the valid species and morphospecies by genus; null in other lists. */
         Map<String, Integer> identified;
 
         /** The species of a museum's genera, whatever a curator did (loadGenusRows; also for tests). */
@@ -861,6 +861,18 @@ public final class ListView {
             return "<a class='no-species-identified' title='No specimen here has a species-level identification: see the specimens' href='"
                 + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + url) + "'>"
                 + (n == null || n <= 0 ? "Specimens" : "<span class='numbers'>" + Formatter.commaFormat(n) + "</span> " + (n == 1 ? "Specimen" : "Specimens")) + "</a>";
+        }
+
+        /** Whether the specimens here were read (a museum's are stored by the daily update). */
+        public boolean knowsSpecimens() {
+            return !specimensByGenus.isEmpty();
+        }
+
+        /** The specimen records here of these genera. */
+        public int specimensOf(java.util.Collection<Taxon> genera) {
+            int n = 0;
+            for (Taxon t : genera) n += specimensByGenus.getOrDefault(PlaceTaxonNotes.OtherNames.key(t.getSubfamily(), t.getGenus()), 0);
+            return n;
         }
 
         /** Marks the genera of the place's specimens (loadGenusRows; also for tests). */
@@ -947,7 +959,7 @@ public final class ListView {
 
         /** The genus row's species and subspecies in the view. */
         public int species(String subfamily, String genus) {
-            // a museum's All specimen names: species only, as its species list's header; "(indet)" is no species (D-725)
+            // All specimen names: species only, as its species list's header; "(indet)" is no species (D-725)
             Integer n = (identified != null ? identified : speciesInView).get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
             return n == null ? 0 : n;
         }
@@ -1035,12 +1047,13 @@ public final class ListView {
     }
 
     /**
-     * Whether a list says what a museum holds: a museum in All specimen names, the view its lists open with (Brian
-     * Fisher, 27 Dec 2026, D-725). Its headers count genera and subfamilies by the rule (PlaceTotals.countsAsGenus,
+     * Whether a list says what is recorded: a place, museum or project in All specimen names, the view a museum's lists
+     * open with (Brian Fisher, 27 Dec 2026, D-725; the same words on every kind of page, D-727, D-728). Its headers count genera and subfamilies by the rule (PlaceTotals.countsAsGenus,
      * countsAsSubfamily) and say the other rows apart (home.PlaceNameGroups.HeldTally).
      */
     public static boolean countsWhatIsHeld(Overview overview, String choice) {
-        return overview instanceof Museum && StatusSet.LIST_ALL.equals(choice);
+        return StatusSet.LIST_ALL.equals(choice) && hasViews(overview) && StatusSet.placeType(overview) != null
+            && !StatusSet.hasOwnStatusSets(overview.getName());
     }
 
     /**

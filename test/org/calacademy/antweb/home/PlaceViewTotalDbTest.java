@@ -164,7 +164,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals("Species: the morphospecies counts, (indet) does not", before[1] + 1, now[1]);
         assertEquals("Subfamilies", before[2], now[2]);
         assertEquals("genera with no species identified", heldBefore[1] + 1, held[1]);
-        assertEquals("valid and curated: the morphospecies is not curated", heldBefore[2], held[2]);
+        assertEquals("valid extant names: a morphospecies is none", heldBefore[2], held[2]);
+        assertEquals("valid extant, valid fossil and morphospecies names add up to Species", 1 + before[1] - heldBefore[2] - heldBefore[3], now[1] - held[2] - held[3]);
         assertEquals("the names of the bar of species imaged", now[1], db.speciesNames(casc()).size());
         assertEquals("another kind of place has none", -1, db.readHeld(malagasy())[1]);
         org.calacademy.antweb.TaxaPage page = db.listPage(casc(), "genus", "all");
@@ -172,7 +173,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals(now[0] + " genera \u00b7 " + held[1] + " without species-level identifications",
             org.calacademy.antweb.home.PlaceNameGroups.heldTally(casc(), "all", "genus", page.getChildren(), page.getGenusRows()).text());
         assertNull("the view Curated keeps its header", org.calacademy.antweb.home.PlaceNameGroups.heldTally(casc(), "curated", "genus", page.getChildren(), null));
-        assertNull("another place too", org.calacademy.antweb.home.PlaceNameGroups.heldTally(malagasy(), "all", "genus", page.getChildren(), null));
+        assertNotNull("another place in All specimen names: the same words", org.calacademy.antweb.home.PlaceNameGroups.heldTally(malagasy(), "all", "genus", page.getChildren(), null));
+        assertNull(org.calacademy.antweb.home.PlaceNameGroups.heldTally(malagasy(), "curated", "genus", page.getChildren(), null));
     }
 
     /** The nightly order: the Not curated count (place_specimen_name) first, then the list totals. */
@@ -539,7 +541,6 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertTrue(first, first.contains("(7 recounted, 0 unchanged); recounted because: new place 7; comparing "));
         assertTotalsAreTodays("day 1", places);
         int mczcSpecies = stored("museum", "MCZC", "species");
-        int mczcCurated = stored("museum", "MCZC", "speciescurated");
 
         // days 2 and 3: the daily update ran, no data changed
         for (int day = 2; day <= 3; day++) {
@@ -553,8 +554,7 @@ public class PlaceViewTotalDbTest extends TestCase {
         String fourth = nextDay(places);
         assertTrue("day 4, a morphospecies of MCZC curated on another place's list: " + fourth, fourth.contains("(1 recounted, 6 unchanged)"));
         assertTrue(fourth, fourth.contains("; recounted because: data changed 1 (curated morphospecies 1); comparing "));
-        assertEquals("MCZC's Curated list has it now", mczcCurated + 1, stored("museum", "MCZC", "speciescurated"));
-        assertEquals("a museum counted it before too (D-725)", mczcSpecies, stored("museum", "MCZC", "species"));
+        assertEquals("a museum counted it before it was curated (D-725)", mczcSpecies, stored("museum", "MCZC", "species"));
         assertTotalsAreTodays("day 4", places);
 
         // day 5: the curator takes it off again
@@ -639,7 +639,7 @@ public class PlaceViewTotalDbTest extends TestCase {
         int subfamilies = stored("geolocale", key, "subfamily");
         assertTrue("Madagascar's lists have rows: " + genera + ", " + species + ", " + subfamilies, genera > 0 && species > 0 && subfamilies > 0);
         List<String> others = rowsWithout("geolocale", key);
-        assertEquals("CASC, Malagasy and madants: three totals (CASC six) and one state row each: " + others, 15, others.size());
+        assertEquals("CASC, Malagasy and madants: three totals (CASC seven) and one state row each: " + others, 16, others.size());
 
         // Madagascar's list gains a genus and a species
         newGenusAndSpecies();
@@ -809,7 +809,7 @@ public class PlaceViewTotalDbTest extends TestCase {
             int genera = stored(tk[0], tk[1], "genus");
             int species = stored(tk[0], tk[1], "species");
             List<String> others = rowsWithout(tk[0], tk[1]);
-            assertEquals(what + ": the three other places", "museum".equals(tk[0]) ? 12 : 15, others.size());
+            assertEquals(what + ": the three other places", "museum".equals(tk[0]) ? 12 : 16, others.size());
             assertTrue(what, new PlaceViewTotalDb(connection).recountPlace(place));
             assertEquals(what + " Genera", genera + 1, stored(tk[0], tk[1], "genus"));
             assertEquals(what + " Species", species + 1, stored(tk[0], tk[1], "species"));
@@ -832,7 +832,7 @@ public class PlaceViewTotalDbTest extends TestCase {
         exec("insert into place_view_total_state (list_type, list_key, rules, fingerprint, counted, checked) values"
             + " ('project', '" + allAntweb + "', 'rules', 'fingerprint', now() - interval 1 day, now() - interval 1 day)");
         List<String> before = rowsWithout(null, null);
-        assertEquals("two places, three totals (CASC six) and one state row each, and the two rows put there by hand", 13, before.size());
+        assertEquals("two places, three totals (CASC seven) and one state row each, and the two rows put there by hand", 14, before.size());
         org.calacademy.antweb.Project all = new org.calacademy.antweb.Project();
         all.setName(allAntweb);
         assertFalse(PlaceViewTotalDb.counts(all));
@@ -856,7 +856,7 @@ public class PlaceViewTotalDbTest extends TestCase {
         String key = "" + MADAGASCAR;
         int species = stored("geolocale", key, "species");
         List<String> others = rowsWithout("geolocale", key);
-        assertEquals("CASC: six totals and one state row", 7, others.size());
+        assertEquals("CASC: seven totals and one state row", 8, others.size());
         // the list changes: the stored Species is now one short
         exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + PC
             + "', 'species', 'valid', '" + PHEIDOLE + "', 'formicidae', '" + MYRM + "', 'pheidole', 'c')");
@@ -894,7 +894,7 @@ public class PlaceViewTotalDbTest extends TestCase {
                     s.setString(2, key);
                     try (ResultSet r = s.executeQuery()) {
                         r.next();
-                        if (r.getInt(1) == ("museum".equals(type) ? 6 : 3)) seen.add(type + " " + key);
+                        if (r.getInt(1) == ("museum".equals(type) ? 7 : 3)) seen.add(type + " " + key);
                     }
                 } catch (java.sql.SQLException e) {
                     throw new RuntimeException(e);
@@ -1029,8 +1029,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals(4, speciesRows(p, "curated"));
         assertEquals("Valid fossil and Valid extant as before", 2, speciesRows(p, "valid fossil"));
         assertEquals(1, speciesRows(p, "valid extant"));
-        assertEquals("3 Valid species (of 4 species, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
-        assertEquals("4 Species (valid and curated)", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
+        assertEquals("3 Valid species and subspecies (of 4 names, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
+        assertEquals("4 species, subspecies and morphospecies (valid and curated)", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
         assertEquals("Valid", org.calacademy.antweb.StatusSet.choiceLabel("valid", null, fossil));
         assertEquals("Curated", org.calacademy.antweb.StatusSet.choiceLabel("Valid (with fossils)", null, fossil));
         // valid_species_count's rule (valid, not fossil) finds one name here: not what the page shows

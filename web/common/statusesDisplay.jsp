@@ -24,6 +24,7 @@
   // getTargetMinusParams removes every parameter that starts with the name: statusSet and statusSetSize both go.
   String sdTarget = HttpUtil.getTargetMinusParams(initialTarget, "statusSet", "statusSetSize");
   sdTarget = HttpUtil.removeParam(sdTarget, "specimen");
+  sdTarget = HttpUtil.removeParam(sdTarget, "identified");
   sdTarget = HttpUtil.removeParam(sdTarget, "genera");    // the genera with no species identified of a museum: one view only
   sdTarget = HttpUtil.removeParam(sdTarget, "imgPage");   // another choice of names: the Images tab starts at its first page
 

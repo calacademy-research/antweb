@@ -40,7 +40,7 @@ OTHER_PAGES = {
     "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted."',
     "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera represented here only by specimens without species-level identifications are not counted; they are listed under All specimen names."',
     "validDef": '". Excludes morphospecies and unidentified taxa."',
-    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). Other names are not counted; they are listed under All specimen names, and their specimens are counted under Specimens."',
+    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). "',
 }
 
 
@@ -64,6 +64,9 @@ def list_rule(body):
     assert body.count("overview.getValidSpeciesCount()") == 1, "valid_species_count is shown somewhere besides the Valid line of the other lists"
     # the texts: one per line; every other page's text as it was; on the two lists nothing of living, extant or
     # non-fossil names and no view they do not have
+    # a museum documents its collection, a geographic page the known fauna (Brian Fisher, 27 Dec 2026, 16:19, D-729)
+    assert "A museum page documents the collection, so every morphospecies is included" in body
+    assert "because codes assigned independently can stand for the same species" in body
     # "to me that phrase does not make sense" (Brian Fisher, 27 Dec 2026, D-726): one line at the head says it
     assert "the number opens it" not in body.replace('no "(the number opens it)" and', ""), "the phrase is back"
     assert 'Select a number to view the corresponding list.</p>' in body

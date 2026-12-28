@@ -209,15 +209,16 @@ public class PlaceViewTotalDb {
 
     /**
      * What a museum's page says beside its list totals (Brian Fisher, 27 Dec 2026, D-725), stored with them: of its
-     * Genera the extinct ones and those with no species identified, and of its Species the valid and curated ones.
+     * Genera the extinct ones and those with no species identified, and of its Species the valid extant and the valid
+     * fossil names (the rest are morphospecies; D-728).
      */
     static final String HELD_RULES = "2026-12-27";   // the museums' part of RULES, in their fingerprint
 
-    public static final String[] HELD = {"genusfossil", "genusnospecies", "speciescurated"};
+    public static final String[] HELD = {"genusfossil", "genusnospecies", "speciesvalid", "speciesfossil"};
 
-    /** {extinct genera, genera with no species identified, valid and curated species} of a museum; -1: not counted yet. */
+    /** {extinct genera, genera with no species identified, valid extant names, valid fossil names} of a museum; -1: not counted yet. */
     public int[] readHeld(Overview overview) throws SQLException {
-        int[] out = {-1, -1, -1};
+        int[] out = {-1, -1, -1, -1};
         if (!(overview instanceof Museum) || !tableExists()) return out;
         String[] tk = typeAndKey(overview);
         try (PreparedStatement stmt = connection.prepareStatement(
@@ -835,22 +836,28 @@ public class PlaceViewTotalDb {
         String all = StatusSet.defaultChoice(place);
         TaxaPage species = listPage(place, Rank.SPECIES, all);
         List<String> names = new ArrayList<>();
+        int valid = 0;
+        int fossil = 0;
         if (species.getChildren() != null) for (org.calacademy.antweb.Taxon t : species.getChildren()) {
-            if (PlaceNameGroups.SPECIES.equals(PlaceNameGroups.group(t.getRank(), t.getStatus(), t.getGenus(), t.getSpecies()))) names.add(t.getTaxonName());
+            if (!PlaceNameGroups.SPECIES.equals(PlaceNameGroups.group(t.getRank(), t.getStatus(), t.getGenus(), t.getSpecies()))) continue;
+            names.add(t.getTaxonName());
+            if (org.calacademy.antweb.Status.VALID.equals(t.getStatus())) {
+                if (t.getIsFossil()) fossil++;
+                else valid++;
+            }
         }
         TaxaPage genera = listPage(place, Rank.GENUS, all);
         if (genera.getGenusRows() == null) throw new SQLException("the genus rows of museum " + tk[1] + " could not be read");
         PlaceNameGroups.HeldTally genus = PlaceNameGroups.heldTally(place, all, Rank.GENUS, genera.getChildren(), genera.getGenusRows());
-        int curated = listRows(place, Rank.SPECIES, StatusSet.LIST_VETTED);
         store(place, genus.counted, names.size(), listRows(place, Rank.SUBFAMILY));
-        int[] held = {genus.fossil, genus.noSpecies, curated};
+        int[] held = {genus.fossil, genus.noSpecies, valid, fossil};
         try (PreparedStatement stmt = connection.prepareStatement("replace into place_view_total"
                 + " (list_type, list_key, taxarank, view_name, n, counted) values (?, ?, ?, ?, ?, now())")) {
             for (int i = 0; i < HELD.length; i++) {
                 stmt.setString(1, tk[0]);
                 stmt.setString(2, tk[1]);
                 stmt.setString(3, HELD[i]);
-                stmt.setString(4, i == 2 ? StatusSet.LIST_VETTED : all);
+                stmt.setString(4, all);
                 stmt.setInt(5, held[i]);
                 stmt.addBatch();
             }

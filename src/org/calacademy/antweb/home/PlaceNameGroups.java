@@ -115,31 +115,33 @@ public final class PlaceNameGroups {
             return species + genusOnly + higherOnly + unresolved + other;
         }
 
+        /** "identified only to genus"; "Say "identified to genus or higher" when the ranks are mixed." (23 Dec 2026, 12:38) */
+        public String unidentifiedWords() {
+            return higherOnly == 0 ? "identified only to genus" : genusOnly == 0 ? "identified only to subfamily or family" : "identified to genus or higher";
+        }
+
         /** {id, number, words} of each part said; species always, the others when there are any. */
         private List<String[]> parts() {
             List<String[]> parts = new ArrayList<>();
-            parts.add(new String[] {"all-names-species", "" + species, n(species) + " species"});
+            parts.add(new String[] {"all-names-species", "" + species, n(species) + " " + StatusSet.speciesNames(species)});
+            // "Names are not identified to subfamily or family. Specimens are." (Brian Fisher, 27 Dec 2026, D-728): no number
+            // of such names; a place's list has these rows in a list of their own (withoutUnidentified)
             int notToSpecies = genusOnly + higherOnly;
-            if (notToSpecies > 0) {
-                // "Say "identified to genus or higher" when the ranks are mixed." (Brian Fisher, 23 Dec 2026, 12:38)
-                String to = higherOnly == 0 ? "identified only to genus" : genusOnly == 0 ? "identified only to subfamily or family"
-                    : "identified to genus or higher";
-                parts.add(new String[] {"all-names-genus-only", "" + notToSpecies, n(notToSpecies) + (notToSpecies == 1 ? " name " : " names ") + to});
-            }
+            if (notToSpecies > 0) parts.add(new String[] {"all-names-genus-only", "" + notToSpecies, "specimens " + unidentifiedWords()});
             if (unresolved > 0) parts.add(new String[] {"all-names-unresolved", "" + unresolved,
                 n(unresolved) + " unidentifiable or unrecognized " + (unresolved == 1 ? "name" : "names")});
             if (other > 0) parts.add(new String[] {"all-names-other", "" + other, n(other) + (other == 1 ? " other name" : " other names")});
             return parts;
         }
 
-        /** "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names" */
+        /** "120 species \u00b7 specimens identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
         public String text() {
             StringBuilder b = new StringBuilder();
             for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
             return b.toString();
         }
 
-        /** The parts that are not species, or "": "1 name identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
+        /** The parts that are not species, or "": "specimens identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
         public String notSpeciesText() {
             StringBuilder b = new StringBuilder();
             for (String[] p : parts().subList(1, parts().size())) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
@@ -155,6 +157,18 @@ public final class PlaceNameGroups {
             }
             return b.toString();
         }
+    }
+
+    /** Whether a species row stands for specimens identified only to genus or higher ("Pheidole (indet)"). */
+    public static boolean isUnidentified(Taxon row) {
+        if (row == null) return false;
+        String g = group(row.getRank(), row.getStatus(), row.getGenus(), row.getSpecies());
+        return GENUS_ONLY.equals(g) || HIGHER_ONLY.equals(g);
+    }
+
+    /** "1,234 specimen records" */
+    public static String records(int specimens) {
+        return n(specimens) + (specimens == 1 ? " specimen record" : " specimen records");
     }
 
     /** The rows of a list (its Taxon rows), by what they are. */

@@ -15,6 +15,40 @@
 
 ---
 
+## Identification qualifiers (added 27 December 2026, D-728)
+
+AntWeb files these four as if they were two. They are biologically different and matter for species richness and ecological analysis:
+
+- a morphospecies (*Pheidole* sp. BLF001): a distinct operational taxonomic unit;
+- a tentative identification (*Pheidole* cf. *megacephala*);
+- an indication of affinity (*Pheidole* near *megacephala*);
+- a specimen identified only to genus (*Pheidole* (indet)).
+
+Today names with cf. or near are morphospecies and count as species names. No change before the question has been discussed with the Nearctic group (January 2027).
+
+---
+
+## Species richness: to settle before it is built (added 27 December 2026, D-729)
+
+Three figures, all of documented diversity, none an estimate of what is undiscovered:
+
+| Measure | What it represents |
+|---|---|
+| Described species richness | Distinct valid species |
+| Estimated species richness | Valid species plus curated, distinct morphospecies |
+| Additional uncurated morphospecies | Potential additional diversity that needs reconciliation |
+
+Settled (D-600): a species and its subspecies count once; synonyms resolve to the accepted species; uncurated morphospecies are a number of their own.
+
+Open:
+
+- What makes a morphospecies "curated" for richness: being on a list does not show that it differs from every other morphospecies there.
+- Morphospecies curated independently in neighboring countries may be the same species when a bioregion is counted.
+- cf. and near should not automatically increase richness.
+- Fossil and extant richness are reported apart.
+
+---
+
 ## Priority Framework
 
 Development priorities are ordered by:

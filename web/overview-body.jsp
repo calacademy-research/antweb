@@ -269,8 +269,8 @@ body.aw-editing #aw_edit_strip { display: block; }
   // collection and help visitors discover material of interest"; the numbers are holdings recorded in AntWeb.
   String statsIntro = isMuseum ? "These counts reflect the museum's specimens recorded in AntWeb."
       : isProjectOverview ? "These counts reflect this project's species list in AntWeb."
-      : "These counts reflect the specimens and published records in AntWeb for this " + pw + ".";
-  int[] held = isMuseum && request.getAttribute("museumHeld") instanceof int[] ? (int[]) request.getAttribute("museumHeld") : new int[] {-1, -1, -1};
+      : "This page documents the ants known from this " + pw + ". The counts reflect the specimens and published records in AntWeb.";
+  int[] held = isMuseum && request.getAttribute("museumHeld") instanceof int[] ? (int[]) request.getAttribute("museumHeld") : new int[] {-1, -1, -1, -1};
   String subfamiliesDef = "Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted.";
   String generaDef = ownViews ? "Valid genera, and the morphogenera on the list."
       : isMuseum ? "Genera represented in the collection, including specimens identified only to genus."
@@ -279,10 +279,13 @@ body.aw-editing #aw_edit_strip { display: block; }
   String validDef = "Currently valid, formally named" + (ownViews ? "" : ", extant") + " species and subspecies on " + listName
       + ". Excludes morphospecies and unidentified taxa.";
   String speciesDef = ownViews ? "Valid names and the morphospecies on the list."
-      : isMuseum ? "Species, subspecies and morphospecies represented in the collection."
-          + (held[2] >= 0 ? " Of these, <a href=\"" + Html.escAttr(listBase + "species&statusSet=" + org.calacademy.antweb.StatusSet.LIST_VETTED) + "\">" + Formatter.commaFormat(held[2]) + "</a> are valid extant names or curated morphospecies." : "")
-          + " This is a count of names: two morphospecies names can stand for the same species."
-      : "Valid names and curated morphospecies (morphospecies a curator has added to a list). Other names are not counted; they are listed under All specimen names, and their specimens are counted under Specimens.";
+      : isMuseum ? (held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection."
+          : Formatter.commaFormat(held[2]) + " valid extant " + (held[2] == 1 ? "name" : "names") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - held[3]) + " morphospecies"
+            + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil " + (held[3] == 1 ? "name" : "names") : "") + ".")
+          + " A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
+      : "Valid names and curated morphospecies (morphospecies a curator has added to a list). "
+          + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")
+          + " are listed under All specimen names, and their specimens are counted under Specimens.";
   String noSpeciesCell = "<a href=\"" + Html.escAttr(listBase + "genus" + openView + "&genera=nospecies") + "\">" + Formatter.commaFormat(held[1]) + "</a>";
   String speciesCount = Formatter.commaFormat(speciesShown);
   String speciesCell = "<a href=\"" + Html.escAttr(listBase + "species" + openView) + "\">" + speciesCount + "</a>";
@@ -315,7 +318,7 @@ body.aw-editing #aw_edit_strip { display: block; }
   // kind of place: every ant specimen of the place that is not red-flagged, whatever its name ("(indet)", a
   // morphospecies no curator listed, a name AntCat does not know). Until then only the specimens under a name of the
   // place's list. A project has no place: the specimens of the names on its list, not red-flagged.
-  String whateverName = ", under any name: species, morphospecies, names identified only to genus or family, and names not in AntCat. Red-flagged specimens are not counted.";
+  String whateverName = ", under any name: species, morphospecies, specimens identified only to genus or family, and names not in AntCat. Red-flagged specimens are not counted.";
   String specimensFullDef;
   if (isListOnlyPlace) specimensFullDef = "Ant specimens collected in this " + pw + "'s countries" + whateverName + " Each specimen is counted once.";
   else if (isGeolocale) specimensFullDef = "Ant specimens collected in this " + pw + whateverName + " The same number as a search for this " + pw + ".";
@@ -361,7 +364,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <tr data-stat="subfamilies" data-n="<%= subfamiliesShown %>"><td class="ps_name">Subfamilies</td><td class="ps_num"><%= subfamilyCell %></td><td class="ps_def"><%= subfamiliesDef %></td></tr>
 <tr data-stat="genera" data-n="<%= generaShown %>"><td class="ps_name">Genera</td><td class="ps_num"><%= genusCell %></td><td class="ps_def"><%= generaDef %></td></tr>
 <% if (held[1] > 0) { // a museum, D-725: "how can we know they actually have these exciting records that need to be studied" %>
-<tr data-stat="genera-no-species" data-n="<%= held[1] %>" class="ps_sub"><td class="ps_name">Genera without species-level identifications</td><td class="ps_num"><%= noSpeciesCell %></td><td class="ps_def">Genera for which no specimen in the collection has a recognized species-level identification. These specimens may warrant further study.</td></tr>
+<tr data-stat="genera-no-species" data-n="<%= held[1] %>" class="ps_sub"><td class="ps_name">Genera without species-level identifications</td><td class="ps_num"><%= noSpeciesCell %></td><td class="ps_def">Genera represented only by specimens that have not been assigned to a recognized species, subspecies or morphospecies.</td></tr>
 <% } %>
 <% if (validShown > 0) { %>
 <tr data-stat="valid" data-n="<%= validShown %>"><td class="ps_name">Valid species and subspecies</td><td class="ps_num"><%= validCell %></td><td class="ps_def"><%= validDef %></td></tr>
@@ -394,6 +397,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <% } %>
 <% } // not a species list only %>
 </table>
+<p id="place-stats-names">Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species.</p>
 </div>
 <style>
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }
@@ -402,6 +406,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 #place-stats .ps_name { font-weight: bold; white-space: nowrap; }
 #place-stats .ps_num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #place-stats .ps_def { color: #555; font-size: 0.92em; }
+#place-stats-names { margin: 4px 0 12px; max-width: 760px; color: #555; font-size: 0.92em; }
 #place-stats-intro { margin: 10px 0 0; max-width: 760px; }
 #place-stats .ps_sub .ps_name { font-weight: normal; padding-left: 20px; }
 @media (max-width: 600px) { #place-stats .ps_name { white-space: normal; } }

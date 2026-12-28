@@ -105,9 +105,13 @@
 	    org.calacademy.antweb.home.PlaceNameGroups.Tally allNames = org.calacademy.antweb.home.PlaceNameGroups.tally(children);
 	    childSizeStr = allNames.html();
 	    childHeadAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
+	    if (request.getAttribute("onlyUnidentified") != null) {   // the list of the link under the header (D-728)
+	        int records = (Integer) request.getAttribute("unidentifiedRecords");
+	        childSizeStr = "<span id=\"unidentified-records\" data-n=\"" + records + "\">" + org.calacademy.antweb.home.PlaceNameGroups.records(records) + " " + request.getAttribute("unidentifiedWords") + "</span>";
+	    }
 	}
 
-	// A museum's genus and subfamily lists in All specimen names, the view they open with: every genus held is counted, the
+	// Genus and subfamily lists in All specimen names (the view a museum's lists open with): every genus recorded is counted, the
 	// ones without a species-level identification are said after it and linked ("308 genera · 5 without species-level
 	// identifications"; D-725, D-LST-14); under it a link to the specimens identified only to subfamily or family.
 	String heldUrl = AntwebProps.getDomainApp() + "/taxonomicPage.do?" + (overview == null ? "" : overview.getParams()) + "&rank=genus&statusSet=" + StatusSet.LIST_ALL + "&genera=";
@@ -118,9 +122,9 @@
 	    if ("higher".equals(heldOnly)) {
 	        int heldSpecimens = 0;
 	        for (Taxon t : children) heldSpecimens += taxaPage.getGenusRows().subfamilyOnlySpecimens(t.getTaxonName());
-	        childSizeStr = "<span id=\"held-higher\" data-n=\"" + heldSpecimens + "\">" + Formatter.commaFormat(heldSpecimens) + (heldSpecimens == 1 ? " specimen" : " specimens") + " identified only to subfamily or family</span>";
+	        childSizeStr = "<span id=\"held-higher\" data-n=\"" + heldSpecimens + "\">" + (heldSpecimens > 0 ? org.calacademy.antweb.home.PlaceNameGroups.records(heldSpecimens) : "Specimens") + " identified only to subfamily or family</span>";
 	    } else
-	    childSizeStr = heldOnly != null ? "<span id=\"held-no-species\" data-n=\"" + held.counted + "\">" + Formatter.commaFormat(held.counted) + (held.counted == 1 ? " genus" : " genera") + " without species-level identifications</span>" : held.html(heldUrl + "nospecies");
+	    childSizeStr = heldOnly != null ? "<span id=\"held-no-species\" data-n=\"" + held.counted + "\">" + Formatter.commaFormat(held.counted) + (held.counted == 1 ? " genus" : " genera") + " without species-level identifications</span>" + (taxaPage.getGenusRows().specimensOf(children) > 0 ? " &middot; <span id=\"held-no-species-records\">" + org.calacademy.antweb.home.PlaceNameGroups.records(taxaPage.getGenusRows().specimensOf(children)) + "</span>" : "") : held.html(heldUrl + "nospecies");
 	    childHeadAttrs = " id=\"held-head\" data-rows=\"" + children.size() + "\"";
 	}
 
@@ -186,7 +190,12 @@
       <div class="clear"></div>
         <%= unImagedNote %>
 <%    if (held != null) { %>
-      <div id="held-links" class="list-links"><% if (heldOnly != null) { %><a href="<%= Html.escAttr(heldUrl.substring(0, heldUrl.indexOf("&genera="))) %>">All genera</a><% } else { %><a id="held-higher-link" href="<%= Html.escAttr(heldUrl + "higher") %>">Specimens identified only to subfamily or family</a><% } %></div>
+      <div id="held-links" class="list-links"><% if (heldOnly != null) { %><a href="<%= Html.escAttr(heldUrl.substring(0, heldUrl.indexOf("&genera="))) %>">All genera</a><% } else if (request.getAttribute("higherRecords") instanceof Integer && (Integer) request.getAttribute("higherRecords") != 0) { int higherRecords = (Integer) request.getAttribute("higherRecords"); %><a id="held-higher-link" href="<%= Html.escAttr(heldUrl + "higher") %>"><%= higherRecords > 0 ? org.calacademy.antweb.home.PlaceNameGroups.records(higherRecords) : "Specimens" %> identified only to subfamily or family</a><% } %></div>
+<%    }
+      if (request.getAttribute("unidentifiedRecords") instanceof Integer) {   // species list, All specimen names (D-728)
+        int unidentifiedRecords = (Integer) request.getAttribute("unidentifiedRecords");
+        String speciesUrl = AntwebProps.getDomainApp() + "/taxonomicPage.do?" + overview.getParams() + "&rank=species&statusSet=" + StatusSet.LIST_ALL; %>
+      <div id="unidentified-links" class="list-links"><% if (request.getAttribute("onlyUnidentified") != null) { %><a href="<%= Html.escAttr(speciesUrl) %>">All species</a><% } else if (unidentifiedRecords > 0) { %><a id="unidentified-link" data-n="<%= unidentifiedRecords %>" href="<%= Html.escAttr(speciesUrl + "&identified=genus") %>"><%= org.calacademy.antweb.home.PlaceNameGroups.records(unidentifiedRecords) %> <%= request.getAttribute("unidentifiedWords") %></a><% } %></div>
 <%    } %>
 <%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">

@@ -50,28 +50,28 @@ public class PlaceNameGroupsTest extends TestCase {
     }
 
     public void testTheHeaderOfAllSpecimenNames() {
-        assertEquals("his example", "120 species \u00b7 14 names identified only to genus \u00b7 2 unidentifiable or unrecognized names",
+        assertEquals("his words of 27 Dec 2026 (D-728)", "120 species, subspecies and morphospecies \u00b7 specimens identified only to genus \u00b7 2 unidentifiable or unrecognized names",
             tally(120, 14, 0, 2, 0).text());
         assertEquals(136, tally(120, 14, 0, 2, 0).total());
-        assertEquals("a part is left out when there is none", "120 species", tally(120, 0, 0, 0, 0).text());
-        assertEquals("120 species \u00b7 2 unidentifiable or unrecognized names", tally(120, 0, 0, 2, 0).text());
-        assertEquals("one of each", "1 species \u00b7 1 name identified only to genus \u00b7 1 unidentifiable or unrecognized name",
+        assertEquals("a part is left out when there is none", "120 species, subspecies and morphospecies", tally(120, 0, 0, 0, 0).text());
+        assertEquals("120 species, subspecies and morphospecies \u00b7 2 unidentifiable or unrecognized names", tally(120, 0, 0, 2, 0).text());
+        assertEquals("one of each", "1 species, subspecies or morphospecies \u00b7 specimens identified only to genus \u00b7 1 unidentifiable or unrecognized name",
             tally(1, 1, 0, 1, 0).text());
-        assertEquals("species are always said", "0 species \u00b7 3 names identified only to genus", tally(0, 3, 0, 0, 0).text());
-        assertEquals("mixed ranks, in his words of 12:38", "5 species \u00b7 4 names identified to genus or higher", tally(5, 3, 1, 0, 0).text());
-        assertEquals("5 species \u00b7 1 name identified only to subfamily or family", tally(5, 0, 1, 0, 0).text());
-        assertEquals("5 species \u00b7 2 other names", tally(5, 0, 0, 0, 2).text());
-        assertEquals("thousands separators", "7,215 species \u00b7 1,014 names identified only to genus", tally(7215, 1014, 0, 0, 0).text());
+        assertEquals("species are always said", "0 species, subspecies and morphospecies \u00b7 specimens identified only to genus", tally(0, 3, 0, 0, 0).text());
+        assertEquals("mixed ranks, in his words of 12:38", "5 species, subspecies and morphospecies \u00b7 specimens identified to genus or higher", tally(5, 3, 1, 0, 0).text());
+        assertEquals("5 species, subspecies and morphospecies \u00b7 specimens identified only to subfamily or family", tally(5, 0, 1, 0, 0).text());
+        assertEquals("5 species, subspecies and morphospecies \u00b7 2 other names", tally(5, 0, 0, 0, 2).text());
+        assertEquals("thousands separators", "7,215 species, subspecies and morphospecies \u00b7 specimens identified only to genus", tally(7215, 1014, 0, 0, 0).text());
         assertEquals(0, new PlaceNameGroups.Tally().total());
-        assertEquals("0 species", new PlaceNameGroups.Tally().text());
+        assertEquals("0 species, subspecies and morphospecies", new PlaceNameGroups.Tally().text());
     }
 
     public void testTheHeaderHtmlCarriesEachPartAndItsNumber() {
         String html = tally(1200, 14, 1, 2, 0).html();
-        assertEquals("<span id=\"all-names-species\" data-n=\"1200\">1,200 species</span> &middot; "
-            + "<span id=\"all-names-genus-only\" data-n=\"15\">15 names identified to genus or higher</span> &middot; "
+        assertEquals("<span id=\"all-names-species\" data-n=\"1200\">1,200 species, subspecies and morphospecies</span> &middot; "
+            + "<span id=\"all-names-genus-only\" data-n=\"15\">specimens identified to genus or higher</span> &middot; "
             + "<span id=\"all-names-unresolved\" data-n=\"2\">2 unidentifiable or unrecognized names</span>", html);
-        assertEquals("<span id=\"all-names-species\" data-n=\"3\">3 species</span>", tally(3, 0, 0, 0, 0).html());
+        assertEquals("<span id=\"all-names-species\" data-n=\"3\">3 species, subspecies and morphospecies</span>", tally(3, 0, 0, 0, 0).html());
     }
 
     public void testWhichHeadersAreWrittenSo() {
@@ -128,9 +128,9 @@ public class PlaceNameGroupsTest extends TestCase {
         assertEquals("", t.notSpeciesText());
         t.add("species", "indetermined", "dolichoderus", "(indet)");
         assertEquals(1, t.species);
-        assertEquals("1 name identified only to genus", t.notSpeciesText());
+        assertEquals("specimens identified only to genus", t.notSpeciesText());
         t.add("species", "unrecognized", "dolichoderus", "zz");
-        assertEquals("1 name identified only to genus \u00b7 1 unidentifiable or unrecognized name", t.notSpeciesText());
+        assertEquals("specimens identified only to genus \u00b7 1 unidentifiable or unrecognized name", t.notSpeciesText());
         assertEquals(1, t.species);
     }
 }

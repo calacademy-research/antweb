@@ -444,6 +444,12 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 - **Definition:** names of rank species or subspecies with status valid or morphotaxon only, ants, identified to
   genus. Indetermined, unidentifiable and unrecognized names "never count as species".
+  The number counts NAMES recorded in AntWeb, not biological species: "Different morphospecies names may refer to the
+  same biological species" (the line under the table of every place page). "We should never inadvertently present a
+  count of names as a measure of species richness" (D-728, all of AntWeb; richness: D-SP-7). A morphospecies is a
+  species-level identification whether or not it is on a curated list. A geographic page documents the known fauna and
+  counts the curated ones only (D-SP-3: codes assigned independently may stand for the same species), so do project
+  pages; a museum page documents the collection and counts all (D-725, D-729).
 - **Settled:** 2026-10-28; numbers.md "Counting rules". See [decisions.md](decisions.md), S-1.
 - **Shown:** place pages, list headers, genus rows' Species, upload groups, the API's speciesCount.
 - **Shared rule:** `PlaceTotals.countsAsSpecies` (`src/org/calacademy/antweb/home/PlaceTotals.java:132`) with
@@ -1072,14 +1078,16 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-13 The header of All specimen names
 
-- **Definition:** "All specimen names: the header counts species only, then says what else is listed, for example
-  "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The parts must add up
-  to the rows shown." Species are valid names and morphospecies (D-NUM-5); a name identified only to genus is
-  "(indet)" (D-NAM-4); unidentifiable and unrecognized names are "not "(indet)" and not species". A part is left
-  out when there is none; species are always said ("0 species · 3 names identified only to genus"); when names
-  identified only to subfamily or family are listed too the part says "identified to genus or higher". The header
-  of every other view, and of genus and subfamily lists, is unchanged (D-LST-1). Non-ants are on no place list
-  (D-NUM-5 "ants only" on place pages, 2026-10-21), so they are in none of the parts.
+- **Definition:** "120 species, subspecies and morphospecies · 2 unidentifiable or unrecognized names" (the first part
+  names what is counted one by one, never "120 species": D-729) and, linked under the header, "57 specimen
+  records identified only to genus" (Brian Fisher, 27 Dec 2026, D-728: "Move specimens identified only to genus to a
+  separate link below the header. Include the number of specimen records in that link"; "Names are not identified to
+  subfamily or family. Specimens are."). The rows "(indet)" are on the list the link opens, not on the species list; the
+  header's parts add up to the rows shown. Species are valid names and morphospecies (D-NUM-5), curated or not. A part is
+  left out when there is none; species are always said. On a genus's page (`browse.do`) the "(indet)" row stays and the
+  header says "specimens identified only to genus" without a number. Non-ants are on no place list (D-NUM-5). Until
+  2026-12-27: "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The counting
+  rule is the same.
 - **Settled:** 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
   my yes"). Until then "N Species (all specimen names)", N every row, "(indet)", unidentifiable and unrecognized
   names counted as species.
@@ -1100,9 +1108,9 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
-- **Definition:** Of a museum, live since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
+- **Definition:** Of every place, museum and project since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
   identifications"; the placeholder rows are not on the list: "Specimens identified only to subfamily or family" is a link
-  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). Of the other places, not built yet: "the genus list's All specimen names header counts genera only, then says what else is listed. A
+  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). The words of 2026-12-23, replaced: "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
   opens", D-NUM-5). Then, each part left out when there is none: the genera known only from names not identified to

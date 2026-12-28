@@ -623,6 +623,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
+- D-729 · 2026-12-27 · current · Museum pages document a collection, geographic pages the known fauna: both counting rules stay; list headers say names.
+- D-728 · 2026-12-27 · current · Names are not species: counts say so everywhere; "(indet)" rows on a list of their own; museum breakdown.
 - D-727 · 2026-12-27 · current · Words of museum and place pages: they describe the collection; counts are holdings recorded in AntWeb.
 - D-723 · 2026-12-27 · current · Header of the Images pages: tools, counts, then the controls in one row (Names, Caste, Shot, Fourth image).
 - D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
@@ -6498,6 +6500,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The words of 15:37 explained the database. Many museums have collections that are not digitized yet.
 - **Status:** current; replaces the words of D-726 and, in the text of Valid species, "living (non-fossil)" of D-051 by "extant"
 - **Applied:** `web/overview-body.jsp`, `web/taxonomicPage-body.jsp`, `PlaceNameGroups.HeldTally`; class 2 with D-725; recorded in: chat of 2026-12-27
+
+### D-728 · 2026-12-27 16:14 · counts
+
+- **Decision:** (1) Species lists of all geographic, museum and project pages: header "120 species · 2 unidentifiable or unrecognized names"; the specimens identified only to genus have a separate link with the number of specimen records. (2) Every morphospecies is a species-level identification, on a curated list or not. (3) The museum page says "4,247 valid extant names, 4,633 morphospecies and 1 valid fossil name"; curated or not is shown in the detailed lists. (4) Under the table: "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." (5) Everywhere in AntWeb a count of names is kept apart from a count of distinct species. (6) Roadmap: tell apart morphospecies, tentative identifications (cf.), indications of affinity (near) and specimens identified only to genus.
+- **Brian's words:** "Yes, change the species list header on all geographic, museum and project pages."; "A morphospecies can be well characterized by a taxonomist without having been added to a curated list."; "We should never inadvertently present a count of names as a measure of species richness."
+- **Reason:** "Valid or curated" joined two different things and made the other morphospecies look less legitimate. No counting rule changes. Not changed: country, bioregion and project pages count curated morphospecies only (D-SP-3), and the planned richness answer keeps uncurated morphospecies apart (D-600); both told to him the same day.
+- **Status:** current; replaces the header words of 2026-12-23 (D-LST-13) and extends D-596 from the API to the whole site
+- **Applied:** points 1 to 4 with D-725; point 5: place pages now, a review of the other pages follows; recorded in: chat of 2026-12-27
+
+### D-729 · 2026-12-27 16:19 · counts
+
+- **Decision:** Both counting rules stay. A museum page documents the holdings: every morphospecies counts, curated or not. A geographic page documents the known fauna: valid names and curated morphospecies count, the other morphospecies are available separately, because independently assigned codes may duplicate one another. The text beside the counts says so. The rule of project pages stays for now. A species list header that counts species, subspecies and morphospecies one by one says "120 species, subspecies and morphospecies", never "120 species". Species richness keeps curated morphospecies and reports the uncurated ones apart; before it is built, "curated morphospecies" is defined for that purpose (see the list in docs/ROADMAP.md). No other counting change in this release.
+- **Brian's words:** "A museum page documents what is represented in a collection. A country page documents what is known to occur in a country."; "A curator adding a morphospecies to a list does not necessarily establish that it is distinct from every other morphospecies on that list."; "No other counting changes for this release."
+- **Reason:** Three researchers may each give another code to the same undescribed species: all three belong in the museum inventories, but would inflate the fauna of Madagascar.
+- **Status:** current; adds to D-725 and D-728, keeps D-600 with open questions
+- **Applied:** `StatusSet.speciesNames`, `web/overview-body.jsp`; with D-725; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

@@ -543,6 +543,17 @@ public class TaxaPage implements Serializable {
 		}
 	}
 
+	/** The specimen records here of these rows: the place's specimens of the name, else the number of its list row. */
+	public int specimensHere(java.util.Collection<Taxon> rows) {
+		int n = 0;
+		for (Taxon t : rows) {
+			int here = placeSpecimens == null ? 0 : placeSpecimens.count(t.getTaxonName());
+			if (here == 0 && t.getTaxonSet() != null) here = Math.max(0, t.getTaxonSet().getSpecimenCount());
+			n += here;
+		}
+		return n;
+	}
+
 	public ListView.PlaceSpecimens getPlaceSpecimens() {
 		return placeSpecimens;
 	}

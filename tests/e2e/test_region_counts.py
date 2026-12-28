@@ -79,7 +79,7 @@ def test_images_not_fewer_than_imaged_specimens(page):
 
 
 COUNTRY_PAGE = "/country.do?name=Comoros"
-COUNTRY_DEFINITION = ("Ant specimens collected in this country, under any name: species, morphospecies, names identified only to genus"
+COUNTRY_DEFINITION = ("Ant specimens collected in this country, under any name: species, morphospecies, specimens identified only to genus"
                       " or family, and names not in AntCat. Red-flagged specimens are not counted. The same number as a search"
                       " for this country.")
 

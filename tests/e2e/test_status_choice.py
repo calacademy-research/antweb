@@ -4,9 +4,9 @@ status choice of 2026-10-30 and the "Names from" selector.
 List pages (taxonomicPage.do, browse.do, images.do) show four buttons, a segmented control (not a menu), the same on
 every kind of list; Fossil only when the list has fossil names in the place (2026-11-02, hidden otherwise):
 
-  valid   Valid               names AntCat calls valid ("N Valid species (of M species, valid and curated)", N = Valid
+  valid   Valid               names AntCat calls valid ("N Valid species and subspecies (of M names, valid and curated)", N = Valid
                               species / subspecies of the place page)
-  curated Curated (default)   Valid + curated morphospecies ("N Species (valid and curated)"); vetted, its first
+  curated Curated (default)   Valid + curated morphospecies ("N species, subspecies and morphospecies (valid and curated)"); vetted, its first
                               name, still opens it
   all     All specimen names  Curated + every other morphospecies and indet name ("N species · M names identified only
                               to genus · K unidentifiable or unrecognized names" since 2026-12-23; the parts add up to the rows)
@@ -158,7 +158,7 @@ def test_each_choice_header_equals_the_place_page_number():
             if choice == "valid":
                 if n != stats.get("valid", 0):
                     stored.append(f"{p} valid: header {n}, place page Valid species {stats.get('valid', 0)}")
-                of = re.search(r"\(of ([\d,]+) species(?:, valid and curated| and morphospecies held)\)", text)
+                of = re.search(r"\(of ([\d,]+) names(?:, valid and curated| held)\)", text)
                 if n and (not of or ns.n(of.group(1)) != stats["species"]):
                     wrong.append(f"{p} valid: header {text!r}, place page Species {stats['species']}")
         if {"valid", "curated", "all"} <= set(headers) and not headers["valid"] <= headers["curated"] <= headers["all"]:
@@ -326,6 +326,7 @@ def test_a_museum_shows_what_it_holds():
     page = ns.get("/museum.do?museumCode=CASC")
     assert "the number opens it" not in page and "Select a number to view the corresponding list." in page
     assert "These counts reflect the museum's specimens recorded in AntWeb." in page
+    assert "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." in page
     html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
     assert selector(html)[0] == "all", selector(html)
     rows, text = ns.header(html)
@@ -335,6 +336,7 @@ def test_a_museum_shows_what_it_holds():
     held = re.search(r"([\d,]+) without species-level identifications", text)
     few = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=nospecies")
     few_rows = ns.list_rows(few)
+    assert re.match(r"[\d,]+ gen(us|era) without species-level identifications · [\d,]+ specimen records?$", ns.header(few)[1]) or not few_rows, ns.header(few)
     assert len(few_rows) == ns.header_counts(few) == (ns.n(held.group(1)) if held else 0), (text, ns.header(few))
     for r in few_rows:
         assert "No specimen here has a species-level identification" in r["html"], r["html"][:300]
