@@ -87,6 +87,26 @@ public class IndetCountsTest extends TestCase {
         assertEquals("1 taxon with type specimens", lines.second());
     }
 
+    /** Species, subspecies and morphospecies apart (Brian Fisher, 28 Dec 2026, D-732); a morphospecies with a third name is a morphospecies. */
+    public void testSpeciesAndSubspeciesAreSaidApart() {
+        List<ResultItem> rows = new ArrayList<>();
+        add(rows, "myrmicinae", "pheidole", "megacephala", "valid", 2, 0, 0);
+        addSubspecies(rows, "megacephala", "rotundata", "valid");
+        addSubspecies(rows, "megacephala", "null", "valid");
+        add(rows, "myrmicinae", "pheidole", "mg01", "morphotaxon", 1, 0, 0);
+        addSubspecies(rows, "mg02", "a", "morphotaxon");
+        SearchTally tally = SearchTally.of(rows);
+        assertEquals(4, tally.species());
+        assertEquals("4 taxa (1 species, 1 subspecies, 2 morphospecies)" + DOT + "6 specimens", ResultCounts.speciesLines(tally, 0).first);
+    }
+
+    private static void addSubspecies(List<ResultItem> rows, String species, String subspecies, String status) {
+        add(rows, "myrmicinae", "pheidole", species, status, 1, 0, 0);
+        ResultItem r = rows.get(rows.size() - 1);
+        r.setSubspecies(subspecies);
+        if (!"null".equals(subspecies)) r.setFullName("pheidole " + species + " " + subspecies);
+    }
+
     public void testRanksAndMixedRanks() {
         List<ResultItem> rows = new ArrayList<>();
         add(rows, "myrmicinae", "pheidole", "megacephala", "valid", 2, 0, 0);
