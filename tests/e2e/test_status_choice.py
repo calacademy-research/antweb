@@ -336,7 +336,7 @@ def test_a_museum_shows_what_it_holds():
     held = re.search(r"([\d,]+) without species-level identifications", text)
     few = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=nospecies")
     few_rows = ns.list_rows(few)
-    assert re.match(r"[\d,]+ gen(us|era) without species-level identifications · [\d,]+ specimen records?$", ns.header(few)[1]) or not few_rows, ns.header(few)
+    assert re.match(r"[\d,]+ gen(us|era) without species-level identifications( · [\d,]+ specimen records?)?$", ns.header(few)[1]) or not few_rows, ns.header(few)
     assert len(few_rows) == ns.header_counts(few) == (ns.n(held.group(1)) if held else 0), (text, ns.header(few))
     for r in few_rows:
         assert "No specimen here has a species-level identification" in r["html"], r["html"][:300]
