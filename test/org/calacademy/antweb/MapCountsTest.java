@@ -198,6 +198,17 @@ public class MapCountsTest extends TestCase {
         assertNull("a name with a double quote cannot be searched as it is", PlaceRows.of(odd, false).page(1).get(0).criteria());
     }
 
+    /** A search cut at its limit holds only a part of the specimens: a name that is one row's here can be other
+     *  localities' too beyond the cut, so a row without a code has no link; one with a code keeps it. */
+    public void testTheSearchOfARowWhenTheSearchIsCut() {
+        List<ResultItem> rows = List.of(row("a1", "L1", "Ankerana", null, 0f, 0f), row("a2", null, "Camp 1", null, 0f, 0f));
+        for (PlaceRows.Row row : PlaceRows.of(rows, false, true).page(1)) {
+            if (row.code.isEmpty()) assertNull("the name can be another locality's beyond the cut", row.criteria());
+            else assertEquals("L1", row.criteria().get("localityCode"));
+        }
+        assertEquals("Camp 1", criteria(rows, false, "Camp 1").get("localityName"));
+    }
+
     private static java.util.Map<String, String> criteria(List<ResultItem> rows, boolean byCollection, String name) {
         return PlaceRows.of(rows, byCollection).page(1).stream().filter(r -> name.equals(r.name)).findFirst().get().criteria();
     }

@@ -107,6 +107,12 @@ def test_the_global_column_of_a_row_added_from_specimens():
         assert "readGlobalOfUnlisted();" in init[:init.index("} catch (SQLException e)")], name
 
 
+def test_the_rows_know_when_the_search_is_cut():
+    """Without it a locality's name link opens specimens of other localities beyond the cut."""
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert 'PlaceRows.of(results.getResults(), Output.COLLECTIONS.equals(output), request.getAttribute("resultTruncatedAt") instanceof Integer)' in action
+
+
 def test_the_numbers_doc_names_the_test_of_unidentified_specimens():
     row = next(line for line in read("docs/numbers.md").splitlines() if line.startswith("| 134 |"))
     assert "junit:ListViewTest#testUnidentifiedSpecimensOfNamesNotAskedForAreTheListRowsNumbers" in row
@@ -171,8 +177,11 @@ def test_edit_search_keeps_only_specimens_without_coordinates():
     kept = prefill("?searchMethod=advancedSearch&coordinates=none&output=list")
     assert kept["kept"] == [["coordinates", "none"]] and kept["count"] == 1 and not kept["hidden"], kept
     assert "only specimens without coordinates" in kept["note"], kept
-    # "none" and "off" of every other name still say nothing
-    assert prefill("?searchMethod=advancedSearch&groupBy=none&types=off")["kept"] == []
+    # so is subspecies=none, the species itself without its subspecies (the type links of a species page)
+    alone = prefill("?searchMethod=advancedSearch&genus=pheidole&species=megacephala&subspecies=none&subspeciesSearchType=equals")
+    assert ["subspecies", "none"] in alone["kept"] and "without its subspecies" in alone["note"], alone
+    # "none" and "off" of the other names say nothing (the blank first option of the classic form's lists)
+    assert prefill("?searchMethod=advancedSearch&groupBy=none&genus=none&types=off")["kept"] == []
     assert prefill("?searchMethod=advancedSearch&coordinates=")["kept"] == []
 
 
