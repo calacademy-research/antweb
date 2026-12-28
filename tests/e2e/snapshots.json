@@ -500,7 +500,7 @@
   "status": 200,
   "table_rows": 0,
   "taxon_links": 1052,
-  "text_length": 38603,
+  "text_length": 47325,
   "title": "Bolton World Catalog Ants (Genera) - AntWeb"
  },
  "/taxonomicPage.do?rank=species&countryName=Algeria": {
@@ -515,7 +515,7 @@
   "status": 200,
   "table_rows": 0,
   "taxon_links": 699,
-  "text_length": 32628,
+  "text_length": 36374,
   "title": "Algeria Ants (Species) - AntWeb"
  },
  "/taxonomicPage.do?rank=subfamily&project=allantwebants": {

@@ -73,7 +73,7 @@
 <p class="ip-headline"><span class="numbers" data-stat="genus-imaged"><%= n(genusRow.imaged) %></span> of <span data-stat="genus-total"><%= n(genusRow.total) %></span>
   valid living species and subspecies of this genus are imaged (<%= genusRow.percent() %>). <%= bar(genusRow.imaged, genusRow.total) %></p>
 <p class="ip-note">Imaged: at least one specimen filed under the name, anywhere in AntWeb, has a photo of the ant. Label photos never count, nor do photos of red-flagged specimens.
-  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of lists and counts until the record is corrected; maps show it with a mark of its own.</span></p>
+  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of searches, lists and counts until the record is corrected; the map of a taxon or a search marks it.</span></p>
 <p>The <span data-stat="genus-unimaged"><%= n(genusList == null ? 0 : genusList.size()) %></span> names below are not imaged yet.
   <span data-stat="genus-with-specimens"><%= n(genusRow.unimagedWithSpecimens) %></span> of them have specimens in AntWeb and can be imaged now
   (<%= n(genusRow.unimagedCasc) %> with a specimen at CASC). The ones with CASC specimens come first, then the ones with the most specimens.
@@ -97,7 +97,7 @@
 <p class="ip-note" id="ip-label-note">Label photos never count: a name whose specimens only have photos of their labels is not imaged.
   Photos of red-flagged specimens are not counted either (since <%= ImagingProgressDb.RULE_SINCE %>): a name whose only photos are of red-flagged specimens
   is not imaged until those specimens are fixed and unflagged.
-  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of lists and counts until the record is corrected; maps show it with a mark of its own.</span></p>
+  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of searches, lists and counts until the record is corrected; the map of a taxon or a search marks it.</span></p>
 <% if (notCounted || progress == null) { %>
 <p id="ip-not-counted">The imaging progress has not been counted yet. The daily update counts it every morning; please come back tomorrow.</p>
 <% } else {

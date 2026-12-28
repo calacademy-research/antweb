@@ -28,7 +28,7 @@ def _summary(html):
 
 def _numbers(summary):
     found = {}
-    for key, words in (("specimens", r"specimens?(?! without)"), ("points", r"unique map points?"),
+    for key, words in (("specimens", r"specimens?\b(?! without)"), ("points", r"unique map points?"),
                        ("without", r"specimens? without coordinates"), ("localities", r"recorded localit(?:y|ies)")):
         m = re.search(r"([\d,]+) " + words, summary)
         found[key] = int(m.group(1).replace(",", "")) if m else 0

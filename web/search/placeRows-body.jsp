@@ -1,6 +1,6 @@
 <%-- Body of search/placeRows.jsp: one row a recorded locality (code, name, country, adm1, coordinates, collections,
      specimens) or one a collection code of a search, 500 a page, by country, adm1 and locality name. The numbers are
-     those over the map of the same search (MapCounts); each specimen number opens those specimens. --%><%@ page errorPage = "/error.jsp" %>
+     those over the map of the same search (MapCounts); the specimen number of a row with a code opens those specimens. --%><%@ page errorPage = "/error.jsp" %>
 <%@ page import="org.calacademy.antweb.*" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@ page import="org.calacademy.antweb.search.*" %>

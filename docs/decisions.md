@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (50)
+### counts (55)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -113,7 +113,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (27)
+### images (30)
 
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
@@ -147,7 +147,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (27)
+### names (28)
 
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
@@ -300,7 +300,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (105)
+### search (109)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -622,7 +622,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (93)
+### design (96)
 
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
@@ -721,7 +721,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
-### releases (17)
+### releases (18)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -6438,7 +6438,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-720 · 2026-12-27 12:19 · counts
 
-- **Decision:** AntWeb counts recorded localities, not physical places: one for each locality code; a specimen without a code counts by its locality name within its country and province. Localities are never merged, also with the same name or coordinates. A page explains the rule, with codes that are missing, shared between institutions or tied to several coordinates. No locality or collection data is changed for this.
+- **Decision:** AntWeb counts recorded localities, not physical places: one for each locality code; a specimen without a code counts by its locality name within its country and adm1. Localities are never merged, also with the same name or coordinates. A page explains the rule, with codes that are missing, shared between institutions or tied to several coordinates. No locality or collection data is changed for this.
 - **Brian's words:** 12:12 "Explain exactly how AntWeb groups them, including what happens when locality codes are missing, duplicated across institutions or associated with different coordinates."; "Do not merge or alter existing locality or collection data as part of this change."
 - **Reason:** AntWeb can count records reliably; it cannot always tell whether two records mean the same place.
 - **Status:** current

@@ -122,7 +122,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   a valid species or a curated morphospecies of it from any source (specimen, curated entry, literature or AntCat).
   2. A genus that comes out appears under All specimen names, with its specimens. 3. It comes back by itself at the
   next daily update when the name is corrected or AntCat adds it. 4. The same rule on every kind of list: places,
-  bioregions, museums and projects. The Genera number always equals the list it opens." Nothing is stored against
+  bioregions, museums and projects. The Genera number always equals the list it opens." (Point 4 no longer holds for
+  museums, D-725; their Genera number still equals the list it opens, All specimen names.) Nothing is stored against
   such a genus: the lists and the stored Genera are counted from the statuses of the names at each daily update.
   This was a change of the code, not of the rule: until then the code took an unrecognized name as evidence of its
   genus, and the genus was counted in Genera and listed in Valid and Curated. Not changed, and reported to him the
@@ -204,8 +205,10 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   whatever its case, and counts the specimens without a code apart. Maps give no number of collections.
 - **Settled:** 2026-10-27 (B72); numbers.md section 3.
 - **Shown:** species pages, field guides; the Collections list of a search.
-- **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`).
-- **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`.
+- **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`); the Collections list:
+  `PlaceRows` (`src/org/calacademy/antweb/search/PlaceRows.java:22`).
+- **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`;
+  `junit:MapCountsTest#testLocalitiesAndCollections`.
 
 ### D-NUM-11 Unique map points
 
@@ -470,7 +473,7 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 - **Definition:** "We want valid species first - that is the rule for all lists, after that is with morpho - like in
   all the lists." First "Valid species / subspecies" (the rows of the list's view Valid), then
-  "Species / subspecies / morphospecies" (the rows of the list's default view, Curated). The same lines, order and
+  "Species / subspecies / morphospecies" (the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
   links on every place page.
 - **Settled:** 2026-11-11; numbers.md "The rule of the place page's list numbers". The order of the groups of a
   place page is of 2026-10-20: Taxonomic diversity; Endemism and introduced species; Specimen holdings; Image
@@ -888,7 +891,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-1 The four views of a list
 
 - **Definition:** every list has the same four views, on every kind of place and every rank: **Valid** (the names
-  AntCat calls valid, extant), **Curated** (the default: Valid plus the curated morphospecies), **All specimen
+  AntCat calls valid, extant), **Curated** (the default, except on museums: Valid plus the curated morphospecies), **All specimen
   names** (Curated plus every other name of a specimen collected there), **Fossil** (valid fossil names; shown only
   when the list has fossil names). Shown as buttons, not a menu. The header count always follows the chosen view
   ("89 Valid genera", "95 Genera (valid and curated)"; a species list in All specimen names: D-LST-13). The same
@@ -925,7 +928,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-3 Genus rows and the source of a row
 
 - **Definition:** one line per row; columns Taxon name, Author date, Species (count, or a dash), Not curated
-  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Species column. "A genus stays on a place's list only with a
+  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Species column (since 2026-12-27 only on the
+  list of its own that the header links, "Specimens identified only to subfamily or family": D-LST-14). "A genus stays on a place's list only with a
   species row of that genus or a specimen of it there." In the views Valid and Curated a genus row is shown when the
   genus has species in the view, or is a valid genus with a valid name or a morphospecies on the list or collected
   there, or has a list entry of its own that is not from specimens (a curator or the literature records the genus).
@@ -1088,7 +1092,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   header says "specimens identified only to genus" without a number. Non-ants are on no place list (D-NUM-5). Until
   2026-12-27: "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The counting
   rule is the same.
-- **Settled:** 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
+- **Settled:** 2026-12-27 (16:14 and 16:19, D-728 and D-729). Before: 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
   my yes"). Until then "N Species (all specimen names)", N every row, "(indet)", unidentifiable and unrecognized
   names counted as species.
 - **Shown:** the species list of a place, museum, bioregion, project or All AntWeb in the view All specimen names
@@ -1110,7 +1114,10 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
 - **Definition:** Of every place, museum and project since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
   identifications"; the placeholder rows are not on the list: "Specimens identified only to subfamily or family" is a link
-  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). The words of 2026-12-23, replaced: "the genus list's All specimen names header counts genera only, then says what else is listed. A
+  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). A genus without a species-level identification is one of the genera, not
+  added to them. On a museum's page the first number is the page's Genera (D-725); on a country, adm1, region, bioregion
+  or project it can be more than the page's Genera, which is the number of the Curated list (D-NUM-5).
+  REPLACED (2026-12-27), the words of 2026-12-23: "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
   opens", D-NUM-5). Then, each part left out when there is none: the genera known only from names not identified to
@@ -1118,17 +1125,16 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
   names: the exception of D-NUM-5), the names identified only to subfamily or family (the placeholder rows), the
   unidentifiable or unrecognized genus names, the morphogenera not curated, and any other row as "other names", for
   example "89 genera · 2 genera known only from names not identified to species or not recognized · 3 names
-  identified only to subfamily or family". The parts add up to the rows shown. The same header on the genera of a
-  subfamily in a place. The headers of Valid, Curated and Fossil are unchanged (D-LST-1).
-- **Settled:** 2026-12-23 (15:45, Brian Fisher: "Same pull request ... Class 2, and this is my yes"). Until then "N
+  identified only to subfamily or family". The parts add up to the rows shown." (end of the replaced words)
+  The same header on the genera of a subfamily in a place. The headers of Valid, Curated and Fossil are unchanged (D-LST-1).
+- **Settled:** 2026-12-27 (15:35 and 16:00, D-725 and D-727). Before: 2026-12-23 (15:45, Brian Fisher: "Same pull request ... Class 2, and this is my yes"). Until then "N
   Genera (all specimen names)", N every row, placeholders and such genera counted. The words of the parts after
   "genera" were chosen to match D-LST-13 and reported to him the same day.
 - **Shown:** the genus list of a place, museum, bioregion, project or All AntWeb in the view All specimen names
   (`taxonomicPage.do`), and the genera of a subfamily there in the same view (`browse.do`).
-- **Shared rule:** from the change of 2026-12-23 (15:45, the pull request after 524): the class PlaceNameGroups of
-  the home package (genusGroup, GenusTally, genusTally: what a genus row is and the header's words), which asks the
-  rows of the place's Curated list as the list page builds them (TaxaPage.curatedGenusNames) and the place rule
-  `PlaceTotals.isIdentifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:313`).
+- **Shared rule:** the class PlaceNameGroups of the home package (HeldTally, heldTally: what a genus or subfamily row
+  is and the header's words; withoutPlaceholders), which asks `ListView.countsWhatIsHeld` where it holds,
+  PlaceTotals.isCountedGenus, and the place rule `PlaceTotals.isIdentifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:313`).
 - **Test:** from the same change: PlaceNameGroupsTest (the words and what a row is), PlaceUnresolvedNamesDbTest
   (on a country, a museum, a bioregion and a project the parts add up to the rows and the genera are the Curated
   list and the stored Genera; a placeholder is never a genus) and the browser test

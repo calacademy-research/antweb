@@ -576,7 +576,7 @@ public class BrowseAction extends DescriptionAction {
 			  try {
 			    ListView.GenusRows genusRows = ListView.loadGenusRows(connection, overview, statusSetStr, taxon.getSubfamily());
 			    taxon.setChildren(genusRows.filter(taxon.getChildren()));
-			    // a museum: no placeholder row among its genera (27 Dec 2026, D-725)
+			    // All specimen names of every place, museum and project: no placeholder row among the genera (27 Dec 2026, D-725, D-728)
 			    if (ListView.countsWhatIsHeld(overview, statusSetStr)) taxon.setChildren(org.calacademy.antweb.home.PlaceNameGroups.withoutPlaceholders(taxon.getChildren()));
 			    request.setAttribute(PlaceTaxonNotes.GENUS_ROWS, genusRows);
 			  } catch (SQLException | RuntimeException e) {

@@ -168,7 +168,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br>
 <h2>Bioregion Data:</h2>
-<p id="stats-bioregion-note">Valid, living ant (Formicidae) taxa on each bioregion's list. Other families are not counted, as on the bioregion pages. Subfamilies and Genera are the numbers of the bioregion pages.</p>
+<p id="stats-bioregion-note">Valid, living ant (Formicidae) taxa on each bioregion's list. Other families are not counted, as on the bioregion pages. Subfamilies and Genera are the numbers of the bioregion pages, whose Genera include the morphogenera.</p>
 <% int i = 0;
    String footer = "";
    for (StatSet statSet : bioregionData) {
@@ -182,7 +182,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br>
 <h2>Museum Data:</h2>
-<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. A museum page counts its living and extinct genera together. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
+<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. A museum page counts everything the museum holds: its genera, living and extinct together, also those with no species-level identification, and its morphospecies. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
 
 <br>
 <h3>Valid Extant:</h3>

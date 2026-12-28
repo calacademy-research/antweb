@@ -324,6 +324,7 @@ public final class NumberChecks {
             Map<String, Object> exp = new TreeMap<>();
             Map<String, String> labels = inv.places.getOrDefault(type, CountInvariants.keyMap());
             String[] what = {"Subfamilies", "Genera", "Species", "Subspecies"};
+            org.calacademy.antweb.home.PlaceViewTotalDb pages = new org.calacademy.antweb.home.PlaceViewTotalDb(inv.connection);
             for (Map.Entry<String, long[]> e : stored.entrySet()) {
                 String place = e.getKey();
                 long[] s = e.getValue();
@@ -331,10 +332,12 @@ public final class NumberChecks {
                 long[][] a = ants.getOrDefault(place, new long[2][4]);
                 long[] lv = living.getOrDefault(place, new long[4]);
                 // the page shows the Subfamilies and Genera of the place's own page (StatisticsDb.livingCounts, 2026-12-27)
-                int[] own = new org.calacademy.antweb.home.PlaceViewTotalDb(inv.connection).pageSubfamiliesAndGenera(type, place);
                 long[][] shown = {d[0].clone(), d[1]};
                 // a bioregion only: a museum's page counts its extinct genera too (D-725), Valid Extant the living ones
-                for (int i = 0; !museum && i < 2; i++) if (own[i] >= 0) shown[0][i] = own[i];
+                if (!museum) {
+                    int[] own = pages.pageSubfamiliesAndGenera(type, place);
+                    for (int i = 0; i < 2; i++) if (own[i] >= 0) shown[0][i] = own[i];
+                }
                 exp.put(place, museum ? shown : shown[0]);
                 if (!labels.containsKey(place)) continue;
                 String p = inv.why(c, type, place);

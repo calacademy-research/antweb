@@ -211,7 +211,7 @@ body.aw-editing #aw_edit_strip { display: block; }
   String placeWord = "place";
   if (isGeolocale) {
     if (geolocale.isIsland()) placeWord = "island";
-    else if ("adm1".equals(georank)) placeWord = "state or province";
+    else if ("adm1".equals(georank)) placeWord = "adm1";
     else if (georank != null) placeWord = georank;
   } else if (isBioregion) placeWord = "bioregion";
   else if (isMuseum) placeWord = "museum";
@@ -308,7 +308,7 @@ body.aw-editing #aw_edit_strip { display: block; }
       if (overview.getEndemicSpeciesCount() > 0) endemicCell = "<a href='" + AntwebProps.getDomainApp() + "/endemic.do?geolocaleId=" + gid + "'>" + endemicCell + "</a>";
       if (overview.getIntroducedSpeciesCount() > 0) introducedCell = "<a href='" + AntwebProps.getDomainApp() + "/introduced.do?geolocaleId=" + gid + "'>" + introducedCell + "</a>";
       endemicDef = isAdm1
-        ? "Valid species and subspecies recorded for this state or province and no other state or province in AntWeb. Excludes morphospecies, indetermined, unidentifiable and unrecognized names, fossils, and records of introduced populations. Endemism is calculated from AntWeb records only."
+        ? "Valid species and subspecies recorded for this adm1 and no other adm1 in AntWeb. Excludes morphospecies, indetermined, unidentifiable and unrecognized names, fossils, and records of introduced populations. Endemism is calculated from AntWeb records only."
         : "Valid species and subspecies recorded for this country and no other country in AntWeb. Excludes morphospecies, indetermined, unidentifiable and unrecognized names, fossils, and records of introduced populations. Endemism is calculated from AntWeb records only.";
       introducedDef = "Species introduced by humans that are not native to this " + pw + "'s bioregion, based on AntWeb's " + introducedListLink + ".";
     }

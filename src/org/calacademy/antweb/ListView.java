@@ -1040,7 +1040,7 @@ public final class ListView {
         // count; Brian Fisher, 2026-11-02, 18:40). From the imaged names kept in memory (StatisticsDb.antImagedNamesKept,
         // 2026-11-17: asked once per 500 names, it was about 5 of the 7.6 s of the Myrmicinae page).
         java.util.Collection<String> counted = view.taxonNames();
-        // a museum's species imaged: of its species, without "(indet)" (D-725)
+        // All specimen names: the species imaged, of the species, without "(indet)" (D-725, D-728)
         if (countsWhatIsHeld(overview, choice)) counted = view.namesOf(java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON));
         rows.withImaged(view.countByGenusOf(org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, counted)));
         return rows;
@@ -1141,7 +1141,7 @@ public final class ListView {
                 String sf = r.getString(1);
                 String g = r.getString(2);
                 if (sf == null || g == null || !seen.add(PlaceTaxonNotes.OtherNames.key(sf, g))) continue;
-                // a museum's All specimen names: genera only, as its genus list's header (D-725)
+                // All specimen names of every place, museum and project: genera only, as the genus list's header (D-725, D-728)
                 if (countsWhatIsHeld(overview, choice) && !PlaceTotals.isCountedGenus(r.getString(3), g, g)) continue;
                 if (keep.keep(sf, g, r.getString(3), r.getString(4))) genera.merge(sf.toLowerCase(Locale.ROOT), 1, Integer::sum);
             }
