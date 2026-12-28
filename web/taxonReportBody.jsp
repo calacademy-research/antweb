@@ -433,6 +433,11 @@
          // on the list, so no list numbers; a species row says how many specimens were collected here (linked to them), a
          // genus row its Species, Not curated and species imaged in the view.
          String addedCount = "&ndash;";
+         // the name's specimens in all of AntWeb, as on the list's own rows (it said "-", as if there were none); a name
+         // first uploaded since the last daily update is not counted there yet
+         String addedGlobal = child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0
+             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + browserParams + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
+             : "<span title='Not counted yet for all of AntWeb'>&ndash;</span>";
          String addedOther = "";
          String addedImages = "&ndash;";
          // species rows: the images of the name in AntWeb, as on the list's own rows (Brian Fisher, 2026-11-05: Comoros
@@ -473,7 +478,7 @@
                + "&statusSet=" + Html.url(genusRows.choice) + "'>" + org.calacademy.antweb.ImagesAnywhere.speciesImagedCell(addedImaged) + "</a>";
          }
     %>
-        <% if (displayGlobal) { %><div class="list_extras specimens">&ndash;</div><% } %>
+        <% if (displayGlobal) { %><div class="list_extras specimens"><%= addedGlobal %></div><% } %>
         <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>" title="Not on the list: from specimens collected here"><%= addedCount %></div>
         <% if (showNotCuratedColumn && !genusImagedCells) { %><div class="list_extras other"><%= addedOther %></div><% } %>
         <% if (!listOnly) { %><div class="list_extras images<%= genusImagedCells ? " genus-col" : "" %>"><%= addedImages %></div><% } %>

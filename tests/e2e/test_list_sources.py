@@ -323,9 +323,8 @@ def test_rows_added_from_specimens_marks_and_images():
 def test_a_row_added_from_specimens_has_its_global_number():
     """Reviewers, 27 Dec 2026: the Global column said "-" for a name that is not on the place's list, beside its
     specimens collected here. AntWeb has at least the specimens of the place."""
-    r = new_session().get(site_path("/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=all"), timeout=120)
-    assert r.status_code == 200
-    rows = [c for c in re.split(r'<div class="sd_data"', r.text)[1:] if 'title="Not on the list: from specimens collected here"' in c]
+    html = ns.get("/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=all", new_session())
+    rows = [c for c in re.split(r'<div class="sd_data"', html)[1:] if 'title="Not on the list: from specimens collected here"' in c]
     if not rows:
         pytest.skip("no species added from specimens on the list of the Comoros on this server")
     number = lambda cell: int((re.search(r"[\d,]+", re.sub(r"<[^>]+>", " ", cell)) or ["0"])[0].replace(",", ""))
