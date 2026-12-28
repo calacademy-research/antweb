@@ -584,8 +584,8 @@ public final class OverviewAction extends DescriptionAction {
 
     /**
      * The place's stored row of Imaging progress (bioregion, country, museum), for "Image coverage, specimens from ..." (D-732): its valid
-     * species and subspecies, and those with an image of a specimen from there; null for another place, or one not counted. A 0 is said:
-     * Borneo's is right by its records (10 specimens; the others are recorded under Malaysia, Indonesia and Brunei).
+     * species and subspecies, and those with an image of a specimen from there; null for another place, or one not counted, or a country with
+     * none: "0 of 805" for Borneo would mislead, its specimens are recorded under Malaysia, Indonesia and Brunei (the table's Images says 0).
      */
     static org.calacademy.antweb.home.ImagingProgressDb.Row imagingRow(Connection connection, Overview overview) throws SQLException {
         String kind = null, key = null;
@@ -594,7 +594,7 @@ public final class OverviewAction extends DescriptionAction {
         else if (overview instanceof Geolocale && "country".equals(((Geolocale) overview).getGeorank())) { kind = org.calacademy.antweb.home.ImagingProgressDb.COUNTRY; key = "" + ((Geolocale) overview).getId(); }
         if (kind == null || key == null) return null;
         org.calacademy.antweb.home.ImagingProgressDb.Row row = new org.calacademy.antweb.home.ImagingProgressDb(connection).read(kind, key);
-        if (row == null || row.imagedHere < 0) return null;
+        if (row == null || row.imagedHere < 0 || row.imagedHere == 0 && overview instanceof Geolocale) return null;
         return row;
     }
 
