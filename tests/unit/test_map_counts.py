@@ -185,6 +185,13 @@ def test_edit_search_keeps_only_specimens_without_coordinates():
     assert prefill("?searchMethod=advancedSearch&coordinates=")["kept"] == []
 
 
+def test_the_daily_update_makes_the_group_maps_again():
+    """28 Dec 2026: a group's map was made only by its own uploads, so its numbers stayed old."""
+    src = read("src/org/calacademy/antweb/home/ObjectMapDb.java")
+    nightly = src[src.index("public void genObjectMaps()"):]
+    assert "genStoredGroupObjectMaps();" in nightly[:nightly.index("}")]
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
