@@ -38,12 +38,25 @@ def test_a_map_with_its_line_has_the_links():
         assert "MapCounts.html(" in page and "MapLinks.html(" in page and "MapLinks.withoutHref(" in page, path
 
 
+def media_blocks(css, condition):
+    """The insides of the @media blocks of one condition, by their braces."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    blocks = []
+    for found in re.finditer(r"@media\s*" + re.escape(condition) + r"\s*\{", css):
+        depth, end = 1, found.end()
+        while depth and end < len(css):
+            depth += {"{": 1, "}": -1}.get(css[end], 0)
+            end += 1
+        blocks.append(css[found.end():end - 1])
+    return blocks
+
+
 def test_on_a_phone_the_links_are_buttons():
-    css = read("web/common/responsive.css")
-    rule = css[css.index("body #map_links a {"):]
-    assert "border: 1px solid" in rule[:rule.index("}")] and "padding: 8px 10px" in rule[:rule.index("}")]
-    before = css[:css.index("body #map_links a {")]
-    assert before.rindex("@media (max-width: 760px)") > before.rindex("==== ") or "@media (max-width: 760px)" in before[-400:]
+    """Inside a block for phones, not only somewhere after one (review of #553)."""
+    rules = [m.group(1) for block in media_blocks(read("web/common/responsive.css"), "(max-width: 760px)")
+             for m in re.finditer(r"body #map_links a\s*\{([^}]*)\}", block)]
+    assert rules, "no rule for the links under a map in a block for phones"
+    assert any("border: 1px solid" in rule and "padding: 8px 10px" in rule for rule in rules), rules
 
 
 def test_the_list_of_genera_without_species_is_headed_specimens_and_the_ant_is_explained():
@@ -51,6 +64,22 @@ def test_the_list_of_genera_without_species_is_headed_specimens_and_the_ant_is_e
     assert '"nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Species"' in page
     key = page[page.index('id="list-icon-key"'):page.index("<!--  Column Headings -->")]
     assert "yellow_ant.png" in key and "added from specimens collected here, not on the list" in key
+
+
+def test_the_key_of_the_yellow_ant_follows_the_rows():
+    """Every kind of row can have the yellow ant (genus rows too), so its key stands outside the marks of species rows,
+    and only when a row that is shown has it (review of #553)."""
+    page = read("web/taxonReportBody.jsp")
+    key = page[page.index('id="list-icon-key"'):page.index("<!--  Column Headings -->")]
+    species_only = key[key.index('Rank.getRankLevel("species")'):key.index("redI.png")]
+    after = key[key.index("redI.png"):key.index("yellow_ant.png")]
+    assert "yellow_ant.png" not in species_only and after.index("<% } %>") < after.index("anyMatch("), "the key is for species rows only"
+    assert "isOnlyShowUnImaged ? unimagedNames : null" in after, "the key counts rows that are not shown"
+
+
+def test_the_numbers_doc_names_the_test_of_unidentified_specimens():
+    row = next(line for line in read("docs/numbers.md").splitlines() if line.startswith("| 134 |"))
+    assert "junit:ListViewTest#testUnidentifiedSpecimensOfNamesNotAskedForAreTheListRowsNumbers" in row
 
 
 def test_the_page_that_explains_them():
