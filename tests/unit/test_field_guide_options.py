@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The options at the top of the field guide of a search (2026-12-22, Brian Fisher).
 
-One row of switches under the tool bar: "Names: Valid | All names", "Only species with images",
+One row of switches under the tool bar: "Names: Valid | All names", "Only taxa with images",
 "Caste: Worker | Queen | Male". The choices are parameters of the address (fgNames=valid, fgImaged=1,
 fgCaste=queen|male; the defaults write nothing), kept by the switches' own links and not carried to the other views
 of the tool bar. The 200-species limit and its sentence apply after the filters. Source checks; the logic is
@@ -28,7 +28,7 @@ def test_the_words_and_parameters():
     src = read(OPTIONS)
     for const, value in [("NAMES", "fgNames"), ("IMAGED", "fgImaged"), ("CASTE", "fgCaste"),
                          ("ALL_NAMES_LABEL", "All specimen names"),
-                         ("IMAGED_LABEL", "Only species with images"), ("CASTE_LABEL", "Caste")]:
+                         ("IMAGED_LABEL", "Only taxa with images"), ("CASTE_LABEL", "Caste")]:
         assert re.search(r'String %s = "%s";' % (const, re.escape(value)), src), "%s is not %r" % (const, value)
     assert 'List.of("worker", "queen", "male")' in src, "the castes offered are Worker, Queen, Male in that order"
 

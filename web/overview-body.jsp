@@ -285,14 +285,16 @@ body.aw-editing #aw_edit_strip { display: block; }
   String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";
   String validDef = "Currently valid, formally named" + (ownViews ? "" : ", extant") + " species and subspecies on " + listName
       + ". Excludes morphospecies and unidentified taxa.";
-  String speciesDef = ownViews ? "Valid names and the morphospecies on the list."
-      : isMuseum ? (held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection."
-          : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies" : " valid extant species and subspecies") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
-            + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil species" : "") + ".")
-          + " A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
-      : "Valid names and curated morphospecies (morphospecies a curator has added to a list). "
+  // species, subspecies and morphospecies said apart (Brian Fisher, 28 Dec 2026, D-732); only when they add up to the number shown
+  int[] kinds = request.getAttribute("placeTaxonKinds") instanceof int[] ? (int[]) request.getAttribute("placeTaxonKinds") : null;
+  if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;
+  String kindsDef = kinds == null ? "" : "<span id=\"taxon-kinds\" data-species=\"" + kinds[0] + "\" data-subspecies=\"" + kinds[1] + "\" data-morphospecies=\"" + kinds[2] + "\">"
+      + org.calacademy.antweb.util.TaxonWords.kinds(kinds[0], kinds[1], kinds[2]) + (isMuseum && held[3] > 0 ? "; " + Formatter.commaFormat(held[3]) + (held[3] == 1 ? " of them is a fossil" : " of them are fossils") : "") + "</span>. ";
+  String speciesDef = kindsDef + (ownViews ? "Valid species and subspecies, and the morphospecies on the list."
+      : isMuseum ? "A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
+      : "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "
           + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")
-          + " are listed under All specimen names, and their specimens are counted under Specimens.";
+          + " are listed under All specimen names, and their specimens are counted under Specimens.");
   String noSpeciesCell = "<a href=\"" + Html.escAttr(listBase + "genus" + openView + "&genera=nospecies") + "\">" + Formatter.commaFormat(held[1]) + "</a>";
   String speciesCount = Formatter.commaFormat(speciesShown);
   String speciesCell = "<a href=\"" + Html.escAttr(listBase + "species" + openView) + "\">" + speciesCount + "</a>";
@@ -376,7 +378,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <% if (validShown > 0) { %>
 <tr data-stat="valid" data-n="<%= validShown %>"><td class="ps_name"><%= validName %></td><td class="ps_num"><%= validCell %></td><td class="ps_def"><%= validDef %></td></tr>
 <% } %>
-<tr data-stat="species" data-n="<%= speciesShown %>"><td class="ps_name">Species, subspecies and morphospecies</td><td class="ps_num"><%= speciesCell %></td><td class="ps_def"><%= speciesDef %></td></tr>
+<tr data-stat="species" data-n="<%= speciesShown %>"><td class="ps_name">Taxa: species, subspecies and morphospecies</td><td class="ps_num"><%= speciesCell %></td><td class="ps_def"><%= speciesDef %></td></tr>
 <% if (showEndemism) { %>
 <tr class="ps_head"><th colspan="3">Endemism and introduced species</th></tr>
 <tr data-stat="endemic" data-n="<%= overview.getEndemicSpeciesCount() %>"><td class="ps_name">Endemic</td><td class="ps_num"><%= endemicCell %></td><td class="ps_def"><%= endemicDef %></td></tr>
@@ -404,7 +406,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <% } %>
 <% } // not a species list only %>
 </table>
-<p id="place-stats-names">Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species.</p>
+<p id="place-stats-names"><%= org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
 </div>
 <style>
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }

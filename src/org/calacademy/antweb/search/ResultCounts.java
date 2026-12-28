@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.calacademy.antweb.util.TaxonWords;
+
 /**
  * The count line of each result view of a search, and the notice of a view narrowed by ticks (one top part for all
  * seven views, Brian Fisher, 22 Dec 2026). Every view has ONE count line directly under its tools, in one form: its
@@ -103,7 +105,7 @@ public final class ResultCounts {
     private static String rankNoun(String rank, int taxa) {
         if ("genus".equals(rank)) return taxa == 1 ? "genus" : "genera";
         if ("subfamily".equals(rank)) return taxa == 1 ? "subfamily" : "subfamilies";
-        return "species";
+        return TaxonWords.noun(taxa);   // species, subspecies and morphospecies (D-732)
     }
 
     /**
@@ -113,18 +115,17 @@ public final class ResultCounts {
      * specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
      * with an imaged specimen, with a type specimen.
      */
-    public static String speciesList(String rank, int taxa, int morpho, int indet, int specimens, int imaged, int typed, boolean ticked) {
+    public static String speciesList(String rank, int taxa, int subspecies, int morpho, int indet, int specimens, int imaged, int typed, boolean ticked) {
         if (specimens <= 0 && taxa <= 0) return NO_SPECIMENS;
         List<String> parts = new ArrayList<>();
         // (ticked: until 22 Dec 2026 a view of ticked names left the species out; a visitor missed them: one form)
         if (taxa > 0) {
             String head = n(taxa) + " " + rankNoun(rank, taxa);
             boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
-            if (species && (morpho > 0 || indet > 0)) {
+            if (species) {
                 List<String> kinds = new ArrayList<>();
-                int named = taxa - morpho - indet;
-                if (named > 0) kinds.add(n(named) + " named");
-                if (morpho > 0) kinds.add(n(morpho) + " morphospecies");
+                String three = TaxonWords.kinds(taxa - subspecies - morpho - indet, subspecies, morpho);
+                if (!three.isEmpty()) kinds.add(three);
                 if (indet > 0) kinds.add(n(indet) + " not identified");
                 head += " (" + String.join(", ", kinds) + ")";
             }
@@ -244,7 +245,7 @@ public final class ResultCounts {
     /** shown: "1–300 shown" on a view of more than one page (View images), else null. */
     public static String onlyUnidentified(int specimens, int imaged, String rank, String shown) {
         List<String> parts = new ArrayList<>();
-        parts.add("0 species");
+        parts.add(TaxonWords.taxa(0));
         parts.add(count(specimens, "specimen", "specimens"));
         if (imaged > 0) parts.add(count(imaged, "imaged specimen", "imaged specimens"));
         parts.add(shown);
@@ -257,7 +258,7 @@ public final class ResultCounts {
      * has images. 4 imaged specimens are not identified to species." The page adds the link to All specimens.
      */
     public static String noSpeciesImaged(int species, int imagedOthers) {
-        String lead = species == 1 ? "The 1 species of this search has no images." : "None of the " + n(species) + " species of this search has images.";
+        String lead = species == 1 ? "The 1 taxon of this search has no images." : "None of the " + n(species) + " taxa of this search has images.";
         return lead + " " + (imagedOthers == 1 ? "1 imaged specimen is" : n(imagedOthers) + " imaged specimens are") + " not identified to species.";
     }
 
@@ -304,7 +305,7 @@ public final class ResultCounts {
      * shown" on a view of more than one page, else null.
      */
     public static String onlyOtherFamilies(int specimens, int imaged, int families, String shown) {
-        return onlyOtherFamilies(specimens, imaged, families, shown, "species");
+        return onlyOtherFamilies(specimens, imaged, families, shown, "taxa");
     }
 
     /** taxa: what the view counts, "species", or "genera" on a list by genus ("0 genera · 3 specimens ..."). */
@@ -342,22 +343,15 @@ public final class ResultCounts {
         boolean only = t.unidentifiedSpecimens() == t.specimens;
         boolean onlyOthers = t.otherFamilySpecimens() == t.specimens;   // every specimen is of another family
         List<String> parts = new ArrayList<>();
-        String head = n(t.species()) + " species";
-        if (t.morpho > 0) {
-            List<String> kinds = new ArrayList<>();
-            if (t.named > 0) kinds.add(n(t.named) + " named");
-            kinds.add(n(t.morpho) + " morphospecies");
-            head += " (" + String.join(", ", kinds) + ")";
-        }
-        parts.add(head);
+        parts.add(TaxonWords.taxa(t.named - t.subspecies, t.subspecies, t.morpho));   // D-732
         parts.add(count(t.specimens, "specimen", "specimens"));
         if (t.imaged > 0) parts.add(count(t.imaged, "imaged specimen", "imaged specimens"));
         String first = truncated(join(parts), truncatedAt);
         if (only) first += ". " + allUnidentified(t.specimens, rank);
         if (onlyOthers) first += ". " + allOtherFamilies(t.specimens, t.otherFamilyCount());
         List<String> have = new ArrayList<>();
-        if (t.speciesImaged > 0) have.add(n(t.speciesImaged) + " species with images");
-        if (t.speciesTyped > 0) have.add(n(t.speciesTyped) + (have.isEmpty() ? " species" : "") + " with type specimens");
+        if (t.speciesImaged > 0) have.add(TaxonWords.taxa(t.speciesImaged) + " with images");
+        if (t.speciesTyped > 0) have.add(n(t.speciesTyped) + (have.isEmpty() ? " " + TaxonWords.noun(t.speciesTyped) : "") + " with type specimens");
         boolean unidentifiable = false, unrecognized = false;
         for (SearchTally.Group g : t.notRecognized) {
             if (org.calacademy.antweb.Status.UNIDENTIFIABLE.equals(g.status)) unidentifiable = true; else unrecognized = true;
@@ -372,15 +366,16 @@ public final class ResultCounts {
     /** The species list from its rows (TaxonTable): the kinds, and the rows with images and with types. */
     public static String speciesList(String rank, List<ResultItem> taxa, List<TaxonTable.Row> rows, int specimens, boolean ticked) {
         int size = taxa == null ? 0 : taxa.size();
-        int morpho = 0, indet = 0, imaged = 0, typed = 0;
+        int subspecies = 0, morpho = 0, indet = 0, imaged = 0, typed = 0;
         boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
         for (int i = 0; i < size; i++) {
             if (species && TaxonTable.isIndet(taxa.get(i))) indet++;
             else if (species && TaxonTable.isMorpho(taxa.get(i))) morpho++;
+            else if (species && SearchTally.isSubspecies(taxa.get(i).getSubspecies())) subspecies++;
             if (rows != null && i < rows.size() && TaxonTable.imagedSpecies(rank, taxa.get(i), rows.get(i))) imaged++;
             if (rows != null && i < rows.size() && rows.get(i).types > 0) typed++;
         }
-        return speciesList(rank, size, morpho, indet, specimens, imaged, typed, ticked);
+        return speciesList(rank, size, subspecies, morpho, indet, specimens, imaged, typed, ticked);
     }
 
     /**
@@ -455,9 +450,10 @@ public final class ResultCounts {
         if (onePerSpecies) {
             // counted in all of AntWeb: said here too (production review of 9.5.0, 23 Dec 2026: "140 species with
             // images" under One per species, "122" under All specimens, which had moved to This search)
-            parts.add(n(species) + " species with images, one " + casteNoun(caste, 1) + " each" + (fromAll ? FROM_ALL : ""));
+            parts.add(TaxonWords.taxa(species) + " with images" + (fromAll ? FROM_ALL : ""));
+            parts.add(onePerTaxon(caste));
         } else {
-            if (species > 0) parts.add(n(species) + " species with images");
+            if (species > 0) parts.add(TaxonWords.taxa(species) + " with images");
             parts.add(count(specimens, casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images") + (fromAll ? FROM_ALL : ""));
         }
         parts.add(shown(rows, first, last));
@@ -473,7 +469,8 @@ public final class ResultCounts {
      */
     public static String listOne(int species, int unnamed) {
         List<String> parts = new ArrayList<>();
-        parts.add(n(species) + " species with images, one specimen each");
+        parts.add(TaxonWords.taxa(species) + " with images");
+        parts.add(onePerTaxon(null));
         if (unnamed > 0) parts.add(count(unnamed, "specimen not identified to species", "specimens not identified to species"));
         return join(parts);
     }
@@ -481,12 +478,12 @@ public final class ResultCounts {
     /**
      * View images of all specimens of a search with a place that has no imaged specimen (a tester, 22 Dec 2026: the
      * page was a dead end): the images of its species from all of AntWeb are shown instead, and the line says why:
-     * "None of these 2 specimens has images; showing images of the same species from all of AntWeb. 1 species with
+     * "None of these 2 specimens has images; showing images of the same taxa from all of AntWeb. 1 species with
      * images · 9 specimens with images". line: the count line of what is shown.
      */
     public static String viewImagesInstead(int searchSpecimens, String line) {
         String none = noImages(searchSpecimens);
-        return none.substring(0, none.length() - 1) + "; showing images of the same species from all of AntWeb." + (line == null || line.isEmpty() ? "" : " " + line);
+        return none.substring(0, none.length() - 1) + "; showing images of the same taxa from all of AntWeb." + (line == null || line.isEmpty() ? "" : " " + line);
     }
 
     /** All of AntWeb chosen on View images of all specimens for a search of more species than it is offered for
@@ -494,8 +491,13 @@ public final class ResultCounts {
     public static String fromCapped(String line, int cap) {
         List<String> parts = new ArrayList<>();
         parts.add(line);
-        parts.add("All of AntWeb is not offered for more than " + n(cap) + " species: these are this search's own specimens");
+        parts.add("All of AntWeb is not offered for more than " + n(cap) + " taxa: these are this search's own specimens");
         return join(parts);
+    }
+
+    /** "One specimen per taxon", "One queen per taxon": the pages that show one specimen of each (D-732). */
+    static String onePerTaxon(String caste) {
+        return "One " + casteNoun(caste, 1) + " per taxon";
     }
 
     /** "workers", "queens", "males", "majors / soldiers"; one: "worker". Any other key: specimens. */
@@ -572,8 +574,8 @@ public final class ResultCounts {
         if (species <= 0 && unnamed <= 0) return compareImages(searchSpecimens, view, caste, 0, fromAll);
         List<String> parts = new ArrayList<>();
         if (searchSpecimens > 0) parts.add(ofSearch(searchSpecimens, fromAll));
-        parts.add(species <= 0 ? "0 species " + withImages(view)
-            : n(species) + " species " + withImages(view) + ", one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? FROM_ALL : ""));
+        parts.add(TaxonWords.taxa(species) + " " + withImages(view) + (species > 0 && fromAll ? FROM_ALL : ""));
+        if (species > 0) parts.add(all ? "One specimen of each caste per taxon" : onePerTaxon(caste));
         if (unnamed > 0) parts.add(count(unnamed, "name not identified to species", "names not identified to species"));
         return join(parts);
     }
@@ -648,7 +650,7 @@ public final class ResultCounts {
     public static String compareChooser(int searchSpecimens, int species, boolean fromAll) {
         List<String> parts = new ArrayList<>();
         if (searchSpecimens > 0) parts.add(ofSearch(searchSpecimens, fromAll));
-        parts.add(n(species) + " species with images" + (fromAll ? FROM_ALL : ""));
+        parts.add(TaxonWords.taxa(species) + " with images" + (fromAll ? FROM_ALL : ""));
         return join(parts);
     }
 
@@ -700,11 +702,18 @@ public final class ResultCounts {
      * number (all) can be smaller. 0 or less: not read, the guide's own number.
      */
     public static String fieldGuide(int all, int named, int kept, String names, boolean imagedOnly, int speciesOfSearch) {
+        return fieldGuide(all, named, kept, names, imagedOnly, speciesOfSearch, null);
+    }
+
+    /** kinds: {species, subspecies, morphospecies} of the search (AdvancedSearch.countTaxaOfSearch), said after its number
+     *  ("Field guide: 26 taxa, with the breakdown in the introductory summary", D-732); null, or not adding up to it: not said. */
+    public static String fieldGuide(int all, int named, int kept, String names, boolean imagedOnly, int speciesOfSearch, int[] kinds) {
         if (all <= 0) return null;
         int species = speciesOfSearch > 0 ? speciesOfSearch : all;
         List<String> parts = new ArrayList<>();
-        if (names == null) parts.add(n(species) + " species");
-        else parts.add(n(named) + " " + FieldGuideOptions.word(names) + "species" + (named < all ? " of " + n(species) + " species" : ""));
+        String taxa = kinds == null || kinds[0] + kinds[1] + kinds[2] != species ? TaxonWords.taxa(species) : TaxonWords.taxa(kinds[0], kinds[1], kinds[2]);
+        if (names == null) parts.add(taxa);
+        else parts.add(n(named) + " " + FieldGuideOptions.what(names, false) + (named < all ? " of " + taxa : ""));
         if (imagedOnly) parts.add(n(kept) + " with images");
         return join(parts);
     }
@@ -722,7 +731,7 @@ public final class ResultCounts {
     /** "27 species: " or, of ticked names, "3 names: " / "1 name: "; nothing counted: "". */
     static String mapLead(int names, boolean ticked) {
         if (names <= 0) return "";
-        return n(names) + " " + (!ticked ? "species" : names == 1 ? "name" : "names") + ": ";
+        return TaxonWords.taxa(names) + DOT;   // "26 taxa · 4,565 specimens · 362 unique map points" (D-732)
     }
 
     /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_POINT). */
@@ -767,7 +776,7 @@ public final class ResultCounts {
      */
     public static String mapWhy(MapMode.Mode mode, int species, int legendNames, boolean ticked, int dots) {
         int other = Math.max(0, legendNames - Math.max(0, species));
-        String counted = n(species) + " " + (!ticked ? "species" : species == 1 ? "name" : "names");
+        String counted = TaxonWords.taxa(species);
         String unidentified = count(other, "name of unidentified material", "names of unidentified material");
         if (mode == MapMode.Mode.TOO_MANY_SPECIES) {
             String who = species > MapMode.MAX_COLOURED_SPECIES || other == 0 ? counted : species <= 0 ? unidentified : counted + " and " + unidentified;

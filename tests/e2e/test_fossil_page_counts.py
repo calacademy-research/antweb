@@ -95,9 +95,9 @@ def test_lines_are_those_of_every_place_page(project):
         headers[stat] = text
     # the headers in the words of every list
     if "valid" in headers:
-        assert re.match(r"[\d,]+ Valid species and subspecies \(of [\d,]+ names, valid and curated\)$", headers["valid"]), headers["valid"]
+        assert re.match(r"[\d,]+ Valid species and subspecies (: [^(]+)?( \(of [\d,]+ taxa, valid and curated\))$", headers["valid"]), headers["valid"]
     if "species" in headers:
-        assert re.match(r"[\d,]+ species, subspecies (and|or) morphospecies \(valid and curated\)$", headers["species"]), headers["species"]
+        assert re.match(r"[\d,]+ (taxa|taxon)( \([^)]*\))?, valid and curated$", headers["species"]), headers["species"]
     for stat in ("genera", "subfamilies"):
         assert stat not in headers or headers[stat].endswith("(valid and curated)"), headers[stat]
     # every valid name is in Curated; Fossil Ants has morphospecies (12 on 2026-11-11: 856 and 868), the AntCat list none

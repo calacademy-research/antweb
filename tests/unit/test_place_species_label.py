@@ -40,7 +40,7 @@ OTHER_PAGES = {
     "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted."',
     "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera represented here only by specimens without species-level identifications are not counted; they are listed under All specimen names."',
     "validDef": '". Excludes morphospecies and unidentified taxa."',
-    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). "',
+    "speciesDef": ': "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "',
 }
 
 
@@ -73,7 +73,6 @@ def list_rule(body):
     assert "These counts reflect the museum's specimens recorded in AntWeb." in body
     # a museum's texts (D-725): what it holds, with the genera that have no species identified on a line of their own
     assert '"Genera represented in the collection, including specimens identified only to genus."' in body
-    assert '"Species, subspecies and morphospecies represented in the collection."' in body
     assert '<tr data-stat="genera-no-species"' in body and '"&genera=nospecies"' in body
     texts = dict(re.findall(r'String (subfamiliesDef|generaDef|validDef|speciesDef) = (.*?);\n', body, re.S))
     assert list(texts) == ["subfamiliesDef", "generaDef", "validDef", "speciesDef"], list(texts)
@@ -86,7 +85,7 @@ def list_rule(body):
         for word in ("living", "extant", "non-fossil", "extinct", "All specimen names", "equals"):
             assert word not in own, f"{name}: the text of the AntCat list and Fossil Ants says {word!r}: {own}"
     assert 'ownViews ? "Valid genera, and the morphogenera on the list."' in texts["generaDef"]
-    assert 'ownViews ? "Valid names and the morphospecies on the list."' in texts["speciesDef"]
+    assert 'ownViews ? "Valid species and subspecies, and the morphospecies on the list."' in texts["speciesDef"]
     for old in ("placePageValidView", "Valid living species", "defaultViewName", "validViewName", "Valid (with fossils)\"",
                 "so this number equals"):
         assert old not in body, old
@@ -110,11 +109,13 @@ def list_rule(body):
 def main():
     body = read("overview-body.jsp")
     rows = dict(re.findall(r'<tr data-stat="(\w+)"[^\n]*?><td class="ps_name">([^<]*)</td>', body))
-    assert rows.get("species") == "Species, subspecies and morphospecies", rows.get("species")
+    assert rows.get("species") == "Taxa: species, subspecies and morphospecies", rows.get("species")
     assert '<td class="ps_name"><%= validName %></td>' in body
     # a museum's fossil species are counted apart, so its line says extant (Brian Fisher, 27 Dec 2026, 17:50, D-731)
     assert 'String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";' in body
-    assert '" valid extant species and subspecies"' in body and '" valid fossil species"' in body
+    # species, subspecies and morphospecies said apart, on every kind of place page (Brian Fisher, 28 Dec 2026, D-732)
+    assert "TaxonWords.kinds(kinds[0], kinds[1], kinds[2])" in body and "if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;" in body
+    assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "Counts represent names" not in body
     assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)

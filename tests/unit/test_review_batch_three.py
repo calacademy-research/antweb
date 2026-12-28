@@ -36,12 +36,12 @@ def line(search, **report):
 
 def test_a_a_ticked_code_list_starts_with_what_is_shown():
     ticked = "?output=viewImages&specimenCode=a%0Ab&ticked=1"
-    assert line(ticked) == "4 specimens with images \u00b7 2 species, of the 14 codes pasted. In the order of your list.", line(ticked)
-    assert line(ticked, repeated=2) == "4 specimens with images \u00b7 2 species, of the 14 codes pasted \u00b7 2 repeated. In the order of your list."
-    assert line(ticked, noImages=1).startswith("4 specimens with images \u00b7 2 species \u00b7 1 found without images, of the 14 codes pasted.")
+    assert line(ticked) == "4 specimens with images \u00b7 2 taxa, of the 14 codes pasted. In the order of your list.", line(ticked)
+    assert line(ticked, repeated=2) == "4 specimens with images \u00b7 2 taxa, of the 14 codes pasted \u00b7 2 repeated. In the order of your list."
+    assert line(ticked, noImages=1).startswith("4 specimens with images \u00b7 2 taxa \u00b7 1 found without images, of the 14 codes pasted.")
     # without ticks the line is as it was
     plain = line("?output=viewImages&specimenCode=a%0Ab")
-    assert plain == "14 codes pasted. 4 specimens with images \u00b7 2 species. In the order of your list.", plain
+    assert plain == "14 codes pasted. 4 specimens with images \u00b7 2 taxa. In the order of your list.", plain
     assert line("?output=viewImages&unticked=1&specimenCode=a") == plain, "ticked=1 is read as a whole parameter"
 
 
@@ -49,7 +49,7 @@ def test_b_sorted_by_name_then_code_on_one_row():
     row = {"code": "casent0172015", "name": "Mystrium voeltzkowi", "taxonName": "amblyoponinaemystrium voeltzkowi", "url": "description.do?x=1",
            "caste": "worker", "country": "Madagascar", "shots": {"h": [1], "p": [1]}}
     d = {"bySpecimen": True, "fromList": False, "rows": [row, dict(row, code="casent0172016")], "columns": [], "imgRoot": "https://static.example",
-         "app": "https://www.example", "page": 1, "pages": 1, "total": 2, "listed": 2, "countLine": "1 species with images"}
+         "app": "https://www.example", "page": 1, "pages": 1, "total": 2, "listed": 2, "countLine": "1 taxon with images"}
     (all_,), (one,) = play({"data": d}, {"data": dict(d, onePerSpecies=True)})
     assert all_["sorted"] == "Sorted by name, then code", all_["sorted"]
     assert one["sorted"] == "Sorted by name"
@@ -73,7 +73,7 @@ def test_c_the_chooser_says_what_to_do_once():
     """Brian Fisher, 27 Dec 2026: "a question if we need 'in rows' here": the button without it, and no second line."""
     (start,), = play({"data": chooser(viewAllLabel="View all images (55 specimens)", imagesFrom="all")})
     assert start["viewAll"]["text"] == "View all images (55 specimens)" and start["viewAllHint"] is None, start["viewAllHint"]
-    assert start["chooserIntro"] == ("Tick up to 10 species to compare side by side. The number beside each name: its specimens"
+    assert start["chooserIntro"] == ("Tick up to 10 taxa to compare side by side. The number beside each name: its specimens"
                                      " with an image of the ant in all of AntWeb (label images do not count)."), start["chooserIntro"]
 
 

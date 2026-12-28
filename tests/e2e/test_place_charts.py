@@ -34,7 +34,7 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
     html = _page("/country.do?name=Madagascar")
     assert 'id="place_charts"' in html
     # one chart, two columns (Brian Fisher 2026-12-12), not two long charts
-    assert "Species and specimens per subfamily" in html and "Specimens per subfamily" not in html
+    assert "Taxa and specimens by subfamily" in html and "per subfamily" not in html
     assert "d3pie" not in html
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', html)]
     assert nums, "no bars"
@@ -48,7 +48,7 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
     # the bar of species imaged (2026-12-11): once the daily update has stored the list's names, "N of M" with M the
     # table's Species, subspecies and morphospecies
     species = _stat(html, "species")
-    m = re.search(r"Species imaged</span><b>([\d,]+) of ([\d,]+) \(", html)
+    m = re.search(r"Image coverage — worldwide</span><b>([\d,]+) of ([\d,]+) taxa \(", html)
     if m and species:
         assert int(m.group(2).replace(",", "")) == species, (m.group(0), species)
         assert int(m.group(1).replace(",", "")) <= species
@@ -56,7 +56,7 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
 
 def test_bars_are_largest_first_and_link_to_the_subfamily_here():
     html = _page("/country.do?name=Madagascar")
-    block = html[html.index("Species and specimens per subfamily"):]
+    block = html[html.index("Taxa and specimens by subfamily"):]
     block = block[:block.index("</div></div>", block.index("pc_row2"))] if "pc_row2" in block else block
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', block)]
     assert nums == sorted(nums, reverse=True), nums
@@ -65,9 +65,9 @@ def test_bars_are_largest_first_and_link_to_the_subfamily_here():
 
 
 @pytest.mark.parametrize("path,title", [
-    ("/country.do?name=Madagascar", "Species per adm1"),
-    ("/bioregion.do?name=Afrotropical", "Species per country"),
-    ("/region.do?name=Africa", "Species per subregion"),   # Brian Fisher 2026-12-12
+    ("/country.do?name=Madagascar", "Taxa by adm1"),
+    ("/bioregion.do?name=Afrotropical", "Taxa by country"),
+    ("/region.do?name=Africa", "Taxa by subregion"),   # Brian Fisher 2026-12-12
 ])
 def test_species_per_part_of_the_place(path, title):
     """Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's (and a subregion's) by country; each number
@@ -86,8 +86,8 @@ def test_bolton_catalog_shows_valid_species_per_country():
     """Brian Fisher 2026-12-12: the Bolton World Catalog page shows the number of species per country, as the
     bioregion pages do, but valid species only: each number is the Valid species and subspecies of that country's page."""
     html = _page("/project.do?name=worldants")
-    i = html.find("Valid species per country")
-    assert i > 0, "no chart 'Valid species per country' on the Bolton World Catalog page"
+    i = html.find("Valid species and subspecies by country")
+    assert i > 0, "no chart 'Valid species and subspecies by country' on the Bolton World Catalog page"
     rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
                       html[i:i + 20000], re.S)
     assert len(rows) >= 10, f"only {len(rows)} countries in the chart"
@@ -103,8 +103,8 @@ def test_bolton_catalog_shows_valid_species_per_bioregion():
     """Brian Fisher 2026-12-12: beside the countries, the valid species of each bioregion; each number is the Valid
     species / subspecies of that bioregion's page."""
     html = _page("/project.do?name=worldants")
-    i = html.find("Valid species per bioregion")
-    assert i > 0, "no chart 'Valid species per bioregion' on the Bolton World Catalog page"
+    i = html.find("Valid species and subspecies by bioregion")
+    assert i > 0, "no chart 'Valid species and subspecies by bioregion' on the Bolton World Catalog page"
     rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
                       html[i:i + 8000], re.S)
     assert len(rows) >= 5, rows
@@ -118,8 +118,8 @@ def test_museum_page_shows_valid_species_per_country():
     """Brian Fisher 2026-12-12: a museum page shows, per country, the valid species of the museum's specimens from
     there (valid names, not fossils, as the museum's Valid species count; morphospecies not counted)."""
     html = _page("/museum.do?code=CASC")
-    i = html.find("Valid species per country")
-    assert i > 0, "no chart 'Valid species per country' on the CAS museum page"
+    i = html.find("Valid species and subspecies by country")
+    assert i > 0, "no chart 'Valid species and subspecies by country' on the CAS museum page"
     rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
                       html[i:i + 60000], re.S)
     assert len(rows) >= 10, f"only {len(rows)} countries"

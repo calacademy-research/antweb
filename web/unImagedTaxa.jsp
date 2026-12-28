@@ -1,4 +1,4 @@
-<%-- The line "Species with no image in AntWeb (N):" of an images view: the children with no image, all of them, each
+<%-- The line "Taxa with no image in AntWeb (N):" of an images view: the children with no image, all of them, each
      linked to its page, in a block that opens on a click (2026-12-21; until then 50 names and "..."); nothing for
      specimens. Static include of taxonChildImages.jsp and taxonomicPageImages-body.jsp (variables childrenList and
      ruleImaged: the names imaged by the one rule, or null to list the children the page shows no image for). Wording

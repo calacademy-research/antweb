@@ -1,3 +1,5 @@
 Notes for the next release, collected as changes go live. At release time this text moves into release-notes/X.Y.Z.md.
 
 **The AntWeb API needs a free key.** From this release the AntWeb API needs a free key for every data request. Register at https://www.antweb.org/apiKey.do; it takes a minute and needs no AntWeb account. Send the key in the `X-API-Key` header. A request without a key gets a short message that says this, instead of data (HTTP 401). If you already have a key, nothing changes for you: your limits and your scripts stay as they are. The status address https://www.antweb.org/v4/ still answers without a key.
+
+**What AntWeb counts, in plain words.** Counts of species, subspecies and morphospecies are now called taxa, and the three are given separately. Image coverage shows two numbers for a country, bioregion or museum: taxa with an image from anywhere in AntWeb, and those with an image of a specimen from that place or collection. The new page How AntWeb counts explains the rules, and Cite this page now names the list you used and the date of the AntCat names. No count changed.

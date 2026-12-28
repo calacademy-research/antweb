@@ -543,12 +543,14 @@ public final class OverviewAction extends DescriptionAction {
             org.calacademy.antweb.home.PlaceViewTotalDb viewTotals = new org.calacademy.antweb.home.PlaceViewTotalDb(connection);
             request.setAttribute("placeViewTotals", viewTotals.read(overview));
             if (overview instanceof Museum) request.setAttribute("museumHeld", viewTotals.readHeld(overview));   // D-725
+            request.setAttribute("placeImagingRow", imagingRow(connection, overview));   // images of specimens from here (D-732)
             // the bar of species imaged (2026-12-11): the stored names of the list, the imaged ones counted now
             java.util.List<String> speciesNames = viewTotals.speciesNames(overview);
             if (!speciesNames.isEmpty()) {
                 int imaged = org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, speciesNames).size();
                 request.setAttribute("placeImagedSpecies", new int[] {imaged, speciesNames.size()});
                 // the chart of species per subfamily counts the same names (2026-12-21)
+                request.setAttribute("placeTaxonKinds", taxonKinds(connection, overview));   // the same names by kind (D-732)
                 request.setAttribute("placeSpeciesBySubfamily", viewTotals.speciesBySubfamily(overview));
             }
             try {
@@ -559,6 +561,41 @@ public final class OverviewAction extends DescriptionAction {
         } catch (SQLException e) {
             s_log.warn("setPlaceImages() " + type + " " + key + " e:" + e);
         }
+    }
+
+    /**
+     * {species, subspecies, morphospecies} of the stored names of a place's default list: the taxa its page counts, by kind (Brian
+     * Fisher, 28 Dec 2026, D-732). Null when not stored (yet). Read here, not in PlaceViewTotalDb: no nightly code changes.
+     */
+    static int[] taxonKinds(Connection connection, Overview overview) throws SQLException {
+        String[] tk = org.calacademy.antweb.home.PlaceViewTotalDb.typeAndKey(overview);
+        if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return null;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select sum(t.status <> 'morphotaxon' and t.taxarank = 'species'), sum(t.status <> 'morphotaxon' and t.taxarank = 'subspecies'),"
+                + " sum(t.status = 'morphotaxon'), count(*) from place_view_name v join taxon t on t.taxon_name = v.taxon_name"
+                + " where v.list_type = ? and v.list_key = ?")) {
+            stmt.setString(1, tk[0]);
+            stmt.setString(2, tk[1]);
+            try (ResultSet r = stmt.executeQuery()) {
+                return r.next() && r.getInt(4) > 0 ? new int[] {r.getInt(1), r.getInt(2), r.getInt(3)} : null;
+            }
+        }
+    }
+
+    /**
+     * The place's stored row of Imaging progress (bioregion, country, museum), for "Image coverage, specimens from ..." (D-732): its valid
+     * species and subspecies, and those with an image of a specimen from there; null for another place, or one not counted. A 0 is said:
+     * Borneo's is right by its records (10 specimens; the others are recorded under Malaysia, Indonesia and Brunei).
+     */
+    static org.calacademy.antweb.home.ImagingProgressDb.Row imagingRow(Connection connection, Overview overview) throws SQLException {
+        String kind = null, key = null;
+        if (overview instanceof Museum) { kind = org.calacademy.antweb.home.ImagingProgressDb.MUSEUM; key = ((Museum) overview).getCode(); }
+        else if (overview instanceof Bioregion) { kind = org.calacademy.antweb.home.ImagingProgressDb.BIOREGION; key = overview.getName(); }
+        else if (overview instanceof Geolocale && "country".equals(((Geolocale) overview).getGeorank())) { kind = org.calacademy.antweb.home.ImagingProgressDb.COUNTRY; key = "" + ((Geolocale) overview).getId(); }
+        if (kind == null || key == null) return null;
+        org.calacademy.antweb.home.ImagingProgressDb.Row row = new org.calacademy.antweb.home.ImagingProgressDb(connection).read(kind, key);
+        if (row == null || row.imagedHere < 0) return null;
+        return row;
     }
 
     /**
@@ -603,7 +640,7 @@ public final class OverviewAction extends DescriptionAction {
             Integer n = valid.get(c.getId());
             if (n != null) bars.add(new PlaceCharts.Bar(c.getName(), c.getThisPageTarget(), n));
         }
-        String html = PlaceCharts.richness("Valid species per country", "Valid species and subspecies of each country,"
+        String html = PlaceCharts.richness("Valid species and subspecies by country", "Valid species and subspecies of each country,"
             + " as its own page counts them (morphospecies not counted), most first; a name opens that country.", bars, RICHNESS_BARS);
         if (!html.isEmpty()) request.setAttribute("placeRichness", html);
     }
@@ -625,7 +662,7 @@ public final class OverviewAction extends DescriptionAction {
             Integer n = valid.get(b.getName());
             if (n != null) bars.add(new PlaceCharts.Bar(b.getTitle() == null || b.getTitle().isBlank() ? b.getName() : b.getTitle(), b.getThisPageTarget(), n));
         }
-        String html = PlaceCharts.richness("Valid species per bioregion", "Valid species and subspecies of each bioregion,"
+        String html = PlaceCharts.richness("Valid species and subspecies by bioregion", "Valid species and subspecies of each bioregion,"
             + " as its own page counts them (morphospecies not counted), most first; a name opens that bioregion.", bars, RICHNESS_BARS);
         if (!html.isEmpty()) request.setAttribute("placeRichness2", html);
     }
@@ -670,7 +707,7 @@ public final class OverviewAction extends DescriptionAction {
             if (had == null || had.value < e.getValue()) byCountry.put(country.getId(), new PlaceCharts.Bar(country.getName(), country.getThisPageTarget(), e.getValue()));
         }
         List<PlaceCharts.Bar> bars = new ArrayList<>(byCountry.values());
-        String html = PlaceCharts.richness("Valid species per country", "Valid species and subspecies (not fossils) of"
+        String html = PlaceCharts.richness("Valid species and subspecies by country", "Valid species and subspecies (not fossils) of"
             + " this museum's specimens from each country, most first; morphospecies not counted. A name opens that country.", bars, RICHNESS_BARS);
         if (!html.isEmpty()) request.setAttribute("placeRichness", html);
     }
@@ -698,20 +735,20 @@ public final class OverviewAction extends DescriptionAction {
             return;
         } else if (overview instanceof Country) {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "country"));
-            title = "Species per adm1";
+            title = "Taxa by adm1";
             word = "adm1";
         } else if (overview instanceof Region) {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "region"));   // Brian Fisher 2026-12-12
-            title = "Species per subregion";
+            title = "Taxa by subregion";
             word = "subregion";
         } else if (overview instanceof Subregion) {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "subregion"));
-            title = "Species per country";
+            title = "Taxa by country";
             word = "country";
         } else if (overview instanceof Bioregion) {
             List<Geolocale> countries = GeolocaleMgr.getValidCountries();
             if (countries != null) for (Geolocale c : countries) if (overview.getName().equals(c.getBioregion())) parts.add(c);
-            title = "Species per country";
+            title = "Taxa by country";
             word = "country";
         } else if (overview instanceof Museum) {
             setMuseumValidSpeciesPerCountry(request, connection, ((Museum) overview).getCode());
@@ -732,7 +769,7 @@ public final class OverviewAction extends DescriptionAction {
             Integer n = species.get(g.getId());
             if (n != null) bars.add(new PlaceCharts.Bar(g.getName(), g.getThisPageTarget(), n));
         }
-        String html = PlaceCharts.richness(title, "Species and morphospecies on each " + word + "'s list, as its own page"
+        String html = PlaceCharts.richness(title, "Species, subspecies and curated morphospecies on each " + word + "'s list, as its own page"
             + " counts them, most first; a name opens that " + word + ".", bars, RICHNESS_BARS);
         if (!html.isEmpty()) request.setAttribute("placeRichness", html);
     }

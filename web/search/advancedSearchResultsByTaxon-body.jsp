@@ -339,7 +339,7 @@ table.tt th.tt_place { color: #556b83; }
   <%-- with ticks the script writes "3 ticked: the buttons above now show only these." here (compareImagesLink.jsp,
        tbTickedChanged) and shows Clear ticks, which keeps its room, so the row and the table under it do not move --%>
   <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>
-  <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
+  <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every taxon and go back to all taxa of the search" : "Untick every taxon" %>">Clear ticks</button>
 </div>
 <div class="tt_wrap aw-say-scroll"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%

@@ -85,7 +85,9 @@ public final class SearchTally {
 
     public int specimens;
     public int imaged;
+    /** Valid names: species and subspecies; subspecies: those of them that are subspecies (said apart, D-732). */
     public int named;
+    public int subspecies;
     public int morpho;
     /** Species (named or morphospecies) with an imaged specimen, with a type specimen. */
     public int speciesImaged;
@@ -155,16 +157,23 @@ public final class SearchTally {
         return v.isEmpty() ? v : v.substring(0, 1).toUpperCase(Locale.ROOT) + v.substring(1);
     }
 
-    private final Map<String, int[]> speciesRows = new TreeMap<>();          // name -> {morpho, imaged specimens, type specimens}
+    /** Whether the name has a subspecies epithet (a blank or "null" is none). */
+    static boolean isSubspecies(String subspecies) {
+        String s = low(subspecies);
+        return !s.isEmpty() && !"null".equals(s);
+    }
+
+    private final Map<String, int[]> speciesRows = new TreeMap<>();          // name -> {morpho, imaged specimens, type specimens, subspecies}
     private final Map<String, Group> unidentifiedRows = new TreeMap<>(), notRecognizedRows = new TreeMap<>(), otherFamilyRows = new TreeMap<>();
 
     /** Adds n specimens of one name (imaged, typed: how many of them are imaged, are types). */
-    private void add(String family, String subfamily, String genus, String species, String status, String fullName, String pageParams, int n, int imagedN, int typedN) {
+    private void add(String family, String subfamily, String genus, String species, String subspecies, String status, String fullName, String pageParams, int n, int imagedN, int typedN) {
         specimens += n;
         imaged += imagedN;
         IdentificationLevel level = IdentificationLevel.of(family, subfamily, genus, species, status);
         if (level.countsAsSpecies()) {
-            int[] row = speciesRows.computeIfAbsent(low(fullName), k -> new int[3]);
+            int[] row = speciesRows.computeIfAbsent(low(fullName), k -> new int[4]);
+            if (isSubspecies(subspecies)) row[3] = 1;
             if (level == IdentificationLevel.MORPHOSPECIES) row[0] = 1;
             row[1] += imagedN;
             row[2] += typedN;
@@ -196,6 +205,7 @@ public final class SearchTally {
     private SearchTally done() {
         for (int[] row : speciesRows.values()) {
             if (row[0] == 1) morpho++; else named++;
+            if (row[0] != 1 && row[3] == 1) subspecies++;
             if (row[1] > 0) speciesImaged++;
             if (row[2] > 0) speciesTyped++;
         }
@@ -211,7 +221,7 @@ public final class SearchTally {
         if (specimens != null) for (ResultItem s : specimens) {
             if (s == null) continue;
             boolean type = TaxonTable.countedType(s);
-            t.add(s.getFamily(), s.getSubfamily(), s.getGenus(), s.getSpecies(), s.getStatus(), s.getFullName(), s.getPageParams(), 1, TaxonTable.antImaged(s) ? 1 : 0, type ? 1 : 0);
+            t.add(s.getFamily(), s.getSubfamily(), s.getGenus(), s.getSpecies(), s.getSubspecies(), s.getStatus(), s.getFullName(), s.getPageParams(), 1, TaxonTable.antImaged(s) ? 1 : 0, type ? 1 : 0);
         }
         return t.done();
     }
@@ -233,7 +243,7 @@ public final class SearchTally {
         SearchTally t = new SearchTally();
         if (rows != null) for (String[] r : rows) {
             String name = (low(r[1]) + " " + low(r[2]) + " " + low(r[3])).trim();
-            t.add(r.length > 7 ? r[7] : null, r[0], r[1], r[2], r[4], name, null, Integer.parseInt(r[5]), Integer.parseInt(r[6]), 0);
+            t.add(r.length > 7 ? r[7] : null, r[0], r[1], r[2], r[3], r[4], name, null, Integer.parseInt(r[5]), Integer.parseInt(r[6]), 0);
         }
         return t.done();
     }

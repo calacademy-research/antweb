@@ -153,7 +153,7 @@ public final class PlaceCharts {
         if (species == null) species = new ArrayList<>();
         String listWords = "Species, subspecies and morphospecies " + (museum ? "held by this museum" : "on this place's list");
         if (specimens == null || specimens.isEmpty()) {
-            return bars("Species per subfamily", listWords + ", largest first; a name"
+            return bars("Taxa by subfamily", listWords + ", largest first; a name"
                 + " opens that subfamily here.", species, linkBase);
         }
         if (species.isEmpty() && specimens.isEmpty()) return "";
@@ -179,7 +179,7 @@ public final class PlaceCharts {
         int maxSpec = 1;
         for (int v : spec.values()) maxSpec = Math.max(maxSpec, v);
         StringBuilder b = new StringBuilder("<div class=\"pc_bars\"><div class=\"pc_row2 pc_head2\"><span></span>"
-            + "<span class=\"pc_colhead\">Species</span><span class=\"pc_colhead\">Specimens</span></div>");
+            + "<span class=\"pc_colhead\">Taxa</span><span class=\"pc_colhead\">Specimens</span></div>");
         for (String label : rows) {
             String href = Html.escAttr(linkBase + Html.url(label.toLowerCase(Locale.ROOT)));
             boolean plain = (fromList && NOT_PLACED.equals(label)) || FAMILY_ONLY.equals(label);   // no subfamily page to open
@@ -200,8 +200,8 @@ public final class PlaceCharts {
             b.append("</span></div>");
         }
         b.append("</div>");
-        return section("Species and specimens per subfamily", listWords + ", and the"
-            + (museum ? " specimens it holds" : " specimens in AntWeb from this place") + ", by subfamily, most species first; a name opens that subfamily here.", b.toString())
+        return section("Taxa and specimens by subfamily", listWords + ", and the"
+            + (museum ? " specimens it holds" : " specimens in AntWeb from this place") + ", most taxa first; a name opens that subfamily here.", b.toString())
             .replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");   // the whole width of the charts
     }
 
@@ -263,9 +263,14 @@ public final class PlaceCharts {
 
     /** One progress bar: "label  n of total (p%)". */
     public static String progress(String label, int part, int total) {
+        return progress(label, part, total, null);
+    }
+
+    /** noun: what is counted: "1,219 of 1,354 taxa (90%)"; null: the numbers alone. */
+    public static String progress(String label, int part, int total, String noun) {
         if (total <= 0 || part < 0 || part > total) return "";
         return "<div class=\"pc_progress\"><div class=\"pc_progress_head\"><span>" + Html.esc(label) + "</span><b>"
-            + n(part) + " of " + n(total) + " (" + pct0(part, total) + ")</b></div>"
+            + n(part) + " of " + n(total) + (noun == null ? "" : " " + Html.esc(noun)) + " (" + TaxonWords.percent(part, total) + ")</b></div>"
             + "<span class=\"pc_track pc_track_round\"><span class=\"pc_fill\" style=\"width:" + pct1(part, total)
             + "%;background:" + DONE + "\"></span></span></div>";
     }
@@ -278,12 +283,28 @@ public final class PlaceCharts {
      * placeWord: "country", "museum", ... Empty when not counted.
      */
     public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl) {
-        String bar = progress("Species imaged", imaged, total);
+        return speciesImaged(imaged, total, placeWord, imagesViewUrl, null, -1, -1, null);
+    }
+
+    /** The words of the two measures (Brian Fisher, 28 Dec 2026, D-732): images of the taxon from anywhere, and images of
+     *  specimens from the place or held by the museum. */
+    public static final String COVERAGE_WORLDWIDE = "Image coverage \u2014 worldwide";
+    public static final String COVERAGE_HERE = "Image coverage \u2014 specimens from ";
+
+    /**
+     * here: "China" or "this collection"; hereImaged of hereTotal: the valid species and subspecies with an image of a specimen from there, as
+     * Imaging progress counts them once a day (ImagingProgressDb: imagedHere of total); below 0: not counted for this place, no second bar.
+     */
+    public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl, String here, int hereImaged, int hereTotal, String progressUrl) {
+        String bar = progress(COVERAGE_WORLDWIDE, imaged, total, "taxa");
         if (bar.isEmpty()) return "";
+        String second = here == null || hereImaged < 0 ? "" : progress(COVERAGE_HERE + here, hereImaged, hereTotal, "valid species and subspecies");
         return "<div class=\"pc_section\"><h3 class=\"pc_title\">Imaging progress</h3>" + bar
-            + "<div class=\"pc_note\">Species and morphospecies on this " + Html.esc(placeWord == null ? "place" : placeWord)
-            + "'s list with at least one image of the ant, from any specimen in AntWeb. Label images are not counted."
-            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div></div>";
+            + "<div class=\"pc_note\">Taxa on this " + Html.esc(placeWord == null ? "place" : placeWord)
+            + "'s list represented by specimen images from anywhere in AntWeb. Label images are not counted."
+            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div>"
+            + (second.isEmpty() ? "" : "<div class=\"pc_here\">" + second + "<div class=\"pc_note\">Counted for valid species and subspecies only, once a day: those with an image of a specimen "
+                + ("this collection".equals(here) ? "held by this museum" : "collected here") + (progressUrl == null ? "" : ". More: <a href=\"" + Html.escAttr(progressUrl) + "\">Imaging progress</a>") + ".</div></div>") + "</div>";
     }
 
     /** The style rules of the charts (once per page). */

@@ -74,7 +74,7 @@ public final class MapLinks {
 
     /** The row of links, HTML. */
     public static String html(String query) {
-        String last = "<a id=\"map_how\" style=\"white-space:nowrap\" href=\"" + Html.escAttr(AntwebProps.getDomainApp() + "/mapCounts.do") + "\">How are these counted?</a>";
+        String last = "<a id=\"map_how\" style=\"white-space:nowrap\" href=\"" + Html.escAttr(AntwebProps.getDomainApp() + org.calacademy.antweb.util.TaxonWords.METHOD_PAGE + "#map") + "\">How are these counted?</a>";
         String links = query == null ? last
             : a("map_localities_link", address(query, "&resultRank=specimen&output=localities"), "View localities") + " &nbsp; "
             + a("map_collections_link", address(query, "&resultRank=specimen&output=collections"), "View collections") + " &nbsp; "

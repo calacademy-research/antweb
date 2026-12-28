@@ -114,7 +114,7 @@ public final class PageScope {
     }
 
     /**
-     * "Species with no image in AntWeb (1,482)"; with a caste chosen "Species with no male image in AntWeb (1,482)".
+     * "Taxa with no image in AntWeb (1,482)" (species, subspecies and morphospecies, D-732); with a caste chosen "Taxa with no male image in AntWeb (1,482)".
      * casteDisplay: the caste's display name, or null or "default" for all castes.
      */
     public static String noImageHeading(String pluralRank, String casteDisplay, int count) {
@@ -122,7 +122,7 @@ public final class PageScope {
         if (casteDisplay != null && !casteDisplay.trim().isEmpty() && !"default".equalsIgnoreCase(casteDisplay.trim())) {
             which = casteDisplay.trim().toLowerCase() + " ";
         }
-        return pluralRank + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
+        return ("Species".equalsIgnoreCase(pluralRank) ? "Taxa" : pluralRank) + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
     }
 
     /**

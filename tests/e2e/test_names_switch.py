@@ -33,9 +33,9 @@ def _switch(text):
 
 
 def _imaged(choice, page=PAGE):
-    """The number in the header of the Images page: "17 Species imaged (out of 28 species, valid and curated)"."""
+    """The number in the header of the Images page: "17 of 28 taxa have images (61%), valid and curated"."""
     text = re.sub(r"<[^>]+>", "", _get(page + "&statusSet=" + choice))
-    return int(re.search(r"([\d,]+)\s+(?:Valid\s+)?species\s+imaged", text, re.I).group(1).replace(",", ""))
+    return int(re.search(r"([\d,]+) of [\d,]+ (?:tax(?:a|on)|valid species and subspecies) ha(?:ve|s) images", text).group(1).replace(",", ""))
 
 
 @pytest.mark.parametrize("tool", ["taxon_view_images", "taxon_compare_species"])
@@ -70,11 +70,11 @@ def test_the_images_page_says_what_is_not_a_species_as_the_list_does():
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
     text = _get(_tool(_get(PAGE), "taxon_view_images"))
     numbers, _shown, hrefs = _switch(text)
-    line = re.search(r'"countLine":"([\d,]+) species with images', text)
+    line = re.search(r'"countLine":"([\d,]+) tax(?:a|on) with images', text)
     assert line and int(line.group(1).replace(",", "")) == numbers["curated"], line and line.group(0)
     every = _get(hrefs["all"])
     assert _switch(every)[1] == ["all"] and _switch(every)[0] == numbers
-    line = re.search(r'"countLine":"([\d,]+) species with images', every)
+    line = re.search(r'"countLine":"([\d,]+) tax(?:a|on) with images', every)
     assert line and int(line.group(1).replace(",", "")) == numbers["all"]
 
 

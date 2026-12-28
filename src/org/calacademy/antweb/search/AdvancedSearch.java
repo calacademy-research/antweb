@@ -1272,6 +1272,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         }
     }
 
+    /** {species, subspecies, morphospecies} of the search: the taxa of countSpeciesNamesOfSearch by kind, for the count line
+     *  of the field guide (D-732). The same names and conditions; a name filed with two statuses counts once, as a morphospecies
+     *  (SearchTally does the same). */
+    public int[] countTaxaOfSearch() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select sum(m = 0 and ssp = ''), sum(m = 0 and ssp <> ''), sum(m) from (select max(sp.status = 'morphotaxon') m,"
+            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, lower(trim(coalesce(sp.subspecies, ''))) ssp"
+            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp") + " group by g, s, ssp) x";
+        try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
+            return rset.next() ? new int[] {rset.getInt(1), rset.getInt(2), rset.getInt(3)} : new int[3];
+        }
+    }
+
     /** The longest the grouped count of a list by genus or subfamily may run, in milliseconds: after that the list is
      *  counted from the specimens the result holds, and says that its counts are incomplete, as before. */
     public static final int TAXON_COUNTS_MAX_MS = 8000;

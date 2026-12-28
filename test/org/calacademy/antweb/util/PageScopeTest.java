@@ -105,11 +105,11 @@ public class PageScopeTest extends TestCase {
     }
 
     public void testNoImageHeadingNamesTheCaste() {
-        assertEquals("Species with no image in AntWeb (1,482)", PageScope.noImageHeading("Species", "default", 1482));
-        assertEquals("Species with no image in AntWeb (3)", PageScope.noImageHeading("Species", null, 3));
-        assertEquals("Species with no male image in AntWeb (1,482)", PageScope.noImageHeading("Species", "male", 1482));
+        assertEquals("Taxa with no image in AntWeb (1,482)", PageScope.noImageHeading("Species", "default", 1482));
+        assertEquals("Taxa with no image in AntWeb (3)", PageScope.noImageHeading("Species", null, 3));
+        assertEquals("Taxa with no male image in AntWeb (1,482)", PageScope.noImageHeading("Species", "male", 1482));
         assertEquals("Genera with no queen image in AntWeb (12)", PageScope.noImageHeading("Genera", "Queen", 12));
-        assertEquals("Species with no alate male image in AntWeb (7)", PageScope.noImageHeading("Species", "Alate Male", 7));
+        assertEquals("Taxa with no alate male image in AntWeb (7)", PageScope.noImageHeading("Species", "Alate Male", 7));
     }
 
     public void testHiddenFieldsCarryThePlace() {

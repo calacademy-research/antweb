@@ -28,7 +28,7 @@ public final class FieldGuideOptions {
     public static final Set<String> PARAMS = Set.of(NAMES, IMAGED, CASTE);
 
     public static final String ALL_NAMES_LABEL = "All specimen names";
-    public static final String IMAGED_LABEL = "Only species with images";
+    public static final String IMAGED_LABEL = "Only taxa with images";
     public static final String CASTE_LABEL = "Caste";
     /** The castes offered, in the order of the switch. */
     public static final List<String> CASTES = List.of("worker", "queen", "male");
@@ -136,13 +136,10 @@ public final class FieldGuideOptions {
         return kept;
     }
 
-    /** The word before "species" for a choice of names: "valid ", "valid and curated " or "". */
-    static String word(String names) {
-        return names == null ? "" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid and curated " : "valid ";
-    }
-
-    private static String what(String names, boolean imagedOnly) {
-        return word(names) + "species" + (imagedOnly ? " with images" : "");
+    /** What a choice of names shows: "taxa", "valid and curated taxa" or "valid species and subspecies" (D-732). */
+    static String what(String names, boolean imagedOnly) {
+        return (names == null ? "taxa" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid and curated taxa" : "valid species and subspecies")
+            + (imagedOnly ? " with images" : "");
     }
 
     /**
@@ -151,12 +148,12 @@ public final class FieldGuideOptions {
      */
     public static String note(int kept, int all, String names, boolean imagedOnly, int max) {
         boolean filtered = names != null || imagedOnly;
-        String choose = " Add criteria to the search, or tick species on the Species list, to choose which.";
+        String choose = " Add criteria to the search, or tick taxa on the Species list, to choose which.";
         if (!filtered) {
             if (kept <= max) return null;
             // no number of its own: a species and its subspecies are one page here and two names on the count line above
             // ("222 species" over "This search has 204 species", reviewers, 27 Dec 2026)
-            return String.format("The field guide shows the first %,d species by name.", max) + choose;
+            return String.format("The field guide shows the first %,d taxa by name.", max) + choose;
         }
         String what = what(names, imagedOnly);
         if (kept > max)
@@ -165,8 +162,8 @@ public final class FieldGuideOptions {
         if (kept == 0) {
             String undo = names != null && imagedOnly ? "Choose " + ALL_NAMES_LABEL + ", or switch off " + IMAGED_LABEL + ","
                 : names != null ? "Choose " + ALL_NAMES_LABEL : "Switch off " + IMAGED_LABEL;
-            if (all == 1) return "The 1 species of this search is not a " + what + ". " + undo + " to see it.";
-            return String.format("None of the %,d species of this search is a %s. %s to see them.", all, what, undo);
+            if (all == 1) return "The 1 taxon of this search is not among the " + what + ". " + undo + " to see it.";
+            return String.format("None of the %,d taxa of this search is among the %s. %s to see them.", all, what, undo);
         }
         // Some names left out, the others shown: the count line says so ("10 valid species of 27 species", ResultCounts.fieldGuide, and the switch Names shows the numbers). It was said here, in a
         // yellow bar under a count line that read "27 species"; yellow is for the limit and for a guide left empty.
@@ -180,7 +177,7 @@ public final class FieldGuideOptions {
      */
     public static String countLine(int species, int specimens, int imaged) {
         if (species <= 0) return null;
-        StringBuilder b = new StringBuilder(String.format(Locale.US, "%,d species", species));
+        StringBuilder b = new StringBuilder(org.calacademy.antweb.util.TaxonWords.taxa(species));
         if (specimens >= 0) b.append(String.format(Locale.US, " \u00b7 %,d %s", specimens, specimens == 1 ? "specimen" : "specimens"));
         if (imaged >= 0) b.append(String.format(Locale.US, " \u00b7 %,d with images", imaged));
         return b.toString();

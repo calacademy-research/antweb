@@ -11,6 +11,12 @@ StringBuilder aboutList = new StringBuilder();
 if (org.calacademy.antweb.ListView.hasViews(overview)
     && (Rank.SUBFAMILY.equals(pageRank) || Rank.GENUS.equals(pageRank) || Rank.SPECIES.equals(pageRank))) {
     String aboutRowRank = pageRank;   // the rank of the rows (showBrowse-body.jsp: the child rank)
+    // what the number in the header counts (Brian Fisher, 28 Dec 2026, D-732); the views Valid and Fossil have no morphospecies
+    if (Rank.SPECIES.equals(aboutRowRank)) {
+        String noteView = request.getParameter("statusSet") == null ? org.calacademy.antweb.StatusSet.defaultChoice(overview) : StatusSet.listChoice(request.getParameter("statusSet"));
+        aboutList.append("<p><b>Counts.</b> ").append(org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(),
+            !StatusSet.LIST_VALID.equals(noteView) && !StatusSet.LIST_FOSSIL.equals(noteView))).append("</p>");
+    }
     aboutList.append("<p><b>Views.</b> The buttons above the list choose which names it shows; the number in the header always counts the names of the chosen view. Fossil is offered only where this list has fossil names.</p><ul class=\"about-views\">");
     for (String[] view : org.calacademy.antweb.ListView.viewDescriptions()) {
         aboutList.append("<li><b>").append(view[0]).append("</b>: ").append(org.calacademy.antweb.util.Html.esc(view[1])).append("</li>");

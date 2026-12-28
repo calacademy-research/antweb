@@ -58,7 +58,7 @@ SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
 # element keeps the old wording in data-showing ("Showing 1–200 of 463"), which this reads, as on the prepare pages.
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
 # "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · ..." since 22 Dec 2026 (ResultCounts)
-BY_TAXON = re.compile(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?")
+BY_TAXON = re.compile(r"([\d,]+) tax(?:a|on)(?: \([^)]*\))? · ([\d,]+) specimens?")
 IMAGED_ON_PAGE = re.compile(r'id="result_count"[^>]*data-imaged="(\d+)"')   # the count line's "N of these with images" (22 Dec 2026)
 PENDING = "image counts and coordinates of the API are the specimen table's; after an upload they can be pending"
 

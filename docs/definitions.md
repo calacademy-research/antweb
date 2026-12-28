@@ -446,12 +446,35 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ## 4. Species and valid species
 
+### D-TAX-1 Taxon, taxa (the words of the counts)
+
+Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
+
+- **Definition:** a taxon is "a taxonomic unit, whether named or not" (ICZN glossary). The working rule of AntWeb's species-level
+  inventories: the taxa counted are the valid species, the valid subspecies and the morphospecies the inventory includes
+  (D-SP-1), each once, and the three are said separately: "26 taxa (9 species, 1 subspecies, 16 morphospecies)". A species and
+  its subspecies can both be in a count. The count describes the inventory; it is not species richness (D-SP-7).
+
+  | Word | Used for |
+  |---|---|
+  | taxa | species, subspecies and morphospecies counted one by one |
+  | species | counts at species rank only; the name of lists and buttons |
+  | valid species and subspecies | counts of both, without morphospecies |
+  | names | synonyms, combinations, unidentifiable and unrecognized names; a list a visitor pastes |
+  | specimens | specimen records |
+
+- **Settled:** 2026-12-28 05:09 (Brian Fisher; it replaces "names" and "species, subspecies and morphospecies" of 27 December in the count lines).
+- **Shown:** every count line of a search, every species list and Images page, the place pages and their charts,
+  `howAntWebCounts.do`.
+- **Shared rule:** `TaxonWords` (`src/org/calacademy/antweb/util/TaxonWords.java:19`) for the words; the counting is D-SP-1 and D-NUM-5.
+- **Test:** `junit:TaxonWordsTest`; `unit:test_taxon_words.py`.
+
 ### D-SP-1 Species (the count "Species, subspecies and morphospecies")
 
 - **Definition:** names of rank species or subspecies with status valid or morphotaxon only, ants, identified to
   genus. Indetermined, unidentifiable and unrecognized names "never count as species".
-  The number counts NAMES recorded in AntWeb, not biological species: "Different morphospecies names may refer to the
-  same biological species" (the line under the table of every place page). "We should never inadvertently present a
+  They are said as taxa, with the three kinds (D-TAX-1; until 2026-12-28 the line under the table of every place page said that the number counts
+  names: "Different morphospecies names may refer to the same biological species"). The number is no count of biological species. "We should never inadvertently present a
   count of names as a measure of species richness" (D-728, all of AntWeb; richness: D-SP-7). A morphospecies is a
   species-level identification whether or not it is on a curated list. A geographic page documents the known fauna and
   counts the curated ones only (D-SP-3: codes assigned independently may stand for the same species), so do project
@@ -605,8 +628,10 @@ section 1). Label images still show on the specimen page and in View images when
 - **Definition:** a species is imaged when a specimen filed under it has an image of the ant, anywhere in AntWeb;
   label images never count. On the home page: valid living ant species imaged, with its share of valid living
   species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M",
-  the names of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
-  and morphospecies it holds, D-725), not specimens imaged.
+  the taxa of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
+  and morphospecies it holds, D-725), not specimens imaged. Since 2026-12-28 (D-732) the bar says "Image coverage — worldwide", and a second one
+  "Image coverage — specimens from China" (a museum: "specimens from this collection") the valid species and subspecies with an image of a specimen
+  from there, as Imaging progress counts them ("Imaged from here"), of the valid species and subspecies.
 - **Settled:** 2026-10-21 (Q6), 2026-11-06 (home page), 2026-12-11 (place pages count species); numbers.md row 3;
   data-model.md `place_view_name`.
 - **Shown:** home page, `statsPage.do`, genus rows' "N species imaged", the images view's header, place charts.
@@ -1005,8 +1030,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-8 "Species" in the count lines of a search
 
 - **Definition:** the result views of a search follow the general rule of taxonomic counts (D-NUM-5): the species
-  counted are the distinct names of the search's specimens that are identified to species, named species and
-  morphospecies. "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
+  counted are the distinct names of the search's specimens that are identified to species: species, subspecies and
+  morphospecies, said as "26 taxa (9 species, 1 subspecies, 16 morphospecies)" since 2026-12-28 (D-732, D-TAX-1; before: "4 species (2 named, 2 morphospecies)", as the examples below). "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
   or unrecognized are never among them. Count line, for example: "4 species (2 named, 2 morphospecies) · 220
   specimens · 14 imaged specimens" and "3 species with images · 50 specimens identified only to genus (4 imaged):
   show them". "Say "identified to genus or higher" when the ranks are mixed. Leave the part out when there are
@@ -1087,8 +1112,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-13 The header of All specimen names
 
-- **Definition:** "120 species, subspecies and morphospecies · 2 unidentifiable or unrecognized names" (the first part
-  names what is counted one by one, never "120 species": D-729) and, linked under the header, "57 specimen
+- **Definition:** "120 taxa (110 species, 2 subspecies, 8 morphospecies) · 2 unidentifiable or unrecognized names" (D-732; until 2026-12-28 "120 species, subspecies and morphospecies", D-729) and, linked under the header, "57 specimen
   records identified only to genus" (Brian Fisher, 27 Dec 2026, D-728: "Move specimens identified only to genus to a
   separate link below the header. Include the number of specimen records in that link"; "Names are not identified to
   subfamily or family. Specimens are."). The rows "(indet)" are on the list the link opens, not on the species list; the

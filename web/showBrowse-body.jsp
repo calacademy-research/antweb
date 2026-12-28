@@ -134,6 +134,13 @@ if (childrenList != null) {
    String browseChoice = taxon.isSpeciesOrSubspecies() ? null : taxon.getStatusSetStr();
    displayCount = Html.esc(StatusSet.listHeading(browseChoice, taxon.getChildrenCount(), taxon.getNextRank(),
        Rank.getSingularRank(taxon.getNextRank()), -1, overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)));
+   // species, subspecies and morphospecies said apart (Brian Fisher, 28 Dec 2026, D-732)
+   if ("species".equalsIgnoreCase(taxon.getNextRank()) && taxon.getChildren() != null) {
+     org.calacademy.antweb.home.PlaceNameGroups.Tally kindsOfList = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+     if (kindsOfList.species == taxon.getChildrenCount()) displayCount = Html.esc(StatusSet.withKinds(StatusSet.listHeading(browseChoice, taxon.getChildrenCount(), taxon.getNextRank(),
+         Rank.getSingularRank(taxon.getNextRank()), -1, overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)),
+         kindsOfList.species - kindsOfList.subspecies - kindsOfList.morphospecies, kindsOfList.subspecies, kindsOfList.morphospecies));
+   }
    // A genus in a place in the view Not curated (Brian Fisher, 2026-11-02): the stored breakdown of the genus row's Not
    // curated number ("3,392 specimens not curated: 298 morphospecies (2,820 specimens), 572 identified only to genus"),
    // then the rows listed (BrowseAction, home.PlaceGenusCurationDb).

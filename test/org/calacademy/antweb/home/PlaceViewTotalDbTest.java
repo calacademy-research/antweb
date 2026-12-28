@@ -1029,8 +1029,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals(4, speciesRows(p, "curated"));
         assertEquals("Valid fossil and Valid extant as before", 2, speciesRows(p, "valid fossil"));
         assertEquals(1, speciesRows(p, "valid extant"));
-        assertEquals("3 Valid species and subspecies (of 4 names, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
-        assertEquals("4 species, subspecies and morphospecies (valid and curated)", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
+        assertEquals("3 Valid species and subspecies (of 4 taxa, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
+        assertEquals("4 taxa, valid and curated", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
         assertEquals("Valid", org.calacademy.antweb.StatusSet.choiceLabel("valid", null, fossil));
         assertEquals("Curated", org.calacademy.antweb.StatusSet.choiceLabel("Valid (with fossils)", null, fossil));
         // valid_species_count's rule (valid, not fossil) finds one name here: not what the page shows

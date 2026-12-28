@@ -238,8 +238,8 @@ def test_no_image_heading_names_the_caste():
     assert_ok(r, path)
     if "with no" not in r.text:
         pytest.skip("every species of the genus has a male image")
-    assert re.search(r"Species with no male image in AntWeb \([\d,]+\)", r.text), "the heading does not name the caste"
-    assert "Species with no image in AntWeb (" not in r.text
+    assert re.search(r"Taxa with no male image in AntWeb \([\d,]+\)", r.text), "the heading does not name the caste"
+    assert "Taxa with no image in AntWeb (" not in r.text
 
 
 def test_place_images_view_link_keeps_place_and_caste():

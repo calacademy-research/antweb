@@ -49,6 +49,15 @@ Open:
 
 ---
 
+## Reproducible inventory exports (added 28 December 2026, D-732)
+
+A count published today must be reconstructable after names, identifications and lists have changed. An archived export of an
+inventory: date of extraction, AntWeb version, the AntCat names it used, the inventory and its view, the filters, whether morphospecies and subspecies
+are in, how red-flagged specimens were treated, and the identifiers of the records counted. The administrators' data extract
+(`DataExtract`, manifest) has much of this for specimens. Not started; the citation line names version, inventory, AntCat day and access day since 28 December 2026.
+
+---
+
 ## Priority Framework
 
 Development priorities are ordered by:

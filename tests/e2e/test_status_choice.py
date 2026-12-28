@@ -328,7 +328,7 @@ def test_a_museum_shows_what_it_holds():
     page = ns.get("/museum.do?museumCode=CASC")
     assert "the number opens it" not in page and "Select a number to view the corresponding list." in page
     assert "These counts reflect the museum's specimens recorded in AntWeb." in page
-    assert "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." in page
+    assert "Taxon counts include species, subspecies and eligible morphospecies. These counts describe the inventory and may differ from species richness." in page
     html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
     assert selector(html)[0] == "all", selector(html)
     rows, text = ns.header(html)

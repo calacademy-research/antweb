@@ -107,7 +107,7 @@ def test_list_headers_equal_place_numbers():
 def test_unimaged_header_is_within_the_list():
     stats = place_stats()
     html = _get(f"/taxonomicPage.do?rank=species&{WHERE}&statusSet=valid&isImaged=false")
-    m = re.search(r'<span class="numbers">([\d,]+)</span> Unimaged Species \(out of <span class="numbers">([\d,]+)</span>\)', html)
+    m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
     if not m:
         # no unimaged species: the header falls back to the list size (B21)
         n, text = header(html)
@@ -273,7 +273,7 @@ def test_search_counts_agree():
     if imaged:
         assert int(imaged.group(1)) <= last - first + 1, imaged.group(0)
     by_taxon = _get(SEARCH + "&resultRank=species", s)
-    t = re.search(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?", _text(by_taxon))   # the count line (22 Dec 2026)
+    t = re.search(r"([\d,]+) tax(?:a|on)(?: \([^)]*\))? · ([\d,]+) specimens?", _text(by_taxon))   # the count line (22 Dec 2026)
     if t:
         species, specimens = _n(t.group(1)), _n(t.group(2))
         assert species <= specimens, t.group(0)

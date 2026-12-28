@@ -79,6 +79,10 @@ Brian Fisher, 2026-12-05: "adm0 adm1 adm2 are place heirchies: if UK = adm0 then
 
 [numbers.md](../numbers.md) #20 to #37 (place pages), #38 to #49 (species lists), #53 (field guide summaries), #57 to #60 (images view, comparisons), #73 to #79 (list pages, endemic and introduced).
 
+Since 28 Dec 2026 (D-732) the lists and place pages say "taxa" with species, subspecies and morphospecies apart, the Images pages "17 of 28 taxa have images (61%)",
+the charts "Taxa and specimens by subfamily" and "Image coverage — worldwide", with a second bar for images of specimens from the place or the
+collection (its row of `imaging_progress`). An adm1's title is "Diana, Madagascar". The words are `TaxonWords`; readers find the rules on `howAntWebCounts.do`.
+
 ## Islands that are their own country
 
 Brian Fisher, 2026-11-11: "An oceanic island or archipelago with its own ant fauna is its own country in AntWeb. Its specimens never count toward the political parent. Test: would you put it in the same key as the parent?" Continental-shelf islands stay adm1s. (The Nearctic project exported all ants of the United States and Hawaii had to be removed by hand. Conformity with GBIF is not a goal.) This reverses the rule of 2026-11-10 (islands filed under the country are included with it, Hawaii under United States).

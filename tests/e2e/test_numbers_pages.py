@@ -75,17 +75,17 @@ def test_statspage_tables_are_kept_not_recounted_each_visit():
 
 def test_images_view_header_counts_imaged_children():
     html = _ok("/taxonomicPage.do?rank=genus&countryName=Madagascar&images=true")
-    m = re.search(r'class="display_count" data-imaged="(\d+)" data-total="(\d+)">([\d,]+) ([^<(]*?) imaged \(out of ([\d,]+) ([^)<]+)\)</h2>', html)
+    m = re.search(r'class="display_count" data-imaged="(\d+)" data-total="(\d+)">([\d,]+) of ([\d,]+) (\w+) have images \([^)]*%\), ([^<]+)</h2>', html)
     if not m:
         if re.search(r'class="display_count" data-imaged="\d+" data-total="\d+">\d+ \w+ Imaged \(out of \d+ Total\)', html):
             pytest.skip("images view with the header before 2026-10-30 (not deployed yet)")
         pytest.skip("images view without data-imaged (not deployed yet)")
     imaged, total = int(m.group(1)), int(m.group(2))
-    assert int(m.group(3).replace(",", "")) == imaged and int(m.group(5).replace(",", "")) == total
+    assert int(m.group(3).replace(",", "")) == imaged and int(m.group(4).replace(",", "")) == total
     assert 0 < imaged <= total
     # Madagascar opens with the view Curated (the default on every list, Brian Fisher 2026-11-02, StatusSet.defaultChoice;
-    # until then Valid on geolocales): the header names it, "59 Genera imaged (out of 62 genera, valid and curated)"
-    assert m.group(4) == "Genera" and m.group(6) == "genera, valid and curated", m.group(0)
+    # until then Valid on geolocales): the header names it, "59 of 62 genera have images (95%), valid and curated"
+    assert m.group(5) == "genera" and m.group(6) == "valid and curated", m.group(0)
     # the same view and words as the list's header (StatusSet.listHeading: "62 Genera (valid and curated)"), same total
     listed = _ok("/taxonomicPage.do?rank=genus&countryName=Madagascar")
     h = re.search(r'<h2 class="display_count"[^>]*>([\d,]+) ([^<(]+?)\s*\(([^)<]+)\)', listed)
@@ -114,8 +114,8 @@ def test_unimaged_list_says_anywhere_in_antweb():
     if 'id="unimaged-note"' not in html:
         pytest.skip("taxonomicPage.do without the Q12 note (not deployed yet)")
     assert "no photo of the ant anywhere in AntWeb" in html
-    m = re.search(r'<span class="numbers">([\d,]+)</span> Unimaged Species \(out of <span class="numbers">([\d,]+)</span>\)', html)
-    assert m, "isImaged=false: no 'N Unimaged Species (out of M)' header (0 is shown too since 2026-10-22)"
+    m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
+    assert m, "isImaged=false: no 'N taxa without images (out of M)' header (0 is shown too since 2026-10-22)"
     assert _number(m.group(1)) <= _number(m.group(2))
 
 

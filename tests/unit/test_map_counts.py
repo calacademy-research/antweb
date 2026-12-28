@@ -119,12 +119,12 @@ def test_the_numbers_doc_names_the_test_of_unidentified_specimens():
 
 
 def test_the_page_that_explains_them():
-    page = read("web/documentation/mapCounts-body.jsp")
+    page = read("web/documentation/howAntWebCounts-body.jsp")
     for needed in ("Unique map points", "Recorded localities", "Specimens without coordinates", "AntWeb never merges them", "One code with different coordinates",
                    "One code used by several institutions", "Neither code nor name"):
         assert needed in page, needed
-    assert '<action path="/mapCounts" forward="/documentation/mapCounts.jsp"/>' in read("WEB-INF/struts-config.xml")
-    assert "/mapCounts.do" in read("src/org/calacademy/antweb/MapLinks.java")
+    assert '<action path="/mapCounts" forward="/documentation/howAntWebCounts.jsp"/>' in read("WEB-INF/struts-config.xml"), "the first address of the page still opens it"
+    assert 'TaxonWords.METHOD_PAGE + "#map"' in read("src/org/calacademy/antweb/MapLinks.java")
 
 
 def test_coordinates_none_is_a_criterion_of_every_view():

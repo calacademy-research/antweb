@@ -171,7 +171,7 @@ public class ResultViewsTest extends TestCase {
         assertEquals(200, SearchAction.FIELD_GUIDE_MAX_SPECIES);
         assertNull(SearchAction.fieldGuideNote(200));
         assertNull(SearchAction.fieldGuideNote(3));
-        assertEquals("The field guide shows the first 200 species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 taxa by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             SearchAction.fieldGuideNote(1412));
         assertEquals("fieldGuide", SearchLinks.current("fieldGuide", null));
     }

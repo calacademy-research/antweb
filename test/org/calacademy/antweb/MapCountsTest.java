@@ -105,7 +105,7 @@ public class MapCountsTest extends TestCase {
         assertEquals(1, without.split("coordinates=none", -1).length - 1);
         assertTrue(MapLinks.withoutHref("coordinates=none&genus=x").endsWith("?&genus=x&coordinates=none&resultRank=specimen&output=list"));
         assertNull(MapLinks.withoutHref(null));
-        assertTrue(MapLinks.html(null).contains("mapCounts.do"));
+        assertTrue(MapLinks.html(null).contains("howAntWebCounts.do#map"));
         assertFalse(MapLinks.html(null).contains("output=localities"));
         assertTrue(MapLinks.html(genus).contains("output=localities"));
     }

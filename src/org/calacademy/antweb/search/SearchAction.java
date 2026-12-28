@@ -725,6 +725,7 @@ public final class SearchAction extends DispatchAction {
         int namesOfSearch = 0;
         int namedOfSearch = 0;     // the names of the choice of the switch Names, with or without images
         java.util.Map<String, Integer> namesCounts = null;   // the numbers of the switch
+        int[] taxaOfSearch = null; // the same by kind: species, subspecies, morphospecies (D-732)
         int speciesOfViews = 0;    // the species of the search as the Species list counts them: the N of "of N species"
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
@@ -751,7 +752,8 @@ public final class SearchAction extends DispatchAction {
             speciesOfSearch = species.size();
             if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
             // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
-            speciesOfViews = search.countSpeciesNamesOfSearch();
+            taxaOfSearch = search.countTaxaOfSearch();
+            speciesOfViews = taxaOfSearch[0] + taxaOfSearch[1] + taxaOfSearch[2];
             if (!options.imagedOnly) namesCounts.put(org.calacademy.antweb.StatusSet.LIST_ALL, Math.max(speciesOfViews, namesOfSearch));   // the number of the count line
             // a search with no specimens at all (asked only when it has no species): the page says so as every other
             // view does, without tools or options (final review, 24 Dec 2026)
@@ -787,12 +789,12 @@ public final class SearchAction extends DispatchAction {
         }
         fieldGuide.setTaxa(taxa);
         boolean filteredAway = options.filtered() && speciesOfSearch == 0 && namesOfSearch > 0;   // the note says so
-        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", request.getAttribute("resultNoSpecimens") != null ? ResultCounts.NO_SPECIMENS : "No species of this search has a page to show in a field guide.");
+        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", request.getAttribute("resultNoSpecimens") != null ? ResultCounts.NO_SPECIMENS : "No taxon of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
         // species of 27 species" and the switch Names on the same line (the names a choice leaves out were a yellow bar
         // under a line that said "27 species"); All specimen names: "27 species". The specimens would need a query.
-        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews));
+        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews, taxaOfSearch));
         request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namedOfSearch, speciesOfSearch, options.imagedOnly));
         // the switch Names on that line (search/namesSwitch.jsp, D-715), where the choices differ; ticked names are what was asked for
         CompareImages namesSwitch = new CompareImages(null);

@@ -103,12 +103,17 @@ public class PlaceChartsTest extends TestCase {
     public void testSpeciesImagedSection() {
         String html = PlaceCharts.speciesImaged(742, 1354, "country", "https://x/taxonomicPage.do?countryName=Madagascar&rank=species&statusSet=curated&images=true");
         assertTrue(html, html.contains("Imaging progress"));
-        assertTrue(html, html.contains("Species imaged"));
-        assertTrue(html, html.contains("742 of 1,354 (55%)"));
-        assertTrue(html, html.contains("Species and morphospecies on this country&#39;s list") || html.contains("Species and morphospecies on this country's list"));
+        assertTrue(html, html.contains("Image coverage \u2014 worldwide"));
+        assertTrue(html, html.contains("742 of 1,354 taxa (55%)"));
+        assertTrue(html, html.contains("Taxa on this country's list represented by specimen images from anywhere in AntWeb"));
         assertTrue(html, html.contains("Label images are not counted"));
         assertTrue(html, html.contains("images=true"));
         assertFalse(html, html.contains("Specimens imaged"));
+        assertFalse("not counted from here: one bar", html.contains("specimens from"));
+        // both measures, each with its own denominator (Brian Fisher, 28 Dec 2026, D-732)
+        String both = PlaceCharts.speciesImaged(900, 1300, "country", "x", "China", 329, 1175, "https://x/imagingProgress.do");
+        assertTrue(both, both.contains("Image coverage \u2014 specimens from China") && both.contains("329 of 1,175 valid species and subspecies (28%)") && both.contains("collected here"));
+        assertTrue(PlaceCharts.speciesImaged(900, 1300, "museum", "x", "this collection", 69, 1394, null).contains("held by this museum"));
         assertEquals("", PlaceCharts.speciesImaged(0, 0, "country", "x"));
         assertEquals("", PlaceCharts.speciesImaged(-1, 10, "country", "x"));
     }
@@ -122,8 +127,8 @@ public class PlaceChartsTest extends TestCase {
         List<PlaceCharts.Slice> species = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":900},{\"label\":\"Ponerinae\",\"value\":200}");
         List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Ponerinae\",\"value\":5000},{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"Leptanillinae\",\"value\":4}");
         String html = PlaceCharts.subfamilies(species, specimens, "https://x/d.do?rank=subfamily&subfamily=");
-        assertTrue(html, html.contains("Species and specimens per subfamily"));
-        assertTrue(html, html.contains("<span class=\"pc_colhead\">Species</span>") && html.contains("<span class=\"pc_colhead\">Specimens</span>"));
+        assertTrue(html, html.contains("Taxa and specimens by subfamily"));
+        assertTrue(html, html.contains("<span class=\"pc_colhead\">Taxa</span>") && html.contains("<span class=\"pc_colhead\">Specimens</span>"));
         int my = html.indexOf(">Myrmicinae<"), po = html.indexOf(">Ponerinae<"), le = html.indexOf(">Leptanillinae<");
         assertTrue(html, my > 0 && my < po && po < le);
         assertEquals("one row a subfamily", 3, html.split("class=\"pc_row2\"", -1).length - 1);
@@ -132,7 +137,7 @@ public class PlaceChartsTest extends TestCase {
         assertEquals("", PlaceCharts.subfamilies(new java.util.ArrayList<>(), new java.util.ArrayList<>(), "b"));
         // without specimens (a species-list-only place): the species column alone
         String only = PlaceCharts.subfamilies(species, new java.util.ArrayList<>(), "b");
-        assertTrue(only, only.contains("Species per subfamily") && !only.contains("Specimens"));
+        assertTrue(only, only.contains("Taxa by subfamily") && !only.contains("Specimens"));
     }
 
     /**
@@ -188,7 +193,7 @@ public class PlaceChartsTest extends TestCase {
         // a museum holds its specimens (reviewers, 27 Dec 2026), and a subfamily name has no underscore
         by.put("incertae_sedis", 1);
         String held = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true, true);
-        assertTrue(held, held.contains("held by this museum, and the specimens it holds, by subfamily"));
+        assertTrue(held, held.contains("held by this museum, and the specimens it holds, most taxa first"));
         assertTrue(held, held.contains(">Incertae sedis</a>") && held.contains("subfamily=incertae_sedis"));
         String barsOnly = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), null, "https://x/d.do?rank=subfamily&subfamily=", true, true);
         assertTrue(barsOnly, barsOnly.contains(">Incertae sedis</a>") && barsOnly.contains("subfamily=incertae_sedis"));

@@ -145,11 +145,11 @@ def test_field_guide_options_row():
     assert_ok(r, SEARCH_FIELD_GUIDE)
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    for word in (">Only species with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
+    for word in (">Only taxa with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
         assert word in row, f"the row of options lacks {word}"
     # the count line says what the guide shows: every species of the search (27 Dec 2026, D-715; valid names only before)
     line = _count_line(r.text)
-    assert re.fullmatch(r"[\d,]+ species", line), line
+    assert re.fullmatch(r"[\d,]+ tax(?:a|on)( \([^)]*\))?", line), line
     assert r.text.index('id="results_tool_bar"') < r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
     assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
     assert not re.search(r'id="fg_imaged"[^>]*aria-current="true"', row)

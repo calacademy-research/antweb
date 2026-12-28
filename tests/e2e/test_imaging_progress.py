@@ -149,8 +149,8 @@ def test_rows_nest_and_a_bioregion_opens_its_unimaged_list():
     lst = new_session().get(link if link.startswith("http") else BASE_URL + link, timeout=300)
     if classify(lst).category != "ok":
         pytest.skip(f"{link}: {classify(lst).category}")
-    m = re.search(r'<span class="numbers">([\d,]+)</span> Unimaged Species \(out of <span class="numbers">([\d,]+)</span>\)', lst.text)
-    assert m, f"{link}: no 'U Unimaged Species (out of N)'"
+    m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', lst.text)
+    assert m, f"{link}: no 'U taxa without images (out of N)'"
     assert int(m.group(2).replace(",", "")) == int(v[0]), f"{key}: out of {m.group(2)}, imaging progress total {int(v[0])}"
     assert int(m.group(1).replace(",", "")) == int(v[0] - v[1]), f"{key}: {m.group(1)} unimaged, imaging progress {int(v[0] - v[1])}"
 
