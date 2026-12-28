@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +35,11 @@ public final class PlaceRows {
         public final Set<String> collections = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         public final Set<String> localities = new TreeSet<>();
         String localityCode = "";
+        private Map<String, String> criteria = null;
+
+        /** What narrows the search to exactly the specimens of this row (SearchLinks.narrowed): its code, or, for a
+         *  locality without one, its name and if needed its adm1. Null, so no link: no such search finds only them. */
+        public Map<String, String> criteria() { return criteria; }
 
         /** "-18.9333, 48.4167"; "none"; "3 pairs"; with specimens lacking them: "... (2 specimens without)". */
         public String coordinates() {
@@ -65,10 +71,13 @@ public final class PlaceRows {
 
     public static PlaceRows of(Collection<ResultItem> items, boolean byCollection) {
         Map<String, Row> byKey = new HashMap<>();
+        Map<String, Integer> byName = new HashMap<>();   // specimens of a locality name, and of a name in its adm1
         int specimens = 0, unnamed = 0;
         for (ResultItem item : items) {
             if (item == null) continue;
             ++specimens;
+            byName.merge(nameKey(item.getLocalityName(), null), 1, Integer::sum);
+            byName.merge(nameKey(item.getLocalityName(), v(item.getAdm1())), 1, Integer::sum);
             String locality = MapCounts.localityKey(item.getLocalityCode(), item.getLocalityName(), item.getCountry(), item.getAdm1());
             String collection = v(item.getCollectionCode());
             String key = byCollection ? (collection.isEmpty() ? null : collection.toLowerCase(Locale.ROOT)) : locality;
@@ -87,9 +96,39 @@ public final class PlaceRows {
             if (locality != null) row.localities.add(locality);
         }
         List<Row> rows = new ArrayList<>(byKey.values());
+        for (Row row : rows) row.criteria = criteria(row, byCollection, byName);
         rows.sort(Comparator.comparing((Row r) -> r.country, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> r.adm1, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(r -> r.name, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> r.code, String.CASE_INSENSITIVE_ORDER));
         return new PlaceRows(byCollection, rows, specimens, unnamed);
+    }
+
+    /** As the database compares names: without regard to case and accents. */
+    private static String nameKey(String name, String adm1) {
+        String key = v(name) + (adm1 == null ? "" : "\t" + v(adm1));
+        return java.text.Normalizer.normalize(key, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static Map<String, String> criteria(Row row, boolean byCollection, Map<String, Integer> byName) {
+        Map<String, String> only = new LinkedHashMap<>();
+        if (!row.code.isEmpty()) {
+            // a code with a blank is read as a list of codes; one in double quotes as it is (GenericSearch.getCodeSearchString)
+            if (row.code.matches("(?s).*\\s.*")) return null;
+            String field = byCollection ? "collectionCode" : "localityCode";
+            only.put(field + "SearchType", "equals");
+            only.put(field, row.code.matches(".*[,;\"].*") ? '"' + row.code + '"' : row.code);
+            return only;
+        }
+        // an empty code is no criterion (it would open every specimen), and a collection is known by its code alone
+        if (byCollection) return null;
+        // the search box makes blanks single and reads double quotes as its own marks (GenericSearch.searchEntries)
+        if (row.name.isEmpty() || row.name.contains("\"") || !row.name.equals(row.name.replaceAll("\\s+", " "))) return null;
+        only.put("localityNameSearchType", "equals");
+        only.put("localityName", row.name.contains(",") ? '"' + row.name + '"' : row.name);
+        // the name alone when all its specimens are this row's (a locality with a code can have the same name)
+        if (byName.get(nameKey(row.name, null)) == row.specimens) return only;
+        if (row.adm1.isEmpty() || byName.get(nameKey(row.name, row.adm1)) != row.specimens) return null;
+        only.put("adm1", row.adm1);
+        return only;
     }
 
     public boolean byCollection() { return byCollection; }

@@ -21,9 +21,13 @@ def code(text):
 
 
 def test_a_collections_row_without_a_code_has_no_link():
-    """An empty code as a criterion is no criterion: the link would open every specimen of the search."""
+    """An empty code as a criterion is no criterion: the link would open every specimen of the search. The rule is in
+    PlaceRows.criteria (what it gives for each row: MapCountsTest); the page links a row only by it."""
     page = open(os.path.join(ROOT, "web", "search", "placeRows-body.jsp"), encoding="utf-8").read()
-    assert "String rowHref = row.code.isEmpty() ||" in page
+    assert "String rowHref = row.criteria() == null ? null :" in page
+    rows = open(os.path.join(ROOT, "src", "org", "calacademy", "antweb", "search", "PlaceRows.java"), encoding="utf-8").read()
+    rule = rows[rows.index("Map<String, String> criteria(Row row"):]
+    assert rule.index("if (!row.code.isEmpty())") < rule.index("if (byCollection) return null;") < rule.index('"localityName"')
 
 
 def test_one_class_writes_the_line_of_every_map():

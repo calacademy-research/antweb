@@ -75,6 +75,17 @@ def test_a_row_of_the_localities_opens_its_specimens(genus_map):
     assert re.search(r"\b%s specimens?\b" % m.group(2), _text(_get(m.group(1).replace("&amp;", "&")))), m.group(2)
 
 
+def test_a_locality_without_a_code_opens_its_specimens():
+    """Reviewers, 27 Dec 2026: a row without a code had no link. Now the same search with its locality name opens
+    exactly its specimens; a name that other specimens of the search have too has no link (PlaceRows.criteria)."""
+    page = _get(SEARCH.replace("genus=" + GENUS, "genus=eburopone") + "&resultRank=specimen&output=localities")
+    linked = re.findall(r'<tr><td>no code</td>(?:(?!</tr>).)*?<a rel="nofollow" href="([^"]*localityName=[^"]*)">([\d,]+)</a></td></tr>', page, re.S)
+    if not linked:
+        pytest.skip("no locality without a code that has a name of its own among the specimens of Eburopone on this server")
+    for href, n in linked[:3]:
+        assert re.search(r"\b%s specimens?\b" % n, _text(_get(href.replace("&amp;", "&")))), (href, n)
+
+
 def test_the_localities_and_the_collections_link_each_other(genus_map):
     """Reviewers, 27 Dec 2026: the way from one list to the other led over the map."""
     page = _get(_href(genus_map, "map_localities_link"))

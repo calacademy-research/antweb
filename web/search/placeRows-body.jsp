@@ -1,6 +1,6 @@
 <%-- Body of search/placeRows.jsp: one row a recorded locality (code, name, country, adm1, coordinates, collections,
      specimens) or one a collection code of a search, 500 a page, by country, adm1 and locality name. The numbers are
-     those over the map of the same search (MapCounts); the specimen number of a row with a code opens those specimens. --%><%@ page errorPage = "/error.jsp" %>
+     those over the map of the same search (MapCounts); the specimen number of a row opens those specimens. --%><%@ page errorPage = "/error.jsp" %>
 <%@ page import="org.calacademy.antweb.*" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@ page import="org.calacademy.antweb.search.*" %>
@@ -39,12 +39,8 @@ table.pr .pr_at { white-space: nowrap; }
 <thead><tr><%= byCollection ? "<th>Collection code</th><th>Date collected</th>" : "<th>Locality code</th>" %><th>Locality</th><th>Country</th><th>Adm1</th><th>Coordinates</th><%= byCollection ? "" : "<th class=\"pr_n\">Collections</th>" %><th class="pr_n">Specimens</th></tr></thead>
 <tbody>
 <%  for (PlaceRows.Row row : placeRows.page(prPage)) {
-        // the specimens of the row: the same search with the code
-        java.util.Map<String, String> only = new java.util.LinkedHashMap<>();
-        if (byCollection) { only.put("collectionCodeSearchType", "equals"); only.put("collectionCode", row.code); }
-        else if (!row.code.isEmpty()) { only.put("localityCodeSearchType", "equals"); only.put("localityCode", row.code); }
-        // a code with a blank or a comma is read as a list of codes by the search: no link then; nor without a code
-        String rowHref = row.code.isEmpty() || row.code.matches("(?s).*[\\s,;].*") ? null : prPath + "?" + SearchLinks.narrowed(prQuery, only, "on".equals(request.getParameter("imagesOnly")));
+        // the specimens of the row: the same search with its code, or with its name (PlaceRows.Row.criteria; null: no link)
+        String rowHref = row.criteria() == null ? null : prPath + "?" + SearchLinks.narrowed(prQuery, row.criteria(), "on".equals(request.getParameter("imagesOnly")));
         String n = Formatter.commaFormat(row.specimens); %>
 <tr><td><% if (!row.code.isEmpty()) { %><a href="<%= Html.escAttr(prApp + (byCollection ? "/collection.do?name=" : "/locality.do?code=") + Html.url(row.code)) %>"><%= Html.esc(row.code) %></a><% } else { %>no code<% } %></td>
 <%      if (byCollection) { %><td class="pr_at"><%= Html.esc(row.date) %></td><% } %>
