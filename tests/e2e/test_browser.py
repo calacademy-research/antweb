@@ -2161,7 +2161,7 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
         line = page.locator("#map_summary").inner_text().strip()
-        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point, split where species share it\.", line)
+        m = re.fullmatch(r"4 taxa \u00b7 ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
         _open_legend(page, 30000)
@@ -2251,7 +2251,7 @@ def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
         assert boxes.count() == 3, boxes.count()
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3, "the ticked names are not shown ticked"
         assert page.locator("#tt_hint").inner_text().strip() == "3 ticked: the buttons above now show only these."
-        assert "Clear ticks goes back to all species of the search." in page.locator("#tt_hint").get_attribute("data-hint")
+        assert "Clear ticks goes back to all taxa of the search." in page.locator("#tt_hint").get_attribute("data-hint")
         assert page.locator("#tb_map").inner_text().strip() == "Map"
         back = page.locator("#back_to_all")
         assert back.inner_text().strip().startswith("Show all "), back.inner_text()
@@ -4390,7 +4390,7 @@ def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
         all_line = page.locator("#result_count").inner_text()
         page.click("#ci_show_one")
         one_line = page.locator("#result_count").inner_text()
-        assert re.search(r"[\d,]+ tax(?:a|on) with a head image, one ", one_line), (all_line, one_line)
+        assert re.search(r"[\d,]+ tax(?:a|on) with a head image\b.* · One \w+ per taxon$", one_line), (all_line, one_line)
         # by way of the Species list and back: Change species is still there
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_species")
@@ -6069,7 +6069,7 @@ def test_one_per_species_from_all_of_antweb_also_gives_the_searchs_number(deskto
         text = _line(page, "#result_count")
         if "from all of AntWeb" not in text:
             pytest.skip("One per species does not count from all of AntWeb here: " + text)
-        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search( · [\d,]+–[\d,]+ shown)?$", text), text
+        assert re.search(r"from all of AntWeb · One specimen per taxon · ([\d,]+|none) with images from this search( · [\d,]+–[\d,]+ shown)?$", text), text
     finally:
         page.close()
 

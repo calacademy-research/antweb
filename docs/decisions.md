@@ -180,8 +180,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (118)
+### places (119)
 
+- D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
 - D-045 · 2026-10-20 · current · Every number on a page carries its definition on the page.
 - D-046 · 2026-10-20 · current · Display order of the groups: Taxonomic diversity; Endemism and introduced species; Specimen holdings;...
@@ -6546,6 +6547,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Not taken over:** a count of the most specific taxa only (his draft gave it as iNaturalist's method; iNaturalist rolls subspecies up to species); a common definition for cf., aff. and near.
 - **Status:** current; replaces the words of D-728 and D-729, and "State/Province" on adm1 pages
 - **Applied:** `TaxonWords`, `ResultCounts`, `StatusSet`, `PlaceNameGroups`, `PlaceCharts`, `CitationView`, `web/documentation/howAntWebCounts-body.jsp`; definition D-TAX-1; class 2, because pages show numbers they did not show before (the three kinds, the second image coverage), no existing number changes; roadmap: reproducible inventory exports, species richness; recorded in: chat of 2026-12-28
+
+### D-733 · 2026-12-28 07:08 · places
+
+- **Decision:** Places and map points that a georeferencing program gave our own specimens are corrected only where they are shown to be wrong. Detail that a person added to refine a poor label, or that comes from the original description, stays. Of the corrections made in TaxonWorks on 28 December, 86 specimens get back the province that AntCat's type locality or their own label supports; the other corrections stay. Then the exact type localities of AntCat are added, from a list Brian sees first.
+- **Brian's words:** "I wanted you to correct known mistakes that you could see was a mistake not remove detailed information that was added to refine a bad label or from the original description" (06:54); "do A: ... restore the 86 today and keep the rest. Then add the exact type localities from AntCat, from a list you see first." (07:08)
+- **Reason:** A correction meant for about a hundred specimens had changed about 3,000. A place that is not on the label is not by itself an error.
+- **Status:** current
+- **Applied:** data in TaxonWorks, no code; the work is done in the chats for type specimens and for georeferencing; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

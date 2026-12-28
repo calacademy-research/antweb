@@ -32,7 +32,7 @@ DEFINITIONS = [
     ("genera", "Valid genera, and"
                " morphogenera with a curated morphospecies here"),
     ("valid", "Currently valid, formally named, extant species and subspecies"),
-    ("species", "Valid names and curated morphospecies"),
+    ("species", "Valid species and subspecies, and curated morphospecies"),
     ("endemic", "Valid species and subspecies recorded for this country and no other country in AntWeb"),
     ("introduced", "Species introduced by humans that are not native to this country's bioregion"),
     # 2026-12-24 (Brian Fisher: the place page equals the search): every ant specimen of the place, under any name

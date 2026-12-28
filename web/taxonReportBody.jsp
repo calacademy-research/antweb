@@ -441,7 +441,7 @@
          // the name's specimens in all of AntWeb, as on the list's own rows (it said "-", as if there were none); a name
          // first uploaded since the last daily update is not counted there yet
          String addedGlobal = child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0
-             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
+             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=all&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
              : "<span title='Not counted yet for all of AntWeb'>&ndash;</span>";
          String addedOther = "";
          String addedImages = "&ndash;";
@@ -488,7 +488,7 @@
         <% if (showNotCuratedColumn && !genusImagedCells) { %><div class="list_extras other"><%= addedOther %></div><% } %>
         <% if (!listOnly) { %><div class="list_extras images<%= genusImagedCells ? " genus-col" : "" %>"><%= addedImages %></div><% } %>
         <% if (showNotCuratedColumn && genusImagedCells) { %><div class="list_extras other genus-col"><%= addedOther %></div><% } %>
-        <div class="list_extras map"></div>
+        <div class="list_extras map"><% if (child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0) { %><a href="<%= mapLink %>">Map</a><% } %></div>
         <% if (!isMuseum) { %><div class="list_extras source"><%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_SPECIMEN) %></div><% } %>
     <% } %>
     </div>
