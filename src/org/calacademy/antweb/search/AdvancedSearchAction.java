@@ -395,6 +395,7 @@ public class AdvancedSearchAction extends AntwebAction {
         if (!Utility.isBlank(adm1)) searchParameters.setAdm1(adm1);     
         //searchParameters.setSearchMethod("advancedSearch");
         searchParameters.setResultRank(resultRank);
+        searchParameters.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);   // the numbers over the map: never red-flagged (D-NUM-6); withMarks marks them
         
         String title = "Map of ";
         if (adm1 != null) title += adm1;
@@ -426,6 +427,7 @@ public class AdvancedSearchAction extends AntwebAction {
         searchParameters.setMuseumCode(museumCode);   
         //searchParameters.setSearchMethod("advancedSearch");
         searchParameters.setResultRank(resultRank);
+        searchParameters.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);   // the numbers over the map: never red-flagged (D-NUM-6); withMarks marks them
         
         String title = "Map of ";
         if (museum != null) title += museum.toString();
@@ -457,6 +459,7 @@ public class AdvancedSearchAction extends AntwebAction {
         searchParameters.setGroupName(group.getName());
         //searchParameters.setGroupId(group.getId());
         searchParameters.setResultRank(resultRank);
+        searchParameters.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);   // the numbers over the map: never red-flagged (D-NUM-6); withMarks marks them
         
         String title = "Map of ";
         if (group != null) title += group;

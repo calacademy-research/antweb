@@ -17,7 +17,7 @@
 <h2>Specimens</h2>
 <p>One specimen record is one catalogued specimen, with its own specimen code. Red-flagged specimens are not counted, although the map marks them, unless your search asks for them.</p>
 <h2>Unique map points</h2>
-<p>A map point is one pair of latitude and longitude. Specimens with exactly the same coordinates share one point, whatever locality they were recorded under. This is the number of different places you can see on the map. In the legend, the number behind a name is its map points.</p>
+<p>A map point is one pair of latitude and longitude. Specimens with exactly the same coordinates share one point, whatever locality they were recorded under. A very large map draws an even sample of its points and says so. In the legend, the number behind a name is its map points.</p>
 <h2>Specimens without coordinates</h2>
 <p>These specimens are in the numbers but cannot be drawn. On most maps the number is a link that lists them.</p>
 <h2>Recorded localities</h2>
@@ -25,7 +25,7 @@
 <ul>
 <li><b>Different codes are different localities</b>, also when their names or coordinates are the same. AntWeb never merges them.</li>
 <li><b>No code, but coordinates:</b> when the data are uploaded, AntWeb makes a code from the coordinates (it begins with &ldquo;loc&rdquo;), so specimens from the same coordinates are one locality.</li>
-<li><b>No code and no coordinates:</b> the locality name is used, within its country and province.</li>
+<li><b>No code and no coordinates:</b> the locality name is used, within its country and adm1.</li>
 <li><b>Neither code nor name:</b> the specimen has no recorded locality and adds none to the number.</li>
 <li><b>One code used by several institutions:</b> it counts as one locality, because AntWeb cannot tell from the code whether the same place is meant.</li>
 <li><b>One code with different coordinates:</b> it is one locality and has several map points.</li>

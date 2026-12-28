@@ -221,7 +221,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 ### D-NUM-12 Recorded localities
 
 - **Definition:** a recorded locality is a place as it was recorded: a distinct locality code, whatever its case. A
-  specimen without a code counts by its locality name, whatever its case, within its country and province; one with neither has no recorded
+  specimen without a code counts by its locality name, whatever its case, within its country and adm1; one with neither has no recorded
   locality. Localities are never merged: codes with the same name or the same coordinates are different localities.
   One code used by several institutions, or with several coordinates, is one locality. Codes that AntWeb made from
   coordinates at upload ("loc...") count like any other. The physical places may be fewer: AntWeb does not judge that.

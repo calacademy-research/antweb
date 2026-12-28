@@ -52,7 +52,7 @@ public class MapCountsTest extends TestCase {
         // the same code in another case, and with other coordinates: no new locality, a new point
         c.add("blf1", "Ankerana forest", "Madagascar", "Toamasina", 48.9f, -18.5f);
         assertEquals(3, c.localities()); assertEquals(3, c.points());
-        // no code: the name within its country and province
+        // no code: the name within its country and adm1
         c.add(null, "Camp 1", "Madagascar", "Toamasina", 0f, 0f);
         c.add("", "camp 1 ", "Madagascar", "Toamasina", 0f, 0f);
         c.add(null, "Camp 1", "Kenya", "Coast", 0f, 0f);

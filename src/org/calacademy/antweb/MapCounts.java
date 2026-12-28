@@ -15,7 +15,7 @@ import org.calacademy.antweb.util.Html;
  *   Map point: a distinct pair of latitude and longitude among the specimens. A pair with a 0 is no coordinates, as
  *     everywhere on the maps.
  *   Recorded locality: a distinct locality code; of specimens without a code, a distinct locality name within its
- *     country and province. Codes are compared without regard to case. Localities are never merged: two codes with the
+ *     country and adm1. Codes are compared without regard to case. Localities are never merged: two codes with the
  *     same name or the same coordinates are two. A specimen with neither code nor name has no recorded locality.
  * No database and no server settings: MapCountsTest. Definitions D-NUM-11 and D-NUM-12 (docs/definitions.md); the page
  * that explains them to readers: web/documentation/mapCounts.jsp.

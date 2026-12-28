@@ -39,7 +39,7 @@ table.pr .pr_at { white-space: nowrap; }
 <thead><tr><%= byCollection ? "<th>Collection code</th><th>Date collected</th>" : "<th>Locality code</th>" %><th>Locality</th><th>Country</th><th>Adm1</th><th>Coordinates</th><%= byCollection ? "" : "<th class=\"pr_n\">Collections</th>" %><th class="pr_n">Specimens</th></tr></thead>
 <tbody>
 <%  for (PlaceRows.Row row : placeRows.page(prPage)) {
-        // the specimens of the row: the same search with the code (or, without one, the name, country and adm1)
+        // the specimens of the row: the same search with the code
         java.util.Map<String, String> only = new java.util.LinkedHashMap<>();
         if (byCollection) { only.put("collectionCodeSearchType", "equals"); only.put("collectionCode", row.code); }
         else if (!row.code.isEmpty()) { only.put("localityCodeSearchType", "equals"); only.put("localityCode", row.code); }

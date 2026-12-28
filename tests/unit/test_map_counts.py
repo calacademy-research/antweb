@@ -59,6 +59,16 @@ def test_coordinates_none_is_a_criterion_of_every_view():
     assert "Only specimens without coordinates" in read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
 
 
+def test_the_stored_maps_never_count_red_flagged_specimens():
+    """Review of #552: the maps of places, museums and groups searched without a red flag option, which is "include", so
+    the new line over them counted specimens their dots leave out (D-NUM-6)."""
+    import pathlib
+    src = (pathlib.Path(__file__).resolve().parents[2] / "src/org/calacademy/antweb/search/AdvancedSearchAction.java").read_text(encoding="utf-8")
+    maps = src[src.index("public Map getGoogleMap(String country"):src.index("private Map withMarks(")]
+    assert maps.count("new SearchParameters()") == 3
+    assert maps.count("searchParameters.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);") == 3
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

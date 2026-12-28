@@ -190,10 +190,13 @@
 
   // The popup of a map point: its one locality, or "3 recorded localities here:" and each of the first ten.
   const LOCALITIES_IN_POPUP = 10;
-  function placePopupHtml(parts, kind) {
+  // The same locality sent more than once (a map stored before 27 Dec 2026 has it once per species) is one; collections
+  // are named without a number (D-NUM-9).
+  function placePopupHtml(all, kind) {
+    const parts = [...new Set(all)];
     if (parts.length < 2) return parts[0] || "";
     const more = parts.length - LOCALITIES_IN_POPUP;
-    return `<div class="antweb_map_places"><b>${parts.length.toLocaleString("en-US")} ${kind === "collection" ? "collections" : "recorded localities"} here:</b>`
+    return `<div class="antweb_map_places"><b>${kind === "collection" ? "Collections" : parts.length.toLocaleString("en-US") + " recorded localities"} here:</b>`
       + parts.slice(0, LOCALITIES_IN_POPUP).map(html => `<div style="margin-top:6px">${html}</div>`).join("")
       + (more > 0 ? `<div style="margin-top:6px">and ${more.toLocaleString("en-US")} more</div>` : "") + `</div>`;
   }

@@ -113,6 +113,10 @@ def test_localities_at_one_map_point_share_a_dot_whose_popup_names_each():
     assert "3 recorded localities here:" in three[0] and links(three[0]) == ["/locality.do?code=C%d" % i for i in range(3)], three[0]
     assert "recorded localities here" not in three[1] and links(three[1]) == ["/locality.do?code=C3"], three[1]
     assert "12 recorded localities here:" in twelve[0] and len(links(twelve[0])) == 10 and "and 2 more" in twelve[0], twelve[0]
+    # a map stored before that day sends a locality once per species: it is one locality (review of #552)
+    (again,) = run(["drawGoogleMapLocalities('small', 'mp3',new Array(-18.4,-18.4,-18.4),new Array(48.8,48.8,48.8),"
+                    "new Array('a','a','b'),new Array('C1','C1','C2'), " + DOMAIN + ");"])
+    assert len(again) == 1 and "2 recorded localities here:" in again[0] and links(again[0]) == ["/locality.do?code=C1", "/locality.do?code=C2"], again
 
 
 def test_missing_code_has_no_link():
