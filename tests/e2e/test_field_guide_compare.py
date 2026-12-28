@@ -164,7 +164,7 @@ def test_field_guide_options_row():
     bar = r.text[r.text.index('id="results_tool_bar"'):]
     bar = bar[:bar.index("</nav>")]
     assert "fgImaged" not in bar and "fgCaste" not in bar and "namesView=valid" in bar
-    assert re.match(r"[\d,]+ valid species( of [\d,]+ species)? · [\d,]+ with images", _count_line(r.text)), _count_line(r.text)
+    assert re.match(r"[\d,]+ valid species and subspecies( of [\d,]+ taxa \([^)]*\))? · [\d,]+ with images", _count_line(r.text)), _count_line(r.text)
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
     for id_ in ("fg_imaged", "fg_caste_queen"):

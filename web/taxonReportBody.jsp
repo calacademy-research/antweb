@@ -52,8 +52,8 @@
     // images page in the same view (no place-first order there: that is for species pages).
     boolean genusImagedCells = Rank.GENUS.equals(pageRank) && genusRows != null;
     if (genusImagedCells) {
-      imagesColumnTitle = "Species of the genus in this view with at least one image of the ant, from any specimen in AntWeb (labels are not counted).";
-      imagesDefinition = "Sp. imaged: of the species and subspecies of the genus in this view, how many have at least one image of"
+      imagesColumnTitle = "Taxa of the genus in this view with at least one image of the ant, from any specimen in AntWeb (labels are not counted).";
+      imagesDefinition = "Taxa imaged: of the species, subspecies and morphospecies of the genus in this view, how many have at least one image of"
           + " the ant (head, profile, dorsal or another view) from a specimen collected anywhere in AntWeb. Specimen label"
           + " images are not counted. Click the number to see the genus's images.";
       // sorting by Images follows the number shown (most species imaged first; Taxon.sortTaxa sorted by image counts)
@@ -95,13 +95,13 @@
     // Brian Fisher, 2026-10-28: a species is a valid name or a morphospecies. The Species of a genus row count those only.
     // 2026-11-02: in a place with the views, the Species of a genus row are the species and subspecies of the view.
     if (Rank.GENUS.equals(pageRank) && genusRows != null) {
-      asterixNote = "Species: the species and subspecies of the genus in " + locale + " in this view ("
+      asterixNote = "Taxa: the species, subspecies and morphospecies of the genus in " + locale + " in this view ("
           + StatusSet.choiceLabel(genusRows.choice, "species") + "); a dash when none."
           + (genusRows.showsNotCurated() ? " Not curated: the specimens of the genus collected here (not red-flagged) whose"
               + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus,"
               + " and specimens under names AntCat calls unidentifiable or does not know (unrecognized). Counted once a day (after an upload it catches up the next morning); click the"
               + " number to see those names and their specimens." : "");
-      asterixTitle = "The species and subspecies of the genus in this view";
+      asterixTitle = "The species, subspecies and morphospecies of the genus in this view";
       if ("nospecies".equals(request.getAttribute("heldOnly"))) {   // the column says Specimens (noSpeciesCellHtml)
         asterixNote = "Specimens: the specimen records of the genus in " + locale + " (not red-flagged); none has a species-level identification.";
         asterixTitle = "The specimen records of the genus here";
@@ -112,9 +112,9 @@
           + StatusSet.choiceLabel(subfamilyRows.choice, "genera") + "), the genus rows its page lists in the same view.";
       asterixTitle = "The genera of the subfamily in this view";
     } else if (Rank.GENUS.equals(pageRank)) {
-      asterixNote = "Numbers marked * count the species and subspecies of the genus in " + locale
-          + " that are valid names or morphospecies; names identified only to genus (\"(indet)\") and names AntCat calls"
-          + " unidentifiable or does not know (unrecognized) are not species.";
+      asterixNote = "Numbers marked * count the taxa of the genus in " + locale
+          + ": valid species and subspecies, and morphospecies; names identified only to genus (\"(indet)\") and names AntCat calls"
+          + " unidentifiable or does not know (unrecognized) are not counted.";
       asterixTitle = asterixNote;   // the * tooltip says what the note under the list says (it said "all statuses")
     }
     // The specimens identified to genus only (species lists), linked to the place's specimen search (as "List all
@@ -229,9 +229,9 @@
                 <div class="list_extras specimens"><font size=2><b><a <%= u %> id="sort-genera" href='<%= sortLink + org.calacademy.antweb.ListSort.params("genera", orderBy, orderDir) %>'>Genera</a><%= org.calacademy.antweb.ListSort.arrow("genera", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
          <% } else if (Rank.GENUS.equals(pageRank)) { %>
              <% if ("species".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Species" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
+                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : Rank.GENUS.equals(pageRank) ? "Taxa" : "Species" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
              <% if (genusImagedCells && !listOnly) { u = "images".equals(orderBy) ? underline : ""; %>
-                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Sp. imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
+                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Taxa imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
              <% } %>
              <% if (showNotCuratedColumn) { u = "notCurated".equals(orderBy) ? underline : ""; %>
                 <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies, specimens identified only to genus, and unidentifiable or unrecognized names (counted once a day)" id="sort-notCurated" href='<%= sortLink + org.calacademy.antweb.ListSort.params("notCurated", orderBy, orderDir) %>'>Not curated</a><%= org.calacademy.antweb.ListSort.arrow("notCurated", orderBy, orderDir) %></b></font></div>
@@ -337,7 +337,7 @@
           if (Rank.GENUS.equals(pageRank) && genusRows != null) {
             int viewSpecies = genusRows.species(child.getSubfamily(), child.getGenus());
             subtaxonTotal += viewSpecies - nextSubtaxonCount;
-            childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No species of this genus in this view'>&ndash;</span>"
+            childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No taxon of this genus in this view'>&ndash;</span>"
                 : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(genusRows.choice) + "'><span class='numbers'>" + viewSpecies + "</span></a>";
             // a genus of a museum without a species-level identification: its specimens, linked (D-725, D-727)
             String noSpeciesCell = genusRows.noSpeciesCellHtml(child, overview);
@@ -392,7 +392,7 @@
          int genusImaged = genusImagedCells ? genusRows.imaged(child.getSubfamily(), child.getGenus()) : -1;
          if (genusImaged >= 0) {
            String gi = org.calacademy.antweb.ImagesAnywhere.speciesImagedCell(genusImaged);
-           imageCountStr = genusImaged == 0 ? gi : "<a title='" + genusImaged + (genusImaged == 1 ? " species" : " species") + " of this genus in this view with an image; click to see the images' href='" + AntwebProps.getDomainApp() + "/images.do?" + child.getBrowserParams()
+           imageCountStr = genusImaged == 0 ? gi : "<a title='" + genusImaged + (genusImaged == 1 ? " taxon" : " taxa") + " of this genus in this view with an image; click to see the images' href='" + AntwebProps.getDomainApp() + "/images.do?" + child.getBrowserParams()
                + "&statusSet=" + Html.url(genusRows.choice) + "'>" + gi + "</a>";
          } else if (imagesCell.startsWith("No ")) {
            imageCountStr = imagesCell;

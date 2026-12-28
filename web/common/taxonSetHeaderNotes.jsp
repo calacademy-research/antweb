@@ -24,14 +24,14 @@ if (org.calacademy.antweb.ListView.hasViews(overview)
     aboutList.append("</ul><p>Red-flagged specimens never count, in any view.</p>");
     if (Rank.GENUS.equals(aboutRowRank)) {
         // 2026-11-02 (19:44 and 18:40): Not curated replaces Other specimens; Images on genus rows is "N species imaged".
-        aboutList.append("<p><b>Columns.</b> <b>Species</b>: the species and subspecies of the genus in the chosen view (a dash when none).");
+        aboutList.append("<p><b>Columns.</b> <b>Taxa</b>: the species, subspecies and morphospecies of the genus in the chosen view (a dash when none).");
         if (org.calacademy.antweb.home.PlaceGenusCurationDb.typeAndKey(overview) != null) {
             aboutList.append(" <b>Not curated</b> (views Valid and Curated): the specimens of the genus collected here (not red-flagged) whose"
                 + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus, and specimens"
                 + " under names AntCat calls unidentifiable or does not know (unrecognized). It shows how much of the genus collected here is not yet identified to a curated name. Counted once a day,"
                 + " so after an upload it catches up the next morning; click the number to see those names and their specimens.");
         }
-        aboutList.append(" <b>Images</b>: of the species of the genus in the chosen view, how many have at least one image of the ant"
+        aboutList.append(" <b>Taxa imaged</b>: how many of them have at least one image of the ant"
             + " (from a specimen collected anywhere; label images do not count); click it to see the genus's images."
             + " A genus known here only from specimens identified to genus is listed only in All specimen names.</p>");
     }

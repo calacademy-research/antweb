@@ -134,7 +134,7 @@ def test_browse_header_and_hidden_totals_agree():
     # number of rows it counts in data-rows. The hidden totals are the rows listed, so they equal the header's parts
     # added up, not its species alone.
     said = re.search(r'<h2 class="display_count"[^>]*\bdata-rows="(\d+)"', html)
-    parts = [_n(x) for x in re.findall(r"([\d,]+) (?:species, subspecies (?:and|or) morphospecies|species|names? identified|unidentifiable or unrecognized names?|other names?)", text)]
+    parts = [_n(x) for x in re.findall(r"([\d,]+) (?:tax(?:a|on)|names? identified|unidentifiable or unrecognized names?|other names?)", text)]
     rows = int(said.group(1)) if said else (sum(parts) if parts else n)
     if said and parts and "specimens identified" not in text:   # those are said without a number (D-728)
         assert sum(parts) == rows, f"header {text!r}: its parts add up to {sum(parts)}, it says {rows} rows"
