@@ -147,9 +147,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (28)
+### names (29)
 
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
+- D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
 - D-126 · 2026-10-29 · current · (a) Every genus page has an indet line. (b) A "not recorded from <place>" notice with links. (c) Country...
@@ -6525,6 +6526,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** 116 type pins of Dresden stood under Görlitz (SMNG) in TaxonWorks; without the entry they would have no owner on AntWeb once corrected there.
 - **Status:** current
 - **Applied:** 2026-12-27 16:33 in the Museum Manager of www.antweb.org; recorded in: chat of 2026-12-27
+
+
+### D-731 · 2026-12-27 17:50 · names
+
+- **Decision:** A museum's page and its Valid list say "Valid extant species and subspecies", and the page breaks its species down as "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species". The daily update stores four more counts for each museum (fossil genera, genera without species-level identifications, valid extant names, valid fossil names). Until a museum is counted by the new rule, its page says that its counts are being counted again.
+- **Brian's words:** "The 4,247 should be explicitly described as valid extant species and subspecies, since the fossil species is counted separately."; "Yes, approve the four additional stored counts for all 34 museums and the revised daily counting rules."; "Confirm that the new wording does not appear alongside incompatible old counts before the update."
+- **Reason:** The page counts the fossil species on its own, so the reader must see that the first number leaves it out.
+- **Status:** current
+- **Applied:** `web/overview-body.jsp`, `StatusSet.validHeadingOfMuseum`; definition D-SP-2; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

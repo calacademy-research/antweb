@@ -349,5 +349,44 @@ def test_a_museum_shows_what_it_holds():
     stats = ns.place_stats(page)
     if 'data-view-counted="true"' not in page:
         pytest.skip("CASC's list totals are not counted yet by the daily update")
+    assert 'id="museum-not-counted"' not in page, "the page says its counts are old although they are counted"
     assert stats["genera"] == ns.header_counts(html), (stats, text)
+    # D-731: "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species" add up to Species
+    assert "Valid extant species and subspecies" in page
+    said = re.search(r"([\d,]+) valid extant species and subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
+    assert said, "the museum's page does not say what its species are"
+    assert ns.n(said.group(1)) == stats["valid"], (said.group(0), stats)
+    assert sum(ns.n(x) for x in said.groups() if x) == stats["species"], (said.group(0), stats)
+    valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
+    assert re.match(r"[\d,]+ Valid extant species and subspecies \(of [\d,]+ names held\)$", valid), valid
     assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
+
+
+def test_the_numbers_of_every_museum_are_those_of_its_lists():
+    """Brian Fisher, 27 Dec 2026, 17:50 (D-731): "verify that the museum totals agree with their linked lists". Every
+    museum of the Museums page, each its Genera, Species and Valid extant species against the headers of the lists the
+    numbers open, and the parts of the Species text against their sum. A museum without a species is left out."""
+    wrong, looked_at = [], 0
+    for p in ns.museums():
+        page = ns.fetch(p.page) or ""
+        stats = ns.place_stats(page)
+        if not stats.get("species"):
+            continue
+        if 'data-view-counted="true"' not in page:
+            assert 'id="museum-not-counted"' in page, f"{p.name}: not counted by the rule of today and the page does not say so"
+            continue
+        looked_at += 1
+        genera, species = ns.get(f"/taxonomicPage.do?rank=genus&{p.params}"), ns.get(f"/taxonomicPage.do?rank=species&{p.params}")
+        valid = ns.get(f"/taxonomicPage.do?rank=species&{p.params}&statusSet=valid")
+        found = {"genera": ns.header_counts(genera), "species": ns.header_counts(species), "valid": ns.header(valid)[0] or 0}
+        shown = {k: stats.get(k, 0) for k in found}
+        if found != shown:
+            wrong.append(f"{p.name}: page {shown}, lists {found}")
+        said = re.search(r"([\d,]+) valid extant species (?:and|or) subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
+        parts = [ns.n(x) for x in said.groups() if x] if said else []
+        if not parts or sum(parts) != stats["species"] or parts[0] != stats.get("valid", 0):
+            wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
+    assert not wrong, "\n".join(wrong)
+    if not looked_at:
+        pytest.skip("no museum is counted by the daily update yet")
+

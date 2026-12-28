@@ -466,7 +466,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
   unidentified taxa." (the text on every place page; until 2026-12-27 "living (non-fossil)", the same rule: D-727).
 - **Settled:** 2026-10-20 (place page statistics specification; unchanged 2026-10-28); numbers.md "Counting
   rules", row 23.
-- **Shown:** place pages ("Valid species and subspecies"), lists (view Valid), `statsPage.do`.
+- **Shown:** place pages ("Valid species and subspecies"; on a museum's page and list "Valid extant species and
+  subspecies", because its fossil species are counted apart: D-731), lists (view Valid), `statsPage.do`.
 - **Shared rule:** `PlaceTotals.VALID_CONDITION` (`src/org/calacademy/antweb/home/PlaceTotals.java:378`).
 - **Test:** `inv:place.totals.species`; `junit:StatusChoiceTest`.
 

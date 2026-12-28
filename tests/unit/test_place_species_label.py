@@ -111,7 +111,11 @@ def main():
     body = read("overview-body.jsp")
     rows = dict(re.findall(r'<tr data-stat="(\w+)"[^\n]*?><td class="ps_name">([^<]*)</td>', body))
     assert rows.get("species") == "Species, subspecies and morphospecies", rows.get("species")
-    assert rows.get("valid") == "Valid species and subspecies", rows.get("valid")
+    assert '<td class="ps_name"><%= validName %></td>' in body
+    # a museum's fossil species are counted apart, so its line says extant (Brian Fisher, 27 Dec 2026, 17:50, D-731)
+    assert 'String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";' in body
+    assert '" valid extant species and subspecies"' in body and '" valid fossil species"' in body
+    assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)
     for page in PLACE_PAGES:

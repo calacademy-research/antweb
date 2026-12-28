@@ -270,18 +270,25 @@ body.aw-editing #aw_edit_strip { display: block; }
   String statsIntro = isMuseum ? "These counts reflect the museum's specimens recorded in AntWeb."
       : isProjectOverview ? "These counts reflect this project's species list in AntWeb."
       : "This page documents the ants known from this " + pw + ". The counts reflect the specimens and published records in AntWeb.";
+  // a museum whose lists are not counted by the rule of D-725 yet (until the first count after the release): its page
+  // shows the totals of its record, which the lists may differ from, and says so (Brian Fisher, 17:50: the new wording
+  // not "alongside incompatible old counts")
+  boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);
+  if (museumNotCounted) statsIntro += " <span id=\"museum-not-counted\">Genera and species are being counted again; until that is done they can differ from the lists.</span>";
   int[] held = isMuseum && request.getAttribute("museumHeld") instanceof int[] ? (int[]) request.getAttribute("museumHeld") : new int[] {-1, -1, -1, -1};
   String subfamiliesDef = "Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted.";
   String generaDef = ownViews ? "Valid genera, and the morphogenera on the list."
       : isMuseum ? "Genera represented in the collection, including specimens identified only to genus."
           + (held[0] > 0 ? " " + Formatter.commaFormat(generaShown - held[0]) + " extant and " + Formatter.commaFormat(held[0]) + " fossil." : "")
       : "Valid genera, and morphogenera with a curated morphospecies here. Genera represented here only by specimens without species-level identifications are not counted; they are listed under All specimen names.";
+  // a museum's fossil species are counted apart, so its line says extant (Brian Fisher, 27 Dec 2026, 17:50, D-731)
+  String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";
   String validDef = "Currently valid, formally named" + (ownViews ? "" : ", extant") + " species and subspecies on " + listName
       + ". Excludes morphospecies and unidentified taxa.";
   String speciesDef = ownViews ? "Valid names and the morphospecies on the list."
       : isMuseum ? (held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection."
-          : Formatter.commaFormat(held[2]) + " valid extant " + (held[2] == 1 ? "name" : "names") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
-            + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil " + (held[3] == 1 ? "name" : "names") : "") + ".")
+          : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies" : " valid extant species and subspecies") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
+            + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil species" : "") + ".")
           + " A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
       : "Valid names and curated morphospecies (morphospecies a curator has added to a list). "
           + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")
@@ -367,7 +374,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <tr data-stat="genera-no-species" data-n="<%= held[1] %>" class="ps_sub"><td class="ps_name">Genera without species-level identifications</td><td class="ps_num"><%= noSpeciesCell %></td><td class="ps_def">Genera represented only by specimens that have not been assigned to a recognized species, subspecies or morphospecies.</td></tr>
 <% } %>
 <% if (validShown > 0) { %>
-<tr data-stat="valid" data-n="<%= validShown %>"><td class="ps_name">Valid species and subspecies</td><td class="ps_num"><%= validCell %></td><td class="ps_def"><%= validDef %></td></tr>
+<tr data-stat="valid" data-n="<%= validShown %>"><td class="ps_name"><%= validName %></td><td class="ps_num"><%= validCell %></td><td class="ps_def"><%= validDef %></td></tr>
 <% } %>
 <tr data-stat="species" data-n="<%= speciesShown %>"><td class="ps_name">Species, subspecies and morphospecies</td><td class="ps_num"><%= speciesCell %></td><td class="ps_def"><%= speciesDef %></td></tr>
 <% if (showEndemism) { %>

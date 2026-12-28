@@ -487,9 +487,10 @@ public class StatusSet extends Status {
         return count == 1 ? "species, subspecies or morphospecies" : "species, subspecies and morphospecies";
     }
 
-    /** The Valid header of a museum's species list, whose Species are every species held (D-725), not the curated ones. */
+    /** The Valid header of a museum's species list, whose Species are every species held (D-725), not the curated ones;
+     *  "extant" is said there, because the museum's page counts its fossil species apart (D-731). */
     public static String validHeadingOfMuseum(String heading) {
-        return heading == null ? null : heading.replace(" names, valid and curated)", " names held)");
+        return heading == null ? null : heading.replace(" names, valid and curated)", " names held)").replace("Valid species and subspecies", "Valid extant species and subspecies");
     }
 
     /**
