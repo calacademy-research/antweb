@@ -91,6 +91,7 @@
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>
     </div>
+<%@ include file="/common/editToggle.jsp" %>
     <!-- 
         taxonName:<%= Html.esc(taxon.getTaxonName()) %> 
         details:<%= Html.esc(taxon.getDetails()) %>        
@@ -183,7 +184,7 @@ To do:
     if (LoginMgr.isAdmin(request)) {
       String commonNames = CommonNames.getCommonNames(taxon.getTaxonName());
       //A.log("Common names:" + commonNames);
-      if (commonNames != null) out.println("<br><b>Common Names:</b> " + commonNames + " <br>");
+      if (commonNames != null) out.println("<div class=\"aw_edit_only\"><b>Common Names:</b> " + commonNames + "</div>");
     }
     
     if (desc.containsKey("taxonomichistory")) { %>
@@ -344,6 +345,7 @@ To do:
 
 
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
+<div class="aw_edit_only">
 <br clear=all>
 <p><h3>Admin Information:</h3>
 <div>
@@ -760,6 +762,7 @@ Default Images:
 </div>  <!-- end Admin Information -->
 
 <div class="clear"></div>
+</div> <!-- aw_edit_only -->
 
 <% } %>
 

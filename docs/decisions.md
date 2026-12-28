@@ -1732,8 +1732,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Curator view of public pages (step 6): curators see what the public sees by default; a toggle shows admin/curator information (EXIF on image pages, extra specimen information, [Edit] [History] links); overview pages get an "Edit" button that switches into edit mode.
 - **Brian's words:** "cluttered" (his complaint, as the note reports it)
 - **Reason:** not recorded in the notes.
-- **Status:** current (check: is this built)
-- **Applied:** recorded in: notes 10-28; still to build ("editor mode as a toggle", 22 Dec)
+- **Status:** current
+- **Applied:** `web/common/editToggle.jsp`: place pages since 2026-12-11, taxon and specimen pages since 2026-12-28 (Brian's report of 28 December 07:28); recorded in: notes 10-28
 
 ### D-121 · 2026-10-29 14:02 · images
 
