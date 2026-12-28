@@ -20,8 +20,19 @@ def read(*parts):
         return f.read()
 
 
-def test_switch_is_on_the_images_tab_with_view_images_words():
+def place_page():
+    """The body of a place's Images tab with the two shared pieces where it includes them (2026-12-27: the switch and the
+    script of the small maps are also on a taxon's Images tab)."""
     page = read("web", "taxonomicPageImages-body.jsp")
+    for include, piece in (('<%@ include file="/common/fourthImageSwitch.jsp" %>', "fourthImageSwitch.jsp"),
+                           ('<jsp:include page="/common/rowMaps.jsp" />', "rowMaps.jsp")):
+        assert page.count(include) == 1, include
+        page = page.replace(include, read("web", "common", piece))
+    return page
+
+
+def test_switch_is_on_the_images_tab_with_view_images_words():
+    page = place_page()
     assert 'id="fourth_image"' in page and "Fourth image:" in page
     assert 'id="fourth_label"' in page and ">Label</a>" in page
     assert 'id="fourth_map"' in page and "ImageRowMaps.mapLabel(" in page
@@ -33,11 +44,13 @@ def test_switch_is_on_the_images_tab_with_view_images_words():
 
 
 def test_choice_is_a_parameter_of_the_address_default_label():
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     assert 'request.getParameter(ImageRowMaps.FOURTH)' in page
     assert 'getTargetMinusParam(request, ImageRowMaps.FOURTH)' in page
     # the label link names no parameter: Label is the default; it keeps the Shot of the address
-    assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthTarget\) %>"', page), "the Label link is the address without fourth="
+    assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthLabelTarget\) %>"', page), "the Label link is the address without fourth="
+    assert "fourthNone ? ImageRowMaps.labelTarget(fourthTarget) : fourthTarget" in page and "|| fourthNone ? \"\" : fourthOn" in page, \
+        "with one image a name no choice is marked, and Label opens Shot All"
     assert "session" not in page.split('id="fourth_image"')[1].split("</div>")[0]
 
 
@@ -45,7 +58,7 @@ def test_switch_is_shown_for_every_shot_and_the_map_choice_turns_shot_to_all():
     """2026-12-22 (visitor on staging): the switch only appeared after Shot was set to All, and the default Shot is
     Head, so nobody found it. It is shown on the species and genus views whatever the Shot; choosing the map opens
     Shot All with the map (imgView=a&fourth=map), choosing Label keeps the Shot."""
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     assert "ImageRowMaps.switchOffered(pageRank, fourthPlace)" in page
     assert "ImageRowMaps.offered(thumb_choice, pageRank, fourthPlace)" not in page.split('id="fourth_image"')[0][-1500:], \
         "the switch still waits for Shot All"
@@ -90,7 +103,7 @@ def test_small_maps_are_one_script_shared_with_view_images():
     assert "AntwebSmallMap" in js and "IntersectionObserver" in js and "leaflet" in js
     assert "legend" not in js.lower(), "a small map has no legend"
     view = read("web", "search", "compareImages-body.jsp")
-    place = read("web", "taxonomicPageImages-body.jsp")
+    place = place_page()
     for name, src in (("View images", view), ("the place's Images tab", place)):
         assert 'Asset.url(application, "/common/smallMap.js")' in src, name + " loads the shared small map script"
         assert 'Asset.url(application, "/common/smallMap.css")' in src, name + " loads the shared style"
@@ -104,12 +117,12 @@ def test_switch_looks_the_same_on_both_pages():
     assert "flex-wrap" in css, "the switch wraps at phone width"
     view = read("web", "search", "compareImages-body.jsp")
     assert "sw.className = 'fourth_switch'" in view
-    place = read("web", "taxonomicPageImages-body.jsp")
+    place = place_page()
     assert 'class="fourth_switch"' in place
 
 
 def test_page_says_when_a_map_is_missing_and_why():
-    place = read("web", "taxonomicPageImages-body.jsp")
+    place = place_page()
     assert "No georeferenced specimens here" in place
     # the words of a row left out are in smallMap.js since 2026-12-22 (tests/unit/test_small_map_not_shown.py)
     assert "AntwebSmallMap.NOT_SHOWN" in place and "Map not shown here" in read("web", "common", "smallMap.js")
@@ -169,14 +182,14 @@ def test_bigger_map_is_a_pill_over_the_map():
 def test_zoom_is_capped_so_the_surroundings_show():
     js = read("web", "common", "smallMap.js")
     assert re.search(r"maxZoom:\s*o\.zoomMax \|\| POINTS_ZOOM_MAX", js) and "var POINTS_ZOOM_MAX = 8;" in js, "several places close together are not fitted closer than zoom 8"
-    place = read("web", "taxonomicPageImages-body.jsp")
-    assert "zoomOne: 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
-    assert "zoomOne: 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
+    place = place_page()
+    assert "zoomOne: anywhere ? 5 : 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
+    assert "zoomOne: anywhere ? 5 : 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
     assert "ONE_PLACE_ZOOM = 8" in read("web", "maps", "sdk", "drawMap.js")
 
 
 def test_three_choices_label_map_of_specimen_map_of_species():
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     ids = re.findall(r'<a id="(fourth_\w+)"', page)
     assert ids == ["fourth_label", "fourth_specimen", "fourth_map"], ids
     assert "ImageRowMaps.SPECIMEN_LABEL" in page and "ImageRowMaps.mapLabel(" in page
@@ -224,11 +237,11 @@ def test_small_place_is_the_view_of_every_map_of_the_page():
 
 
 def test_page_passes_one_view_and_the_script_uses_it_only_when_given():
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     assert page.count('request.getAttribute("rowMapsView")') == 1, "the view is read once for the page"
     assert "var placeView = " in page
-    assert re.search(r"AntwebSmallMap\.draw\(box, \{ points: pts, zoomOne: 8, view: placeView \}\)", page), "every species or genus map gets the same view"
-    assert re.search(r"if \(pts && pts\.length && ofSpecimen\) \{ AntwebSmallMap\.draw\(box, \{ points: \[\], marker: pts\[0\], markerTip: key\.toUpperCase\(\), zoomOne: 6 \}\)", page), \
+    assert re.search(r"AntwebSmallMap\.draw\(box, \{ points: pts, zoomOne: anywhere \? 5 : 8, view: placeView \}\)", page), "every species or genus map gets the same view"
+    assert re.search(r"if \(pts && pts\.length && ofSpecimen\) \{ AntwebSmallMap\.draw\(box, \{ points: \[\], marker: pts\[0\], markerTip: key\.toUpperCase\(\), zoomOne: anywhere \? 5 : 6 \}\)", page), \
         "the map of the specimen is as before: no view"
     # View images does not pass a view: its maps are as before
     assert "view:" not in read("web", "search", "compareImages-body.jsp").split("AntwebSmallMap.draw(")[1].split("\n")[0]

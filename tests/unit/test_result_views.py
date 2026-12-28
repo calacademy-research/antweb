@@ -256,14 +256,14 @@ def test_compare_images_chooser_and_change_species():
 
 def test_the_map_of_a_search_says_its_counts_in_plain_words():
     """Item 10: "Specimens:1033 Localities:239 Unique Mappable:228" reads "1,033 specimens at 239 localities; 228
-    localities have coordinates" (Map.statsLine, ResultViewsTest); a locality's popup gets the counts of the search
+    localities have coordinates"; since 27 Dec 2026 "1,033 specimens · 228 unique map points" (MapCountsTest); a locality's popup gets the counts of the search
     there (tests/unit/test_map_popups.py runs the scripts)."""
     java = read("src/org/calacademy/antweb/Map.java")
     # the old shorthand is only read (Map.subtitleHtml: maps kept in the database before the change), never written
     written = [l for l in java.splitlines() if "Unique Mappable" in l and "LIST_SUBTITLE" not in l
                and "(Unique Mappable|Mapped)" not in l and not l.strip().startswith(("//", "*"))]
     assert not written, written
-    assert "setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));" in java
+    assert 'setSubtitle(counted.text("", MapCounts.cutNote(pointsDrawn, counted.points(), false)));' in java
     assert "map.setLocalityCounts(localityCounts(" in read("src/org/calacademy/antweb/search/MapResultsAction.java")
     # written as list literals: "new Array(3)" for a map of one locality would be three empty places, not the number 3
     assert 'return ",[" + specimens + "],[" + species + "]";' in java
@@ -274,14 +274,13 @@ def test_the_map_of_a_search_leads_with_the_number_of_names():
     """2026-12-22 (Brian Fisher: "the number of names should also be listed in bold: 26 names mapped"): the heading of
     a search's map reads "26 names: 4,524 specimens at 401 localities; 373 localities have coordinates". The names are
     counted from the rows the action already holds (no query), by the species list's rule; the stored maps of
-    museums and places (AdvancedSearchAction.getGoogleMap) keep their line."""
-    java = read("src/org/calacademy/antweb/Map.java")
+    museums and places (AdvancedSearchAction.getGoogleMap) have no number of names."""
     # "27 species: ..." for a count, "3 names: ..." for ticked names (wording review, 22 Dec 2026)
-    assert "public static String namesLine(int count, boolean ticked, String line)" in java
-    assert '"%,d %s: "' in java and '"name" : "names"' in java, "the names are not written with separators or the singular"
+    counts = read("src/org/calacademy/antweb/search/ResultCounts.java")
+    assert "static String mapLead(int names, boolean ticked)" in counts and "counts.text(mapLead(names, ticked), " in counts
     action = read("src/org/calacademy/antweb/search/MapResultsAction.java")
     assert "public static int namesMapped(" in action and "AdvancedSearchResults.countsAsSpecies(item)" in action
-    assert "map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, " in action
+    assert "map.setSubtitle(ResultCounts.map(names, ticked, counts, " in action
     body = action[action.index("public static int namesMapped("):]
     body = body[:body.index("\n    }\n")]
     assert "connection" not in body and "Statement" not in body, "the names count asks the database"
@@ -316,7 +315,7 @@ def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
         assert '/search/searchNoResults.jsp' in read(body), body + ": an empty result gives no hints"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     assert 'SearchHints.of(searchParameters)' in action and 'request.setAttribute("searchHints", searchHints)' in action
-    assert "SearchHints.oldNames(searchParameters.getName()" in action, "an old name in the taxon name box gets no hint"
+    assert "search.OldNameNote.html(request)" in empty, "an old name gets no note (D-706)"
     generic = read("src/org/calacademy/antweb/search/GenericSearch.java")
     date = generic[generic.index("protected String getDateSearchString("):]
     assert "SearchHints.yearCondition(" in date[:date.index("\n    }\n")], "a year alone is still compared as a date"

@@ -14,6 +14,7 @@
       if (canEditDesc || (desc.containsKey(thisDesc ))) { %>   
         <% // Then we will do somesomething at least, if only a header with an empty box. %>
         <% // desc, thisDesc and utility are defined in the including jsp (taxonPage-body.jsp) %>
+        <div<%= (canEditDesc && !org.calacademy.antweb.TaxonPages.hasText(desc.get(thisDesc)) && !thisDesc.equals(editField)) ? " class=\"aw_edit_only\"" : "" %>>
         <p><a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3>
 
 <%      String contents = (String) desc.get(thisDesc);     
@@ -27,7 +28,8 @@
               String browserParams = taxon.getBrowserParams();
               //if (AntwebProps.isDevMode()) AntwebUtil.log("taxonImageEditField.jsp taxonName:" + taxon.getTaxonName() + " browserParams:" + browserParams);       
        %>
-         <p><small style="float:left; margin-top:14px; margin-left:5px;"> <a href="description.do?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div></p>
+         <p><small class="aw_edit_only" style="float:left; margin-top:14px; margin-left:5px;"> <a href="description.do?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div></p>
+         <div class="aw_edit_only">
          <html:form method="POST" action='<%= org.calacademy.antweb.util.Csrf.action(request, "descEditImageUpload.do") %>' enctype="multipart/form-data"><%= org.calacademy.antweb.util.Csrf.field(request) %>
            <input type="hidden" name="homePageDirectory" value="curator" />
 <input type="hidden" name="editField" value="images">
@@ -41,12 +43,14 @@
            <input type="submit" class="tool_label"  style="float:none;" value="Submit">
            <div class="clear"></div>
          </html:form>
+         </div>
          <%= (contents != null) ? contents : "" %>       
        <% } %>       
      <% } else { %>
        <% // just output the text %>
          <%= contents %>
      <% } %>
+     </div>
    <% } else { %>
      <% /* Do nothing.  Not a curator and there is no value. */ %>
    <% } %>

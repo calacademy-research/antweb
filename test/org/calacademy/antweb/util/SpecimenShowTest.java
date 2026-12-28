@@ -131,6 +131,59 @@ public class SpecimenShowTest extends TestCase {
         assertTrue(badge, badge.contains("Syntype of Cataulacus (Otomyrmex) regularis var. x Forel, 1892"));   // the status as stored
     }
 
+    /** Brian Fisher, 2026-12-24: the badge names the category of a counted type; a historical or uncertain designation
+     *  (group C) has a badge of its own without the red T; a value that is no type status has none. */
+    public void testTheBadgeSaysTheCategoryAndGroupCHasItsOwnBadge() {
+        String counted = SpecimenShow.typeBadgeFor(APP, true, "Holotype of Pheidole megacephala", 0);
+        assertTrue(counted, counted.contains("id=\"type_badge\"") && counted.contains("has_type_status_icon.png"));
+        assertTrue(counted, counted.contains("id=\"type_category\"") && counted.contains("(name-bearing type)"));
+        assertTrue(SpecimenShow.typeBadgeFor(APP, true, "paratype", 0).contains("(other type material)"));
+        String review = SpecimenShow.typeBadgeFor(APP, false, "Cotypus A. mariae var. natalensis", 0);
+        assertTrue(review, review.contains("id=\"type_review_badge\""));
+        assertTrue(review, review.contains("<b>Type status requires review:</b> Cotypus A. mariae var. natalensis"));
+        assertFalse("no red T on a designation that is not counted", review.contains("has_type_status_icon"));
+        // a red-flagged holotype is not a type (isType false) and is not group C: no badge
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, "holotype", 0));
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, "worker", 0));
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, null, 0));
+        assertFalse(SpecimenShow.typeBadgeFor(APP, false, "type of <b>x", 0).contains("<b>x"));
+    }
+
+    /** A historical type label shows two rows, the AntCat link beside the status, never the red T (2026-12-26). */
+    public void testAHistoricalTypeLabelShowsTwoRows() {
+        String no = "historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897";
+        String b = SpecimenShow.typeBadgeFor(APP, false, no, 430001);
+        assertTrue(b, b.contains("id=\"type_label_badge\"") && b.contains("<b>Type status:</b> Not type material <a id=\"type_antcat\" href=\"https://www.antcat.org/catalog/430001\">(AntCat record)</a><br>"));
+        assertTrue(b, b.contains("<b>Historical type label:</b> \u201CCotypus\u201D \u2014 Strumigenys horvathi Emery, 1897"));
+        assertFalse(b, b.contains("has_type_status_icon") || b.contains("requires review"));
+        String review = "historical type label (requires review): \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D of Crematogaster (Decacrema) captiosa Forel, 1911";
+        b = SpecimenShow.typeBadgeFor(APP, false, review, 0);
+        assertTrue(b, b.contains("id=\"type_review_badge\"") && b.contains("<b>Type status:</b> Requires review"));
+        assertTrue(b, b.contains("qq=Crematogaster+captiosa&amp;"));
+        assertEquals("Requires review<br>Historical type label: \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D \u2014 Crematogaster (Decacrema) captiosa Forel, 1911", SpecimenShow.typeStatusCell(review));
+        assertTrue(SpecimenShow.typeStatusCell("paratype").startsWith("paratype <span class=\"type_category\""));
+        assertEquals("worker", SpecimenShow.typeStatusCell("worker"));
+        assertEquals("", SpecimenShow.typeStatusCell(null));
+        assertFalse(SpecimenShow.typeStatusCell("type of <b>x").contains("<b>x"));
+    }
+
+    /** The two statements of 2026-12-27 (D-717): under review without the red T; the original series with it. */
+    public void testReviewWithoutALabelAndTheOriginalTypeSeries() {
+        String review = "type status requires review: Acropyga oceanica", series = "original type series (role unresolved): Aphaenogaster belti Forel, 1895";
+        String b = SpecimenShow.typeBadgeFor(APP, false, review, 156170);
+        assertTrue(b, b.contains("id=\"type_review_badge\"") && b.contains("<b>Type status:</b> Requires review \u2014 Acropyga oceanica <span"));
+        assertTrue(b, b.contains("(not counted as a type)") && b.contains("https://www.antcat.org/catalog/156170"));
+        assertFalse(b, b.contains("has_type_status_icon") || b.contains("Historical type label"));
+        b = SpecimenShow.typeBadgeFor(APP, true, series, 0);
+        assertTrue(b, b.contains("id=\"type_badge\"") && b.contains("has_type_status_icon"));
+        assertTrue(b, b.contains("Original type series. Individual status as lectotype or paralectotype unresolved. \u2014 Aphaenogaster belti Forel, 1895 <span"));
+        assertTrue(b, b.contains("(other type material)") && b.contains("qq=Aphaenogaster+belti&amp;"));
+        assertEquals("Requires review \u2014 Acropyga oceanica", SpecimenShow.typeStatusCell(review));
+        assertTrue(SpecimenShow.typeStatusCell(series).startsWith("Original type series. Individual status"));
+        assertTrue(SpecimenShow.typeStatusCell(series).endsWith("(other type material)</span>"));
+        assertFalse(SpecimenShow.typeStatusCell("type status requires review: A<b>x").contains("<b>x"));
+    }
+
     public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
         String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
         assertTrue(badge, badge.contains("id=\"type_badge\""));

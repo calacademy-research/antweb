@@ -98,7 +98,7 @@ public enum IdentificationLevel {
     public static IdentificationLevel of(String subfamily, String genus, String species, String status) {
         if (!isGenus(genus)) return subfamilyOf(subfamily, genus).isEmpty() ? FAMILY : SUBFAMILY;
         String sp = low(species);
-        if (sp.isEmpty() || isIndetEpithet(sp) || Status.INDETERMINED.equals(status)) return GENUS;
+        if (sp.isEmpty() || isIndetEpithet(sp) || Status.INDETERMINED.equals(status) || org.calacademy.antweb.util.HybridName.is(sp)) return GENUS;
         if (Status.UNIDENTIFIABLE.equals(status) || Status.UNRECOGNIZED.equals(status)) return NOT_RECOGNIZED;
         return Status.MORPHOTAXON.equals(status) ? MORPHOSPECIES : NAMED_SPECIES;
     }
@@ -129,7 +129,7 @@ public enum IdentificationLevel {
     public static String speciesSql(String alias) {
         String g = "trim(coalesce(" + alias + ".genus, ''))", sp = "lower(trim(coalesce(" + alias + ".species, '')))";
         return " and " + g + " != '' and " + g + " not like '(%' and " + g + " not like '%)%' and lower(" + g + ") not in ('indet', 'undet')"
-            + " and " + sp + " not in ('', '(indet)', 'indet')"
+            + " and " + sp + " not in ('', '(indet)', 'indet') and " + sp + " not regexp '_x_'"   // a hybrid counts for its genus (D-700)
             + " and coalesce(" + alias + ".status, '') not in ('" + Status.INDETERMINED + "', '" + Status.UNIDENTIFIABLE + "', '" + Status.UNRECOGNIZED + "')"
             + antSql(alias);
     }
@@ -147,7 +147,7 @@ public enum IdentificationLevel {
      *  three rows of the rule's table). Other levels: null. */
     public static String unidentifiedName(String subfamily, String genus, String species, String status) {
         switch (of(subfamily, genus, species, status)) {
-            case GENUS: return capital(low(genus)) + " (indet)";
+            case GENUS: return capital(low(genus)) + " " + (org.calacademy.antweb.util.HybridName.is(species) ? org.calacademy.antweb.util.HybridName.shown(low(species)) : "(indet)");
             case SUBFAMILY: return capital(subfamilyOf(subfamily, genus)) + " (indet)";
             case FAMILY: return "Formicidae (indet)";
             default: return null;

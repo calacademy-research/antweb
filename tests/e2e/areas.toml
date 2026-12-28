@@ -40,6 +40,59 @@ paths = [
   "docker-compose.yml",
 ]
 
+[night]
+# Slow tests of uploads, recounts and outlier answers (41 of 68 minutes of the one-at-a-time worker, 26 Dec 2026). A full
+# run of a pull request leaves them out unless the pull request changes one of these areas or paths, or the test itself;
+# the nightly run and a full run started by hand always run them (Brian Fisher, 2026-12-26 19:34: "yes: May I leave
+# those 11 tests out of daytime runs when the change doesn't touch uploads, counts or outliers?"; 19:37: "yes: May I
+# leave those 12 tests out of daytime runs too, on the same condition?"). The release gate
+# works the choice out again (tools/release/gate.py, check 2).
+unless_areas = ["upload", "counts"]
+unless_paths = [
+  "**/*Outlier*",
+  "**/*outlier*",
+  "src/**/*Upload*",
+  "src/**/*Count*",
+  "src/org/calacademy/antweb/home/**",      # the database classes that uploads and recounts write through
+  "src/org/calacademy/antweb/util/UtilDataAction.java",
+  "src/org/calacademy/antweb/util/Scheduler*.java",
+  "src/org/calacademy/antweb/util/DBUtil*.java",
+  "src/org/calacademy/antweb/curate/**",
+  "WEB-INF/**",
+  "db/**",
+  "docker/**",
+  "docker-compose*.yml",
+  "etc/**",
+  "tests/e2e/antweb.py",
+  "tests/e2e/conftest.py",
+]
+tests = [
+  "test_specimen_upload_roundtrip.py::test_specimen_upload_round_trip",
+  "test_specimen_upload_roundtrip.py::test_all_lines_refused_keeps_the_group",
+  "test_specimen_upload_roundtrip.py::test_file_not_utf8_is_refused",
+  "test_specimen_upload_roundtrip.py::test_museum_recount_after_an_upload",
+  "test_old_spelling_upload.py::test_an_old_spelling_is_filed_under_todays_and_a_new_identification_wins",
+  "test_taxonworks_type_label.py::test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_type_status",
+  "test_background_jobs.py::test_upload_answers_at_once_and_shows_progress",
+  "test_background_jobs.py::test_second_upload_goes_to_the_first",
+  "test_count_check.py::test_list_counts_match_the_specimen_records",
+  "test_browser_outlier_answers.py::test_curator_clicks_not_sure_with_a_note",
+  "test_possible_outliers_answers.py::test_an_answer_without_the_form_token_is_refused",
+  # they need the same slow preparation as the three above and would wait for it instead (his yes, 19:37)
+  "test_count_check.py::test_no_real_differences_outside_the_known_findings",
+  "test_count_check.py::test_statspage_tables_equal_the_recount",
+  "test_count_check.py::test_curator_and_artist_pages_equal_the_recount",
+  "test_count_check.py::test_group_pages_equal_the_stored_upload_numbers",
+  "test_count_check.py::test_image_upload_and_orphan_counts_equal_the_recount",
+  "test_possible_outliers_answers.py::test_correct_record_answers_the_row_and_flags_nothing",
+  "test_possible_outliers_answers.py::test_wrong_flags_every_specimen_there_and_reopen_lifts_the_flags",
+  "test_possible_outliers_answers.py::test_an_answered_place_is_on_the_answered_list_with_reopen_for_administrators",
+  "test_possible_outliers_answers.py::test_an_answered_place_takes_no_other_answer_until_it_is_reopened",
+  "test_possible_outliers_answers.py::test_an_answer_of_another_login_settles_the_row_for_the_groups_curators",
+  "test_possible_outliers_answers.py::test_the_flag_of_wrong_is_set_again_after_the_groups_next_upload",
+  "test_browser_outlier_answers.py::test_admin_reopens_from_the_answered_places",
+]
+
 [parallel]
 # Anonymous, read-only tests that never log in: run side by side (pytest-xdist, -n 4). Every other
 # test (logged in, uploads, anything that changes state) runs one at a time in one worker, so the
@@ -55,13 +108,20 @@ tests = [
   "test_api.py",
   "test_browser.py",
   "test_browser_next_batch.py",        # anonymous, read-only: the specimen page's link back to the search (2026-12-22)
+  "test_search_seven_worst.py",        # anonymous, read-only: the worst faults of the search review (2026-12-24)
+  "test_search_faults_b.py",           # read-only: list button names, Enter with one match, empty searches, separators (2026-12-24)
+  "test_search_old_name.py",           # read-only: an old name in the advanced search leads to today's name and to AntCat (2026-12-26)
+  "test_specimen_name_note.py",        # read-only: what kind of name a specimen has: hybrid, genus only (2026-12-26)
+  "test_review_faults_2026_12_27.py",  # read-only: an empty View images, the key of the specimen list's icons (2026-12-27)
   "test_search_code_lists.py",
   "test_search_name_lists.py",
+  "test_names_switch.py",             # the switch Names on View images and Compare images (2026-12-27)
   "test_compare_images.py",
   "test_feedback.py",
   "test_smart_box.py",
   "test_filters_page.py",
   "test_species_table.py",
+  "test_type_review.py",
   "test_place_tools.py",
   "test_lucas_feedback.py",
   "test_check57_removals.py",
@@ -295,6 +355,8 @@ paths = [
 tests = [
   "test_specimen_upload_roundtrip.py",
   "test_upload_line_columns.py",       # the upload line of another group's specimen: AntWeb's columns only (2026-12-24)
+  "test_taxonworks_type_label.py",
+  "test_old_spelling_upload.py",
   "test_numbers_uploads.py",
   "test_upload_list_views.py",
   "test_image_upload.py",
@@ -399,6 +461,8 @@ paths = [
   "src/org/calacademy/antweb/util/NumberChecks.java",
   "src/org/calacademy/antweb/util/StatSet.java",
   "src/org/calacademy/antweb/home/*Count*.java",
+  "src/org/calacademy/antweb/home/PlaceSpecimens.java",
+  "src/org/calacademy/antweb/home/PlaceTotals.java",
   "src/org/calacademy/antweb/home/StatisticsDb.java",
   "src/org/calacademy/antweb/home/GeolocaleTaxon*.java",
   "src/org/calacademy/antweb/home/ProjTaxon*.java",
@@ -423,6 +487,7 @@ tests = [
   "test_count_check.py",
   "test_region_counts.py",
   "test_place_image_counts.py",
+  "test_place_equals_search.py",       # Specimens and Imaged specimens of a place page = the search for the place (2026-12-24)
   "test_numbers_pages.py",             # added by #216
   "test_numbers_live.py",              # live numbers against the place pages (2026-10-22)
   "test_api_numbers.py",               # API counts (2026-10-22)
@@ -480,6 +545,7 @@ paths = [
 tests = [
   "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)
+  "test_place_equals_search.py",       # the place page equals the search for the same place (2026-12-24)
   "test_island_countries.py",          # Hawaii and Galapagos Islands are their own countries: parent's note, API, specimen page, endemics (2026-11-11)
   "test_fossil_page_counts.py",        # Fossil Ants and AntCat list pages name and open their own views (2026-11-11)
   "test_place_pages.py",               # place pages, their lists and species lists (step 2)
@@ -528,12 +594,16 @@ tests = [
   "test_search_code_lists.py",        # pasted code lists, sort, long addresses (2026-10-26)
   "test_search_name_lists.py",        # pasted lists of names and collection codes (2026-12-09)
   "test_search_place_lists.py",       # the box of place names (2026-12-11)
+  "test_names_switch.py",             # the switch Names on View images and Compare images (2026-12-27)
   "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
   "test_feedback.py",                 # the Feedback button and feedback.do (2026-12-19)
   "test_smart_box.py",                # the smart search box and suggest.do (2026-12-19)
   "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
+  "test_type_review.py",              # type categories in search and "Type status requires review" (2026-12-24)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
+  "test_layout_faults.py",            # layout faults of the review of 24 Dec 2026: chips, bars, maps on a phone
+  "test_wide_home_and_images_head.py", # home page over the full width, header of the Images pages (2026-12-27)
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
@@ -613,6 +683,11 @@ tests = [
   "test_specimen_name_history.py",     # added by #212
   "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
   "test_browser_next_batch.py",        # in a browser: the specimen page's link back to the search (2026-12-22)
+  "test_search_seven_worst.py",        # in a browser: Compare images columns, the lists on a phone (2026-12-24)
+  "test_search_faults_b.py",           # read-only: list button names, Enter with one match, empty searches, separators (2026-12-24)
+  "test_search_old_name.py",           # read-only: an old name in the advanced search leads to today's name and to AntCat (2026-12-26)
+  "test_specimen_name_note.py",        # read-only: what kind of name a specimen has: hybrid, genus only (2026-12-26)
+  "test_review_faults_2026_12_27.py",  # read-only: an empty View images, the key of the specimen list's icons (2026-12-27)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 
@@ -634,6 +709,9 @@ paths = [
   "src/org/calacademy/antweb/util/DailyUpdate*.java",
   "src/org/calacademy/antweb/util/JobSummary.java",
   "src/org/calacademy/antweb/util/ServerStatus*.java",
+  "src/org/calacademy/antweb/util/VisitMemory.java",
+  "src/org/calacademy/antweb/util/SessionRequestFilter.java",
+  "src/org/calacademy/antweb/util/MemoryWatch.java",
   "src/org/calacademy/antweb/upload/TaxonWorks*.java",
   "src/org/calacademy/antweb/upload/SpecimenNameUpdate*.java",
   "src/org/calacademy/antweb/curate/NameUpdatesAction.java",
@@ -644,6 +722,7 @@ paths = [
 ]
 tests = [
   "test_admin_pages_rest.py",          # curator and admin pages no test opened, read only (2026-11-03)
+  "test_memory_after_visits.py",       # 280 visits leave no maps or specimens in memory (admin, 2026-12-25)
   "test_admin_switches.py",            # upload down time on and off, admin alerts, password campaign preview (admin, 2026-11-03)
   "test_feedback_management.py",       # feedback.do: status of an answer, tabs, red badge, tsv (admin, 2026-12-23)
   "test_museum_manager.py",            # Museum Manager save, rename, delete with confirmation (admin, 2026-11-03)
@@ -720,6 +799,14 @@ paths = [
   "WEB-INF/struts-config.xml",
   "web/maps/**",
   "src/org/calacademy/antweb/Map.java",
+  "src/org/calacademy/antweb/MapMarks.java",
+  "src/org/calacademy/antweb/MapCounts.java",
+  "src/org/calacademy/antweb/MapLinks.java",
+  "src/org/calacademy/antweb/search/PlaceRows.java",
+  "web/search/placeRows*",
+  "web/documentation/howAntWebCounts*",
+  "src/org/calacademy/antweb/util/TaxonWords.java",
+  "src/org/calacademy/antweb/util/CitationView.java",
   "src/org/calacademy/antweb/home/ObjectMapDb.java",
   "docs/catalog/actions.csv",
   "tests/e2e/linkcheck.py",
@@ -729,6 +816,11 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
+  "test_map_counts.py",                # the numbers over a map and what each opens (2026-12-27)
+  "test_taxa_words.py",                # taxa and their kinds, image coverage, How AntWeb counts (2026-12-28)
+  "test_map_marks.py",                 # red-flagged specimens and possible outliers on the maps (2026-12-27)
+  "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
+  "test_wide_home_and_images_head.py", # home page over the full width, header of the Images pages (2026-12-27)
   "test_home_page_links.py",
   "test_documentation_links.py",
   "test_world_ant_collections.py",

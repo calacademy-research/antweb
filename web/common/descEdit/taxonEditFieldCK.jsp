@@ -19,6 +19,7 @@
       //if (AntwebProps.isDevMode()) AntwebUtil.log("taxonEditFieldCK.jsp header:" + descHeader);       
        %>
 
+     <div<%= (canEditDesc && !org.calacademy.antweb.TaxonPages.hasText(desc.get(thisDesc)) && !thisDesc.equals(editField)) ? " class=\"aw_edit_only\"" : "" %>>
      <p><a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3>
      <% if (canEditDesc) { 
           // A curator or admin (DescEditSafety.canEdit).  So display editable if this is the editField 
@@ -36,7 +37,7 @@
               String targetDo = "description.do";
               if (taxon instanceof Specimen) targetDo = "specimen.do";
          %>
-         <small style="float:left; margin-top: 1px; margin-left:5px;"> <a href="<%= targetDo %>?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div>
+         <small class="aw_edit_only" style="float:left; margin-top: 1px; margin-left:5px;"> <a href="<%= targetDo %>?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div>
          <%= (desc.get(thisDesc) != null) ? desc.get(thisDesc) : "" %>       
          <% }
           }
@@ -44,6 +45,7 @@
        <% // just output the text %>
          <%= desc.get(thisDesc) %>
      <% } %>
+     </div>
    <% } else { %>
      <% /* Do nothing.  Not a curator and there is no value. */ %>
    <% } %>

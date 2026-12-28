@@ -5,7 +5,7 @@ test_numbers_live.py checks these on Madagascar and the genus Pheidole. Here eve
 region, subregion, bioregion, museum, project) is checked on every run, a different place of each kind each day
 (numbers_sample.py), against numbers that the count check validates on every place:
 
-  row 38  taxonomicPage.do header: species list in the view Valid (statusSet=valid) = Valid species / subspecies, and
+  row 38  taxonomicPage.do header: species list in the view Valid (statusSet=valid) = Valid species and subspecies, and
           the views nest (Valid <= Curated <= All specimen names; 2026-11-02: no view lists exactly the rows of Species /
           subspecies / morphospecies, which counts every morphospecies of the list, curated or not);
           genus and subfamily lists with every counted status (all) = Genera / Subfamilies (one rule:
@@ -72,7 +72,7 @@ def stats_of(p):
 
 # The two lists whose views count the fossil names (StatusSet.hasOwnStatusSets): checked on every run, besides the day's
 # places. Their Valid species is a stored list total too (PlaceViewTotalDb.VALID_SPECIES; Fossil Ants 2026-11-11: Valid
-# 856, Species / subspecies / morphospecies 868).
+# 856, Species, subspecies and morphospecies 868).
 OWN_VIEW_LISTS = ("fossilants", "worldants")
 OWN_ROW = re.compile(r'<tr data-stat="(subfamilies|genera|species|valid)" data-n="(\d+)"><td class="ps_name">[^<]*</td>'
                      r'<td class="ps_num"><a href="([^"]+)"')
@@ -80,7 +80,7 @@ OWN_ROW = re.compile(r'<tr data-stat="(subfamilies|genera|species|valid)" data-n
 
 def _own_view_list(project, wrong, slow, checked):
     """Fossil Ants and the AntCat list (Brian Fisher, 2026-11-11: Fossil Ants said Genera 259 beside a list of 258 and
-    "Valid species / subspecies 3" beside a list of 868, and no test looked: the sample leaves these two out, and a
+    "Valid species and subspecies 3" beside a list of 868, and no test looked: the sample leaves these two out, and a
     place whose list totals were never counted was "pending"). Each of the four numbers = the header of the list its own
     link opens = the rows that list shows. For these two an uncounted page is a failure, not pending: the daily update
     counts them, and the count check says so when it did not (inv:place.view.totals)."""
@@ -122,13 +122,13 @@ def _own_view_list(project, wrong, slow, checked):
             wrong.append(f"project {project} {stat}: {shown} on the page, the list it opens says {text!r}")
     # every valid name is in Curated (Fossil Ants has morphospecies besides)
     if "valid" in rows and "species" in rows and rows["valid"][0] > rows["species"][0]:
-        wrong.append(f"project {project}: Valid species {rows['valid'][0]} > Species / subspecies / morphospecies {rows['species'][0]}")
+        wrong.append(f"project {project}: Valid species {rows['valid'][0]} > Species, subspecies and morphospecies {rows['species'][0]}")
     checked.append(f"project {project}")
 
 
 def test_list_headers_equal_place_numbers_of_every_kind():
     """Row 38 (Brian Fisher, 2026-11-04: each place page number is the header of the list it opens): for the day's
-    place of every kind, Subfamilies, Genera and Species / subspecies / morphospecies of the place page = the list
+    place of every kind, Subfamilies, Genera and Species, subspecies and morphospecies of the place page = the list
     headers in the default view (Curated; "/utilData.do?action=placeViewTotals" counts them nightly), Valid species = the
     header in the view Valid (0 when the page shows no Valid row); Valid <= Curated <= All specimen names; every header =
     the rows its page lists. And on every run the two lists with their own views, Fossil Ants and the AntCat list
@@ -142,8 +142,10 @@ def test_list_headers_equal_place_numbers_of_every_kind():
         if "species" not in stats:
             continue
         headers = {}
-        for rank, stat, status in (("subfamily", "subfamilies", "curated"), ("genus", "genera", "curated"),
-                                   ("species", "valid", "valid"), ("species", "species", "curated"), ("species", None, "all")):
+        opens = ns.open_view(p)   # Curated; a museum's lists open with All specimen names (D-725)
+        for rank, stat, status in (("subfamily", "subfamilies", opens), ("genus", "genera", opens),
+                                   ("species", "valid", "valid"), ("species", "species" if opens == "curated" else None, "curated"),
+                                   ("species", "species" if opens == "all" else None, "all")):
             html = ns.fetch(p.list_url(rank, status))
             if html is None:
                 slow.append(f"{p} {rank} {status}")
@@ -160,10 +162,17 @@ def test_list_headers_equal_place_numbers_of_every_kind():
             if stat is None:
                 continue
             expected = stats.get(stat, 0)
+            n = ns.header_counts(html)
             if n != expected:
                 line = f"{p} rank={rank} {status}: header {n}, place page {stat} {expected}"
                 # Subfamilies, Genera and Species follow the list once the nightly has counted the place (PlaceViewTotalDb)
                 (pending if stat in ("subfamilies", "genera", "species") and not stats["_view_counted"] else wrong).append(line)
+        # a museum (D-725): its genera with no species identified are the rows of the list the line opens
+        if p.kind == "museum" and stats.get("genera-no-species"):
+            html = ns.fetch(p.list_url("genus", "all", "&genera=nospecies"))
+            listed = None if html is None else len(ns.list_rows(html))
+            if listed is not None and not listed == ns.header_counts(html) == stats["genera-no-species"]:
+                wrong.append(f"{p}: Genera with no species identified {stats['genera-no-species']}, its list {ns.header(html)}, {listed} rows")
         # the views nest: every Valid name is Curated, every Curated name in All specimen names
         if len(headers) == 3 and not (headers["valid"] <= headers["curated"] <= headers["all"]):
             wrong.append(f"{p}: species headers Valid {headers['valid']}, Curated {headers['curated']}, All {headers['all']}: not nested")
@@ -178,11 +187,11 @@ def test_list_headers_equal_place_numbers_of_every_kind():
 def test_default_list_forgets_the_last_choice():
     """Brian Fisher, 2026-10-29 (kept 2026-10-30 and 11-02): a view chosen on one page is not carried to the next (it
     was kept in the session). The same session first opens a species list with Fossil, then the list without a view:
-    its header is that of the default view, Curated (test_status_choice.py checks the default itself)."""
+    its header is that of the default view (Curated; of a museum All specimen names; test_status_choice.py checks the default itself)."""
     wrong, checked = [], []
     s = ns.new_session()
     for p in places():
-        default = "curated"
+        default = ns.open_view(p)
         if ns.fetch(p.list_url("species", "fossil"), s) is None:
             continue
         html = ns.fetch(f"/taxonomicPage.do?rank=species&{p.params}", s)
@@ -233,9 +242,9 @@ def test_unimaged_names_equal_the_api():
         full = ns.fetch(p.list_url("species", "valid"))
         if not stats.get("valid") or html is None or full is None:
             continue
-        m = re.search(r'<span class="numbers">([\d,]+)</span> Unimaged Species \(out of <span class="numbers">([\d,]+)</span>\)', html)
+        m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
         if not m:
-            wrong.append(f"{p}: isImaged=false without 'U Unimaged Species (out of N)'")
+            wrong.append(f"{p}: isImaged=false without 'U valid species and subspecies without images (out of N)'")
             continue
         unimaged, total = ns.n(m.group(1)), ns.n(m.group(2))
         shown = {r["name"] for r in ns.list_rows(html) if r["name"]}

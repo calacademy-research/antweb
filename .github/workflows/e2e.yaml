@@ -12,6 +12,9 @@ on:
         description: "Full run (every test). Off: the quick run for this branch's changes against master"
         type: boolean
         default: true
+      correction_of:
+        description: "Run id of a full run that failed only because of its tests: only the failed and the corrected tests (tools/release/correction.py)"
+        default: ""
       antweb_url:
         description: "AntWeb to test (write probes are refused on production)"
         default: "https://staging.antweb.org"
@@ -26,11 +29,15 @@ on:
     # labeled: adding the full-e2e label starts a full run (other labels start nothing).
     types: [opened, synchronize, reopened, labeled]
   schedule:
-    - cron: "17 20 * * *"   # daily 13:17 Pacific (PDT); the 5 AM jobs run until ~8 AM since #62
+    # every night, 22:17 Pacific in winter (23:17 in summer), ends before the daily update (05:00): every test, also those
+    # that a pull request's run leaves to the night (areas.toml [night]). Until 26 Dec 2026: 13:17, in the working day
+    - cron: "17 6 * * *"
 
 permissions:
   contents: write
   pull-requests: read
+  actions: read   # a correction run reads the full run it corrects (tools/release/correction.py)
+  checks: read
 
 jobs:
   e2e:
@@ -46,7 +53,7 @@ jobs:
       group: e2e-${{ inputs.antweb_url || 'https://staging.antweb.org' }}
       cancel-in-progress: false
     # Full run about 20 minutes, quick run under 10 (tests/e2e/README.md).
-    timeout-minutes: 75
+    timeout-minutes: 100   # 25 Dec 2026: two full runs of about 75 minutes were stopped before their summary
     env:
       ANTWEB_URL: ${{ inputs.antweb_url || 'https://staging.antweb.org' }}
       ANTWEB_PROBE_WRITE_ACTIONS: ${{ inputs.probe_write_actions || '1' }}
@@ -85,12 +92,20 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           INPUT_FULL: ${{ inputs.full }}
+          CORRECTION_OF: ${{ inputs.correction_of }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           full=false
+          title=
           changed=/tmp/changed-files.txt
           : > "$changed"
+          if [ -n "$CORRECTION_OF" ]; then
+            if [ "$ANTWEB_URL" != "https://staging.antweb.org" ]; then echo "::error::a correction run is for staging"; exit 1; fi
+            echo "E2E_FULL=false" >> "$GITHUB_ENV"
+            python3 tools/release/correction.py --run "$CORRECTION_OF" --sha "$SHA"
+            exit 0
+          fi
           case "$EVENT" in
             schedule) full=true ;;
             workflow_dispatch)
@@ -107,6 +122,11 @@ jobs:
           echo "E2E_FULL=$full" >> "$GITHUB_ENV"
           if [ "$full" = true ]; then
             printf '## Test selection: full run (%s)\n' "$EVENT" >> "$GITHUB_STEP_SUMMARY"
+            # a pull request's full run leaves the slow [night] tests to the night unless it touches what they test
+            case "$EVENT:$title" in
+              "pull_request:Do not merge: staging combo"*) ;;
+              pull_request:*) python3 tests/e2e/select_tests.py --night --changed "$changed" --github ;;
+            esac
           else
             python3 tests/e2e/select_tests.py --changed "$changed" --github
           fi
@@ -169,7 +189,7 @@ jobs:
       # The survey (about 6 minutes) is a report; test_actions.py checks the same pages against the
       # baseline. It runs daily, on demand and for survey/record, not on pull requests.
       - name: Survey (report in the job summary)
-        if: ${{ github.event_name != 'pull_request' || env.MODE != 'test' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
+        if: ${{ (github.event_name != 'pull_request' && inputs.correction_of == '') || env.MODE != 'test' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
         run: python tests/e2e/survey.py
       - name: Record baseline (first run, or mode=record)
         if: ${{ env.MODE == 'record' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
@@ -198,5 +218,5 @@ jobs:
           else
             read -r -a targets <<< "$E2E_TARGETS"
             echo "Quick run, areas: ${E2E_AREAS:-none}; ${#targets[@]} test files"
-            E2E_RUN=quick pytest "${targets[@]}" "${args[@]}"
+            E2E_RUN=$([ -n "${E2E_CORRECTION:-}" ] && echo correction || echo quick) pytest "${targets[@]}" "${args[@]}"
           fi

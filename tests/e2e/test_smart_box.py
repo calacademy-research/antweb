@@ -197,7 +197,9 @@ def test_a_search_for_an_old_name_that_finds_nothing_says_which_name_to_search()
         "resultRank": "specimen"})
     assert r.status_code == 200, r.status_code
     if 'id="search_nothing"' in r.text:     # specimens kept under the old name would be listed instead
-        assert "Specimens are filed under the current valid name: search Linepithema humile." in r.text, "no hint for the old name"
+        # the note links that search and the old name in AntCat (D-706)
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", r.text))
+        assert "Specimens are filed under the current valid name: search Linepithema humile." in text, "no hint for the old name"
 
 
 # ---------- bioregions (Brian Fisher, 2026-12-21): "Malagasy" did nothing in the box ----------
@@ -229,8 +231,11 @@ def test_a_name_in_a_bioregion_becomes_a_search():
 # ---------- a place and then a name (Brian Fisher, 2026-12-23): "Tapinoma Malagasy" worked, "Malagasy Tapinoma" did not ----------
 
 def _searches_listed(text):
-    """The searches (label, address) on the page that Enter opens for a text typed in the box."""
+    """The searches (label, address) on the page that Enter opens for a text typed in the box; None when the text has
+    exactly one match, which Enter opens itself (D-608, 24 Dec 2026)."""
     r = _typed(text)
+    if _title(r).startswith("Specimen list: "):
+        return None
     assert r.status_code == 200 and _title(r) == "Search: %s - AntWeb" % text, (text, r.status_code, _title(r))
     m = re.search(r'<div class="wide_left aw-smart-results">(.*?)</div>', r.text, re.S)
     assert m, "no list of matches for " + text
@@ -247,6 +252,10 @@ def test_a_place_and_then_a_name_is_the_same_search_as_the_name_and_then_the_pla
         assert new == old, (place_first, new, old)
         # Enter: the same page of matches with the same search, not the not-found page
         listed_old, listed_new = _searches_listed(name_first), _searches_listed(place_first)
+        if listed_new is None or listed_old is None:   # the one match, opened itself, whichever word comes first
+            assert listed_new == listed_old and len(new) == 1, (place_first, listed_new, listed_old, new)
+            assert _typed(place_first).url == _typed(name_first).url
+            continue
         assert listed_new and listed_new == listed_old, (place_first, listed_new, listed_old)
         assert label in [l for l, _ in listed_new], listed_new
     r = new_session().get(BASE_URL + "/" + (_suggest("Malagasy Tapinoma").get("combo") or [{"url": "none"}])[0]["url"], timeout=max(TIMEOUT, 120))

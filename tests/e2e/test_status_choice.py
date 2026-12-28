@@ -4,9 +4,9 @@ status choice of 2026-10-30 and the "Names from" selector.
 List pages (taxonomicPage.do, browse.do, images.do) show four buttons, a segmented control (not a menu), the same on
 every kind of list; Fossil only when the list has fossil names in the place (2026-11-02, hidden otherwise):
 
-  valid   Valid               names AntCat calls valid ("N Valid species (of M species, valid and curated)", N = Valid
+  valid   Valid               names AntCat calls valid ("N Valid species and subspecies (of M taxa, valid and curated)", N = Valid
                               species / subspecies of the place page)
-  curated Curated (default)   Valid + curated morphospecies ("N Species (valid and curated)"); vetted, its first
+  curated Curated (default)   Valid + curated morphospecies ("N taxa (S species, T subspecies, M morphospecies), valid and curated"); vetted, its first
                               name, still opens it
   all     All specimen names  Curated + every other morphospecies and indet name ("N species · M names identified only
                               to genus · K unidentifiable or unrecognized names" since 2026-12-23; the parts add up to the rows)
@@ -50,8 +50,9 @@ def places():
 
 
 def default_of(p):
-    """The default view of the place's lists (StatusSet.defaultChoice): Curated everywhere (2026-11-02)."""
-    return "curated"
+    """The default view of the place's lists (StatusSet.defaultChoice): Curated (2026-11-02); a museum's lists open with
+    All specimen names (D-725, 27 Dec 2026)."""
+    return ns.open_view(p)
 
 
 def buttons(html):
@@ -126,13 +127,13 @@ def test_lists_open_with_the_default_of_their_kind_of_place():
 
 
 def test_each_choice_header_equals_the_place_page_number():
-    """Valid = Valid species / subspecies (and its "of M" = Species / subspecies / morphospecies); the views nest
+    """Valid = Valid species and subspecies (and its "of M" = Species, subspecies and morphospecies); the views nest
     (Valid <= Curated <= All specimen names); every header = the rows its page lists; the switch marks the view; its
     words say what the list shows."""
     wrong, stored, checked = [], [], []
     # All specimen names (Brian Fisher, 2026-12-23 15:10): "the header counts species only, then says what else is
     # listed"; ns.header gives the sum of its parts (data-rows), compared with the rows below
-    words = {"valid": "Valid species", "curated": "(valid and curated)", "all": " species", "fossil": "Fossil species"}
+    words = {"valid": "Valid species", "curated": "valid and curated", "all": " tax", "fossil": "Fossil species"}
     for p in places():
         stats = stats_of(p)
         if "species" not in stats:
@@ -149,15 +150,17 @@ def test_each_choice_header_equals_the_place_page_number():
             headers[choice] = n
             if selector(html)[0] != choice:
                 wrong.append(f"{p} {choice}: the selector shows {selector(html)}")
-            if n and words[choice] not in text:
-                wrong.append(f"{p} {choice}: header {text!r} does not say {words[choice]!r}")
+            # a museum's fossil species are counted apart, so its Valid header says extant (27 Dec 2026, D-731)
+            said = "Valid extant species" if choice == "valid" and p.kind == "museum" else words[choice]
+            if n and said not in text:
+                wrong.append(f"{p} {choice}: header {text!r} does not say {said!r}")
             rows = len(ns.list_rows(html))
             if rows != n:
                 wrong.append(f"{p} {choice}: header {text!r}, {rows} rows listed")
             if choice == "valid":
                 if n != stats.get("valid", 0):
                     stored.append(f"{p} valid: header {n}, place page Valid species {stats.get('valid', 0)}")
-                of = re.search(r"\(of ([\d,]+) species, valid and curated\)", text)
+                of = re.search(r"\(of ([\d,]+) taxa(?:, valid and curated| held)\)", text)
                 if n and (not of or ns.n(of.group(1)) != stats["species"]):
                     wrong.append(f"{p} valid: header {text!r}, place page Species {stats['species']}")
         if {"valid", "curated", "all"} <= set(headers) and not headers["valid"] <= headers["curated"] <= headers["all"]:
@@ -314,3 +317,95 @@ def test_genus_browse_and_images_pages_follow_the_choice():
                 if sp is not None and selector(sp)[0] is not None:
                     wrong.append(f"species page /browse.do?{species.group(1)} shows a status selector")
     assert not wrong, f"Madagascar {link} {ns.day_note()}:\n" + "\n".join(wrong)
+
+
+def test_a_museum_shows_what_it_holds():
+    """Brian Fisher, 27 Dec 2026 (D-725, D-726): "for museums: it is an uncurated view to what they have: so if you remove
+    the 5 from the list: how can we know they actually have these exciting records that need to be studied". The lists
+    of CASC open with All specimen names; the genus list's header counts genera, never a placeholder such as
+    "(myrmicinae)"; genera=nospecies lists the genera without species-level identifications, each with its specimens linked to their
+    list; genera=higher the specimens identified only to subfamily or family; the texts of the page do not say "(the number opens it)"."""
+    page = ns.get("/museum.do?museumCode=CASC")
+    assert "the number opens it" not in page and "Select a number to view the corresponding list." in page
+    assert "These counts reflect the museum's specimens recorded in AntWeb." in page
+    assert "Taxon counts include species, subspecies and eligible morphospecies. These counts describe the inventory and may differ from species richness." in page
+    html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
+    assert selector(html)[0] == "all", selector(html)
+    rows, text = ns.header(html)
+    listed = ns.list_rows(html)
+    assert rows == len(listed), (text, len(listed))
+    assert re.match(r"[\d,]+ gen(us|era)( · [\d,]+ without species-level identifications)?( · [\d,]+ names? not in AntCat)?$", text), text
+    held = re.search(r"([\d,]+) without species-level identifications", text)
+    few = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=nospecies")
+    few_rows = ns.list_rows(few)
+    assert re.match(r"[\d,]+ gen(us|era) without species-level identifications( · [\d,]+ specimen records?)?$", ns.header(few)[1]) or not few_rows, ns.header(few)
+    assert len(few_rows) == ns.header_counts(few) == (ns.n(held.group(1)) if held else 0), (text, ns.header(few))
+    for r in few_rows:
+        assert "No specimen here has a species-level identification" in r["html"], r["html"][:300]
+    assert not any(re.search(r">\s*\(", r["html"].split("description.do?")[-1][:200]) for r in listed), "a placeholder row on the genus list"
+    higher = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=higher")
+    assert 'id="held-higher-link"' in html and "identified only to subfamily or family" in ns.header(higher)[1], ns.header(higher)
+    assert all("genera=" not in unescape(b[2]) for b in buttons(few)), "a view button keeps genera=nospecies"
+    curated = ns.header(ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=curated"))[0]
+    assert curated <= ns.header_counts(html), (curated, text)
+    stats = ns.place_stats(page)
+    if 'data-view-counted="true"' not in page:
+        pytest.skip("CASC's list totals are not counted yet by the daily update")
+    assert 'id="museum-not-counted"' not in page, "the page says its counts are old although they are counted"
+    assert stats["genera"] == ns.header_counts(html), (stats, text)
+    # D-731: "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species" add up to Species
+    assert "Valid extant species and subspecies" in page
+    said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+    assert said, "the museum's page does not say what its taxa are"
+    fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4))
+    assert sum(int(said.group(i)) for i in (1, 2, 3)) == stats["species"], (said.group(0), stats)
+    assert int(said.group(1)) + int(said.group(2)) - (ns.n(fossils.group(1)) if fossils else 0) == stats["valid"], (said.group(0), stats)
+    valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
+    assert re.match(r"[\d,]+ Valid extant species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa held\)$", valid), valid
+    assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
+
+
+def test_a_subfamily_list_links_the_specimens_identified_only_to_family():
+    """D-NAM-9 as of 27 Dec 2026 (D-728): "(formicidae)" is no row of the subfamily list of a museum; the link under the
+    header opens the specimens identified only to subfamily or family, so none of them is lost."""
+    html = ns.get("/taxonomicPage.do?rank=subfamily&museumCode=CASC")
+    assert not any(re.search(r">\s*\((?:formicidae|[a-z]+inae)\)", r["html"], re.I) for r in ns.list_rows(html)), "a placeholder row on the subfamily list"
+    link = re.search(r'<a id="held-higher-link" href="([^"]+)"', html)
+    if not link and 'id="held-higher-link"' not in ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC"):
+        pytest.skip("CASC has no specimen identified only to subfamily or family on this server")
+    assert link, "no link to the specimens identified only to subfamily or family"
+    target = unescape(link.group(1))
+    page = ns.get(target[target.index("/taxonomicPage.do"):])
+    assert "identified only to subfamily or family" in ns.header(page)[1], ns.header(page)
+    assert ns.list_rows(page), "the link opens an empty list"
+
+
+def test_the_numbers_of_every_museum_are_those_of_its_lists():
+    """Brian Fisher, 27 Dec 2026, 17:50 (D-731): "verify that the museum totals agree with their linked lists". Every
+    museum of the Museums page, each its Genera, Species and Valid extant species against the headers of the lists the
+    numbers open, and the parts of the Species text against their sum. A museum without a species is left out."""
+    wrong, looked_at = [], 0
+    for p in ns.museums():
+        page = ns.fetch(p.page) or ""
+        stats = ns.place_stats(page)
+        if not stats.get("species"):
+            continue
+        if 'data-view-counted="true"' not in page:
+            assert 'id="museum-not-counted"' in page, f"{p.name}: not counted by the rule of today and the page does not say so"
+            continue
+        looked_at += 1
+        genera, species = ns.get(f"/taxonomicPage.do?rank=genus&{p.params}"), ns.get(f"/taxonomicPage.do?rank=species&{p.params}")
+        valid = ns.get(f"/taxonomicPage.do?rank=species&{p.params}&statusSet=valid")
+        found = {"genera": ns.header_counts(genera), "species": ns.header_counts(species), "valid": ns.header(valid)[0] or 0}
+        shown = {k: stats.get(k, 0) for k in found}
+        if found != shown:
+            wrong.append(f"{p.name}: page {shown}, lists {found}")
+        said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+        parts = [int(x) for x in said.groups()[:3]] if said else []
+        fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4)) if said else None
+        if not parts or sum(parts) != stats["species"] or parts[0] + parts[1] - (ns.n(fossils.group(1)) if fossils else 0) != stats.get("valid", 0):
+            wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
+    assert not wrong, "\n".join(wrong)
+    if not looked_at:
+        pytest.skip("no museum is counted by the daily update yet")
+

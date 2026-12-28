@@ -60,11 +60,11 @@ public class Adm1 extends Geolocale {
     }
 
     public String getPrettyGeorank() {
-      return "state/province";
+      return "adm1";
     }
 
     public String getHeading() {
-      return "State/Province";
+      return "Adm1";
     }
     public String getChildrenHeading() {
       return null;

@@ -21,8 +21,8 @@ import org.apache.commons.logging.LogFactory;
     
 /**
  * /bigMap.do (alias /bigmap.do; dynamicMap.jsp): the large map, opened by "Enlarge Map" under the small maps. One
- * target, tried in this order: taxonName (in the country or adm1 given, else the project; cached by MapMgr unless
- * geolocaleFocus=true; curators' refresh=true drops the cached map), locality (code or name, LocalityDb),
+ * target, tried in this order: taxonName (in the country or adm1 given, else the project; Map.enlarged:
+ * a genus with split dots where species share a locality), locality (code or name, LocalityDb),
  * collection (CollectionDb), specimen (that specimen alone, finding F9), a country or adm1 (countryName, adm1Name
  * with countryName) or museumCode, the last two read pre-computed from object_map (ObjectMapDb, nightly set 5). No
  * parameter: "Enter parameters for a map"; nothing found: "No map found for target:...". Visitors who are not
@@ -198,12 +198,8 @@ public final class BigMapAction extends AntwebAction {
               localityOverview = GeolocaleMgr.getGeolocale(geolocaleId);
             }
 
-            if (!geolocaleFocus) {
-              thisMap = MapMgr.getMap(taxon, localityOverview, connection);
-              //A.log("getMap() 1 thisMap:" + thisMap);
-            } else {            
-              thisMap = new Map(taxon, localityOverview, connection, geolocaleFocus);
-            }
+            // a genus: split dots where species share a locality, as on the map of a search (24 Dec 2026)
+            thisMap = Map.enlarged(taxon, localityOverview, connection, geolocaleFocus);
 
             A.log("getMap() localityOverview:" + localityOverview + " geolocaleFocus:" + geolocaleFocus + " taxon:" + taxon);
 

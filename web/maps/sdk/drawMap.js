@@ -100,7 +100,7 @@
     if (isNaN(y) || isNaN(x)) return null;
 
     const marker = L.circleMarker([y, x], fill ? Object.assign({}, DOT_STYLE, { fillColor: fill }) : DOT_STYLE);
-    if (html) marker.bindPopup(html, { autoClose: true, closeButton: true });
+    if (html) marker.bindPopup(html, { autoClose: true, closeButton: true, maxHeight: 260 });
     marker.on("click", () => marker.openPopup());
     bucket.layer.addLayer(marker);
     bucket.dots.push(marker);
@@ -188,20 +188,40 @@
   }
   global.antwebMapPopup = { popupHtml, formDecode, searchLocalityHref, localityCountsHtml };
 
+  // The popup of a map point: its one locality, or "3 recorded localities here:" and each of the first ten.
+  const LOCALITIES_IN_POPUP = 10;
+  // The same locality sent more than once (a map stored before 27 Dec 2026 has it once per species) is one; collections
+  // are named without a number (D-NUM-9).
+  function placePopupHtml(all, kind) {
+    const parts = [...new Set(all)];
+    if (parts.length < 2) return parts[0] || "";
+    const more = parts.length - LOCALITIES_IN_POPUP;
+    return `<div class="antweb_map_places"><b>${kind === "collection" ? "Collections" : parts.length.toLocaleString("en-US") + " recorded localities"} here:</b>`
+      + parts.slice(0, LOCALITIES_IN_POPUP).map(html => `<div style="margin-top:6px">${html}</div>`).join("")
+      + (more > 0 ? `<div style="margin-top:6px">and ${more.toLocaleString("en-US")} more</div>` : "") + `</div>`;
+  }
+  global.antwebMapPopup.placePopupHtml = placePopupHtml;
+
   // --- Localities (and collections: kind "collection") ---
   // counts (optional): { specimens: [...], species: [...] } of the search at each locality (Map.java, 2026-12-21)
   global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind, counts) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const k = kind === "collection" ? "collection" : "locality";
     const at = global.location || {};
+    // One dot per map point (Brian Fisher, 27 Dec 2026, D-719): the localities recorded at the same coordinates are one
+    // dot, and its popup names each of them (they were dots exactly on top of each other: only the last could be read).
+    const places = new Map();
     for (let i = 0; i < latArray.length; i++) {
       let html = popupHtml(k, nameArray?.[i], codeArray?.[i]);
       if (counts && k === "locality") {
         const more = localityCountsHtml(codeArray?.[i], counts.specimens?.[i], counts.species?.[i], at.pathname, at.search);
         if (more) html = html.replace(/<\/div>$/, more + "</div>");
       }
-      addDot(bucket, latArray[i], lonArray[i], html);
+      const key = placeKey(latArray[i], lonArray[i]) || "row" + i;
+      if (!places.has(key)) places.set(key, { lat: latArray[i], lon: lonArray[i], html: [] });
+      places.get(key).html.push(html);
     }
+    places.forEach(p => addDot(bucket, p.lat, p.lon, placePopupHtml(p.html, k)));
     fitToDots(bucket);
   };
 
@@ -221,9 +241,16 @@
   // Names that are not identified to species ("Pheidole (indet)") come last in the legend, whatever their number of
   // sites, just before the grey line (2026-12-21).
   function isIndetName(name) { return /\((indet|undet)\)/i.test(name); }
-  function speciesColours(names, what) {
-    const counts = new Map();
-    (names || []).forEach(n => { const k = present(n) || "(no name)"; counts.set(k, (counts.get(k) || 0) + 1); });
+  // places (optional): the placeKey of each dot; a name counts each of its places once (a map point is one pair of
+  // coordinates, D-NUM-11: two localities of a species at the same coordinates are one).
+  function speciesColours(names, what, places) {
+    const counts = new Map(), seen = new Set();
+    (names || []).forEach((n, i) => {
+      const k = present(n) || "(no name)", place = places && places[i] ? k + "\t" + places[i] : "";
+      if (place && seen.has(place)) return;
+      if (place) seen.add(place);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
     const order = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     const colour = {}, legend = [];
     if (order.length < 2) {
@@ -249,7 +276,7 @@
   }
   function sciNameHtml(name) {
     let html = "", open = false;
-    String(name == null ? "" : name).split(" ").forEach((word, i) => {
+    String(name == null ? "" : name).replace("_x_", " x ").split(" ").forEach((word, i) => {
       const italic = isNameWord(word);
       if (open && !italic) { html += "</i>"; open = false; }
       if (i) html += " ";
@@ -376,12 +403,12 @@
   }
   // markers: the split dots drawn on this page (they are painted on a canvas, so a browser test finds them here)
   // The legend's line about split dots. The count line over the map of a search says it already ("One dot per
-  // locality, split where species share it.", Map.DOT_PER_LOCALITY; a reviewer on staging, 23 Dec 2026: the two lines
+  // map point, split where species share it.", Map.DOT_PER_POINT; a reviewer on staging, 23 Dec 2026: the two lines
   // contradicted each other): there the legend does not repeat it. A map without that line (a taxon's map, a map
   // by genus) keeps the legend's line, in the same words.
   function splitNote(byGenus, countLine) {
     if (!byGenus && /split where species share it/.test(countLine || "")) return "";
-    return "Split dots: localities that " + (byGenus ? "genera" : "species") + " share.";
+    return "Split dots: map points that " + (byGenus ? "genera" : "species") + " share.";
   }
 
   // The legend of a taxon's map (a genus or subfamily page and its Enlarge Map; a reviewer on staging, 23 Dec 2026:
@@ -389,20 +416,32 @@
   // coordinates, whatever the species: the server keeps the first specimen read there (Map.setPoints). The dots of a
   // name are then not its localities, and the page has no other data to count them from: its legend lists the names
   // with their colours, without a number, and says what a dot is. The map of a search has a dot per species at each
-  // locality (split where they share it) and keeps its counts.
+  // locality (split where they share it) and keeps its counts. So has the enlarged map of a genus since 24 Dec 2026
+  // (dotPerName; Brian Fisher: "use the same rule as the search map, the split dot"): no such sentence there.
   function onePerPlaceNote(byGenus) {
-    return "One dot per locality; where several " + (byGenus ? "genera" : "species") + " share a locality the dot shows one of them.";
+    return "One dot per map point; where several " + (byGenus ? "genera" : "species") + " share a map point the dot shows one of them.";
   }
 
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, markers: [] };
+  // Why the legend's numbers add up to more than the dots (final review, 24 Dec 2026: 331 localities in the legend
+  // of a map of 322): a shared locality is one dot and counts for each of its species. sum: the legend's numbers
+  // together; dots: the dots on the map. Nothing to say when they agree.
+  function sharedNote(byGenus, sum, dots) {
+    const more = sum - dots;
+    if (!(more > 0) || !(dots > 0)) return "";
+    return "A shared map point counts for each of its " + (byGenus ? "genera" : "species") + ": these numbers add up to " + more
+      + " more than the " + dots + (dots === 1 ? " dot" : " dots") + " on the map.";
+  }
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, markers: [] };
 
-  // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
+  // note: the legend's last line; counts false: the names without "(N map points)" (a taxon's map whose page sent
   // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
   // The box keeps a width (production review of 9.5.0, 23 Dec 2026: a long line stretched it over the dots). On a
   // narrow map (a phone) it is closed behind its heading, "Legend (10 names)", and open its list scrolls inside:
   // it was 96 px tall and looked cut off after 7 of 10 names.
-  function addLegend(bucket, legend, splitNote, counts, what) {
+  // sumNote: a second last line, why the numbers add up to more than the dots (sharedNote).
+  function addLegend(bucket, legend, splitNote, counts, what, sumNote) {
     if (!bucket || !legend.length || !L.control) return;
+    bucket.hasLegend = true;
     // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
     // Enlarge Map and the search maps keep it.
     const box0 = bucket.map.getContainer ? bucket.map.getContainer() : null;
@@ -414,25 +453,67 @@
     box.onAdd = function () {
       const div = document.createElement("div");
       div.className = "antweb_map_legend";
+      // up to half of the map's height (production review, 26 Dec 2026: at 240 px the last sentence was cut on a map of 650)
+      const high = Math.max(240, Math.floor((box0 && box0.offsetHeight ? box0.offsetHeight : 0) / 2));
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
-        + (narrow ? "font:12px/1.5 sans-serif;max-width:70vw" : "font:12px/1.5 sans-serif;max-width:260px;max-height:240px;overflow:auto");
+        + "font:12px/1.5 sans-serif;max-width:" + (narrow ? "70vw" : "260px");
       const rows = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
-        + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span>`) + `</div>`).join("")
-        + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "");
+        + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "map point" : "map points"})</span>`) + `</div>`).join("")
+        + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "")
+        + (sumNote && counts !== false ? `<div class="antweb_map_legend_sum" style="margin-top:4px;color:#444">${esc(sumNote)}</div>` : "");
       const names = legend.filter(([name]) => !OTHER_LINE.test(name)).length + (legend.length && OTHER_LINE.test(legend[legend.length - 1][0])
         ? Number((/\((\d+)\)/.exec(legend[legend.length - 1][0]) || [0, 0])[1]) : 0);
-      const tall = box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
-      div.innerHTML = narrow
-        ? `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "names"})</summary>`
-          + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`
-        : rows;
+      const tall = !narrow ? high : box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
+      // closed at first on every large map; a click opens and closes it (Brian Fisher, 27 Dec 2026, D-721: "I think it
+      // should be toggled off and if someone wants to see it they toggle it on"; on a phone since 23 Dec)
+      div.innerHTML = `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "names"})</summary>`
+        + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`;
       // a tap or a scroll in the legend is not one on the map
       if (L.DomEvent && L.DomEvent.disableClickPropagation) { L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div); }
       return div;
     };
     box.addTo(bucket.map);
+    if (!narrow) bucket.legendBox = box;
+  }
+
+  // The corner where the legend hides the fewest dots (the reviewers of 27 Dec 2026: on the map of Eburopone it lay over
+  // Madagascar, where most of the dots are, beside an empty ocean). Lower right as before when no corner is better.
+  // corners: [[position, x, y]], the upper left point of the box in the map; dots: [[x, y]] in the map.
+  // taken: the heights of what stands in the lower corners already (the zoom buttons; the marks' own legend).
+  function legendCorner(width, height, boxWidth, boxHeight, dots, taken) {
+    const { right = 75, left = 75 } = taken || {};
+    const corners = [["bottomright", width - boxWidth - 10, height - boxHeight - right - 10],
+                     ["bottomleft", 10, height - boxHeight - left - 10],
+                     ["topleft", 10, 10]];
+    let best = null;
+    for (const [position, x, y] of corners) {
+      const hidden = dots.filter(d => d[0] > x - 6 && d[0] < x + boxWidth + 6 && d[1] > y - 6 && d[1] < y + boxHeight + 6).length;
+      if (!best || hidden < best.hidden) best = { position, hidden };
+    }
+    return best.position;
+  }
+  global.antwebLegendCorner = legendCorner;
+  function placeLegend(bucket) {
+    if (bucket && bucket.legendTouched) return;   // it has its place
+    const map = bucket && bucket.map, box = bucket && bucket.legendBox;
+    if (!box || !box.getContainer || !map.latLngToContainerPoint || !map.getSize) return;
+    const div = box.getContainer(), size = map.getSize();
+    if (!div || !div.offsetWidth || !size || !size.x) return;
+    // the dots, and the marks of red-flagged specimens and possible outliers (antwebMapMarks)
+    const dots = bucket.dots.filter(d => d.getLatLng).map(d => d.getLatLng()).concat(bucket.marksAt || [])
+      .map(at => { const p = map.latLngToContainerPoint(at); return [p.x, p.y]; });
+    const inCorner = side => {
+      const corner = map.getContainer().querySelector ? map.getContainer().querySelector(".leaflet-bottom.leaflet-" + side) : null;
+      return corner ? corner.offsetHeight - (corner.contains(div) ? div.offsetHeight + 10 : 0) : 75;
+    };
+    // the corner is chosen for the open legend, so it does not move when it is opened
+    const details = div.querySelector ? div.querySelector("details") : null, wasOpen = details && details.open;
+    if (details) details.open = true;
+    const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots, { right: inCorner("right"), left: inCorner("left") });
+    if (details) details.open = wasOpen;
+    if (box.getPosition ? box.getPosition() !== position : position !== "bottomright") box.setPosition(position);
   }
 
   // What a dot of a taxon's map is, said under the map (it stood in the legend and stretched it, 23 Dec 2026).
@@ -460,11 +541,12 @@
   // otherCount: the localities of the grey line "other species (N)", each place once, as the server counted them
   // (Map.LegendCounts.otherLocalities; Brian Fisher, 23 Dec 2026: "count a shared locality once"); without it the
   // numbers of those names are added up, as before.
-  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues, otherCount) {
+  // dotPerName: the enlarged map of a genus (Map.enlarged): the server sent a dot per species at each locality.
+  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues, otherCount, dotPerName) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const byGenus = legendBy === "genus";
     const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
-    const species = speciesColours(groupArray, byGenus ? "genera" : "species");
+    const species = speciesColours(groupArray, byGenus ? "genera" : "species", latArray.map((lat, i) => placeKey(lat, lonArray[i])));
     // The species with fewest sites are drawn last, so a rare one is not hidden under a common one's dots (Brian
     // Fisher, 2026-12-14); the grey "other species" first of all.
     const rank = {};
@@ -496,9 +578,9 @@
     const summary = document.getElementById("map_summary");
     // a taxon's map (it alone passes legendBy) with several names and no dot that names share: one dot per
     // locality, of one of its species; no count per name
-    const onePerPlace = !!legendBy && species.legend.length > 1 && !split.shared.length;
+    const onePerPlace = !!legendBy && !dotPerName && species.legend.length > 1 && !split.shared.length;
     let legend = species.legend, counted = !onePerPlace;
-    if (onePerPlace && countNames && countValues && countNames.length) {
+    if ((onePerPlace || dotPerName) && countNames && countValues && countNames.length) {
       // the server's count of each name's localities in place of the number of its dots; "other species (N)": the
       // localities of the names without a colour of their own, each place once (otherCount)
       const sent = {};
@@ -509,10 +591,19 @@
       legend = legend.map(([name, c, k]) => [name, c, OTHER_LINE.test(name) ? rest : (name in sent ? sent[name] : k)]);
       counted = true;
     }
+    // the dots one can see: one per pair of coordinates (two localities of one species at one spot are one)
+    const seen = new Set(order.map(i => placeKey(latArray[i], lonArray[i])).filter(k => k)).size;
+    const sums = onePerPlace ? "" : sharedNote(byGenus,
+      split.shared.length ? legend.reduce((t, row) => t + (Number(row[2]) || 0), 0) : 0, seen);
     addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
-              counted, byGenus ? "genera" : "names");   // "names": "(indet)" is one of them and is not a species
+              counted, byGenus ? "genera" : "names",   // "names": "(indet)" is one of them and is not a species
+              sums);
     if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
+    // once the map stands still on its dots (the fit can be animated), and a last time when its size was corrected
+    // (below); then the legend stays where it is, whatever the reader does with the map
+    if (bucket.map.once) bucket.map.once("moveend", () => placeLegend(bucket));
     fitToDots(bucket);
+    setTimeout(() => { placeLegend(bucket); bucket.legendTouched = true; }, 1200);
   };
 
   // --- Single Point ---
@@ -520,6 +611,87 @@
     const bucket = initMap(divName, lat, lon, 8);
     addDot(bucket, lat, lon, popupHtml("specimen", name, code, img));
   };
+
+  // --- Marked specimens (Brian Fisher, 27 Dec 2026, D-718; MapMarks.java) ---
+  // Red-flagged specimens (a black dot with a white cross; on no list and in no count) and possible distribution
+  // outliers (a yellow dot with a dark ring), over the dots of the map, for everyone. Each differs from the dots of the
+  // species in shape too, not in colour alone. The map is fitted to its own dots: one wrong coordinate would show half
+  // the world on every small map; the legend's line takes the map to the marks. The small maps have no legend.
+  const MARKS = {
+    outlier: { words: "possible outlier", popup: "Possible outlier: far from the other records of this name",
+      svg: '<circle cx="10" cy="10" r="7.5" fill="#ffd400" stroke="#111" stroke-width="2.5"/>' },
+    flagged: { words: "red-flagged, not counted", popup: "Red-flagged: not counted",
+      svg: '<circle cx="10" cy="10" r="8.5" fill="#111" stroke="#fff" stroke-width="2"/><path d="M6.6 6.6L13.4 13.4M13.4 6.6L6.6 13.4" stroke="#fff" stroke-width="2.2"/>' }
+  };
+  const MARKS_IN_POPUP = 8;
+  function markSvg(kind, size) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true" style="display:block">${MARKS[kind].svg}</svg>`;
+  }
+  // marks: [{ kind, name, code, detail }] at one place
+  function markPopupHtml(marks) {
+    const rows = marks.slice(0, MARKS_IN_POPUP).map(m => `<div style="margin:2px 0"><b>${sciNameHtml(present(m.name))}</b>`
+      + ` <a href="${esc(LINKS.specimen + encodeURIComponent(present(m.code)))}" target="_blank">${esc(present(m.code))}</a>`
+      + (present(m.detail) ? `<br><span class="antweb_map_detail">${esc(present(m.detail))}</span>` : "") + `</div>`).join("");
+    const more = marks.length - MARKS_IN_POPUP;
+    return `<div class="antweb_map_mark">${rows}${more > 0 ? `<div>and ${more} more</div>` : ""}`
+      + `<div style="margin-top:3px"><b>${esc(MARKS[marks[0].kind].popup)}</b></div></div>`;
+  }
+  // The small maps beside a page have no legend: a line under the map says what its marks are (the reviewers of 27 Dec
+  // 2026). One mark alone (a specimen's own map): the words of its popup.
+  function keyUnderMap(bucket, all) {
+    const kinds = ["outlier", "flagged"].filter(k => all[k].length);
+    const box = bucket.map.getContainer ? bucket.map.getContainer() : null;
+    if (!kinds.length || !box || !box.insertAdjacentElement) return;
+    const one = kinds.length === 1 && all[kinds[0]].length === 1 && bucket.dots.length <= 1;
+    const old = box.nextElementSibling;
+    if (old && old.className === "antweb_map_marks_note") old.remove();
+    const p = document.createElement("p");
+    p.className = "antweb_map_marks_note";
+    p.style.cssText = "margin:4px 0 0;font-size:12px;line-height:1.4;color:#444;width:0;min-width:100%";
+    p.innerHTML = kinds.map(k => `<span style="display:inline-block;width:12px;margin-right:4px;vertical-align:-2px">${markSvg(k, 12)}</span>`
+      + esc(one ? MARKS[k].popup : MARKS[k].words)).join("<br>");
+    box.insertAdjacentElement("afterend", p);
+  }
+  global.antwebMapMarks = function (divName, latArray, lonArray, kinds, names, codes, details) {
+    const bucket = mapRegistry[divName];
+    if (!bucket || !L.divIcon || !L.marker) return;
+    const small = isSmallMap(bucket), size = small ? 14 : 20;
+    const places = {}, all = { outlier: [], flagged: [] };
+    latArray.forEach((lat, i) => {
+      const kind = kinds[i], y = parseFloat(lat), x = parseFloat(lonArray[i]);
+      if (!MARKS[kind] || isNaN(y) || isNaN(x)) return;
+      const key = kind + ":" + placeKey(y, x);
+      (places[key] = places[key] || { kind, at: [y, x], marks: [] }).marks.push({ kind, name: names[i], code: codes[i], detail: details[i] });
+      all[kind].push([y, x]);
+      (bucket.marksAt = bucket.marksAt || []).push([y, x]);
+    });
+    Object.values(places).forEach(p => {
+      const marker = L.marker(p.at, { title: MARKS[p.kind].words, alt: MARKS[p.kind].words, zIndexOffset: p.kind === "flagged" ? 1000 : 500,
+        icon: L.divIcon({ className: "antweb_map_" + p.kind, html: markSvg(p.kind, size), iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) });
+      marker.bindPopup(markPopupHtml(p.marks), { autoClose: true, closeButton: true, maxHeight: 260 });
+      bucket.layer.addLayer(marker);
+    });
+    if (small) { keyUnderMap(bucket, all); return; }
+    if (!L.control || !(all.outlier.length + all.flagged.length)) return;
+    const box = L.control({ position: "bottomleft" });
+    box.onAdd = function () {
+      const div = document.createElement("div");
+      div.className = "antweb_map_marks_legend";
+      div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:12px/1.6 sans-serif";
+      const line = (svg, words) => `<span style="display:inline-block;width:14px;margin-right:6px;vertical-align:-2px">${svg}</span>${words}`;
+      div.innerHTML = (bucket.hasLegend ? "" : `<div>${line(`<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="${DOT_STYLE.fillColor}"/></svg>`, "map point")}</div>`)
+        + ["outlier", "flagged"].filter(k => all[k].length).map(k => `<div><button type="button" data-mark="${k}" title="Show on the map"`
+          + ` style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left">${line(markSvg(k, 14), esc(MARKS[k].words) + ` <span style="color:#666">(${all[k].length} ${all[k].length === 1 ? "specimen" : "specimens"})</span>`)}</button></div>`).join("");
+      if (div.querySelectorAll) div.querySelectorAll("button[data-mark]").forEach(b => b.addEventListener("click", () => {
+        const at = all[b.getAttribute("data-mark")];
+        if (at.length === 1) bucket.map.setView(at[0], 4); else bucket.map.fitBounds(at, { padding: [40, 40], maxZoom: 6 });
+      }));
+      if (L.DomEvent && L.DomEvent.disableClickPropagation) { L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div); }
+      return div;
+    };
+    box.addTo(bucket.map);
+  };
+  global.antwebMapMarks.popupHtml = markPopupHtml;
 
   // --- Resize all maps on load ---
   document.addEventListener("DOMContentLoaded", () => {

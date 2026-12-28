@@ -37,6 +37,19 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
 
     private static final Log s_log = LogFactory.getLog(SpecimenUploadParse.class);
 
+    /** Is this combination a valid name itself? It has no other current name (Atta cephalotes: cephalotes is also a genus). */
+    private boolean isValidCombination(String subfamily, String genusName, String speciesName, String subspeciesName) {
+        if (Utility.isBlank(speciesName) || Taxon.isMorphoOrIndet(speciesName)) return false;
+        String name = subfamily + genusName + " " + speciesName + (Utility.isBlank(subspeciesName) ? "" : " " + subspeciesName);
+        try {
+            Taxon taxon = new org.calacademy.antweb.home.TaxonDb(getConnection()).getTaxon(name);
+            return taxon != null && org.calacademy.antweb.Status.VALID.equals(taxon.getStatus());
+        } catch (SQLException e) {
+            s_log.warn("isValidCombination() name:" + name + " e:" + e);
+            return false;
+        }
+    }
+
     /** Is this combination a taxon AntWeb knows with a current valid name from AntCat? (GitHub #95) */
     private boolean isKnownCombination(String subfamily, String genusName, String speciesName, String subspeciesName) {
         if (Utility.isBlank(speciesName) || Taxon.isMorphoOrIndet(speciesName)) return false;
@@ -150,7 +163,14 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
             //String s = (String) specimenItem.get("localitycode");
             //A.log("XXX1 localityCode:" + s);
 
-            theLine = multipleQuotes.subst(theLine, "");
+            // A field in CSV quoting ("a ""b"" c", as TaxonWorks and Excel write it) is read as it was meant (a "b" c),
+            // 2026-12-25; only what is not CSV quoting still loses its triple quotes.
+            String[] fields = theLine.split("\t", -1);
+            for (int i = 0; i < fields.length; i++) {
+                String plain = UploadUtil.csvUnquote(fields[i]);
+                fields[i] = plain != null ? plain : multipleQuotes.subst(fields[i], "");
+            }
+            theLine = String.join("\t", fields);
 
             //s_log.warn("parseLine() theLine:" + theLine);
 
@@ -158,6 +178,7 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
             elements = new ArrayList<>(Arrays.asList(loopComponents));
             int colIndex = 0;
             garbledPending.clear();
+            nameAuthorYear = null;
             placeAtLineStart = getMessageMgr().placeCounts();
 
             for (String next : elements) {
@@ -186,6 +207,12 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
                         /* This code block handles columns and headers as listed and defined in AntwebUpload */
                     if (taxonomyHeaders.contains(col)) {
                             element = element.toLowerCase();
+                        }
+
+                        // a hybrid, "invicta x richteri" (D-700): stored as one word, before the check for spaces
+                        if (col.equals("species")) {
+                            String hybrid = org.calacademy.antweb.util.HybridName.epithet(element);
+                            if (hybrid != null) element = hybrid;
                         }
 
                         if (noWhitespaceHeaders.contains(col) && element.contains(" ")) {
@@ -266,6 +293,12 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
                         //if ("Brazil".equals(s)) A.log("XXX4 localityCode:" + (String) specimenItem.get("localitycode") + " colIndex:" + colIndex);
 
                         boolean otherColumnFound = false;
+
+                        if (isNameAuthorColumn(otherColumns.get(colIndex))) {   // for a name of two or more species (D-693)
+                            nameAuthorYear = element;
+                            ++colIndex;
+                            continue;
+                        }
                          
                         if (otherColumns.get(colIndex).equals("loclongitude")) {
                             otherColumnFound = true;
@@ -425,7 +458,8 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
             // Only a combination AntCat does not know: Atta cephalotes, Solenopsis azteca are real (production 11-07).
             final String fGenus = genusName, fSpecies = speciesName, fSubspecies = subspeciesName, fSubfamily = subfamilyName;
             if (flagSpeciesIsGenusName(speciesName, SpecimenUploadParse::isAntcatAntGenus,
-                () -> isKnownCombination(genusSubfamily(fGenus, fSubfamily), fGenus, fSpecies, fSubspecies))) {
+                () -> isKnownCombination(genusSubfamily(fGenus, fSubfamily), fGenus, fSpecies, fSubspecies)
+                    || isValidCombination(genusSubfamily(fGenus, fSubfamily), fGenus, fSpecies, fSubspecies))) {
               getMessageMgr().addToMessages(MessageMgr.speciesIsGenusName, Html.esc(writtenName.trim()));
             }
             

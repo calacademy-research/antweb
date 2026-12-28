@@ -170,36 +170,40 @@ public class PlaceImageCountDbTest extends TestCase {
 
         PlaceImageCountDb.PlaceImages p = db.read(PlaceImageCountDb.GEOLOCALE, "7");
         assertNotNull(p);
-        // casent1 (h p d l), casent2 (l), casent3 (h f ''); not casent5 (synonym status) nor casent6 (not on the list).
-        assertEquals(8, p.allImages);
-        assertEquals(6, p.antImages);
+        // Since 2026-12-24 (Brian Fisher: the place page equals the search for the same place; PlaceSpecimens) the images
+        // of every ant specimen of the place that is not red-flagged: casent1 (h p d l), casent2 (l), casent3 (h f ''),
+        // and also casent5 (p; filed with the status synonym) and casent6 (h; a name not on Madagascar's list), which
+        // were left out until then (8 images, 2 imaged specimens).
+        assertEquals(10, p.allImages);
+        assertEquals(8, p.antImages);
         assertEquals(2, p.labelImages());
-        assertEquals(2, (int) p.shotImages.get("h"));
+        assertEquals(3, (int) p.shotImages.get("h"));
         assertEquals(1, (int) p.shotImages.get("f"));
         assertEquals(1, (int) p.shotImages.get(""));
-        assertEquals("casent1 and casent3", 2, p.imagedSpecimens);
+        assertEquals("casent1, casent3, casent5 and casent6", 4, p.imagedSpecimens);
         assertEquals("casent2", 1, p.labelOnlySpecimens);
         assertEquals(1, p.labelOnlyImages);
-        assertEquals(3, p.specimensWithImages);
-        assertEquals("6 of the ant (2 head, 1 profile, 1 dorsal, 1 field image, 1 other) and 2 of labels", PlaceImageCountDb.breakdown(p));
-        assertEquals(": 2 head, 1 profile, 1 dorsal, 1 field image, and 1 other", PlaceImageCountDb.antViews(p));
+        assertEquals(5, p.specimensWithImages);
+        assertEquals("8 of the ant (3 head, 2 profile, 1 dorsal, 1 field image, 1 other) and 2 of labels", PlaceImageCountDb.breakdown(p));
+        assertEquals(": 3 head, 2 profile, 1 dorsal, 1 field image, and 1 other", PlaceImageCountDb.antViews(p));
 
         // The numbers on the page: the stale 3,435 and 9,999 are replaced.
-        assertEquals(8, placeRow("geolocale", "id", "7")[0]);
-        assertEquals(2, placeRow("geolocale", "id", "7")[1]);
+        assertEquals(10, placeRow("geolocale", "id", "7")[0]);
+        assertEquals(4, placeRow("geolocale", "id", "7")[1]);
         assertEquals("Comoros: casent4", 1, placeRow("geolocale", "id", "8")[0]);
         assertEquals("Antananarivo: casent1", 4, placeRow("geolocale", "id", "9")[0]);
         assertEquals(1, placeRow("geolocale", "id", "9")[1]);
-        // Africa (since 2026-10-20): the specimens of its countries (Madagascar, Comoros), each counted by
-        // its country's rule: casent1 to casent4 (more in RegionCountDbTest).
-        assertEquals(9, placeRow("geolocale", "id", "1")[0]);
-        assertEquals(3, placeRow("geolocale", "id", "1")[1]);
-        // Museum and bioregion (Brian Fisher, 2026-10-28, as their Specimens): their specimens of a counted status filed
-        // under a name of their list (before: all their specimens, any status: CASC 9 images, 3 imaged; Malagasy 11).
-        assertEquals("casent1, 2, 3 (not casent5, status synonym)", 8, placeRow("museum", "code", "CASC")[0]);
-        assertEquals("casent1, 3", 2, placeRow("museum", "code", "CASC")[1]);
-        assertEquals("casent1 to casent4 and casent6", 10, placeRow("bioregion", "name", "Malagasy")[0]);
-        assertEquals("casent1, 3, 4, 6", 4, placeRow("bioregion", "name", "Malagasy")[1]);
+        // Africa (since 2026-10-20): the specimens of its countries (Madagascar, Comoros), each once: casent1 to
+        // casent6 (more in RegionCountDbTest).
+        assertEquals(11, placeRow("geolocale", "id", "1")[0]);
+        assertEquals(5, placeRow("geolocale", "id", "1")[1]);
+        // Museum and bioregion since 2026-12-24: their own ant specimens that are not red-flagged, whatever their name and
+        // status (from 2026-10-28 until then only those of a counted status under a name of their list: CASC 8 images, 2
+        // imaged; Malagasy 10 and 4).
+        assertEquals("casent1, 2, 3, 5", 9, placeRow("museum", "code", "CASC")[0]);
+        assertEquals("casent1, 3, 5", 3, placeRow("museum", "code", "CASC")[1]);
+        assertEquals("casent1 to casent6", 11, placeRow("bioregion", "name", "Malagasy")[0]);
+        assertEquals("casent1, 3, 4, 5, 6", 5, placeRow("bioregion", "name", "Malagasy")[1]);
         // Project: specimens of the names on its list, anywhere, any status: casent1 to casent5.
         assertEquals(10, placeRow("project", "project_name", "madants")[0]);
         assertEquals(4, placeRow("project", "project_name", "madants")[1]);
@@ -286,11 +290,11 @@ public class PlaceImageCountDbTest extends TestCase {
         specimen("casent7", old, "valid", "Madagascar", null, "Madagascar", "CASC", "Malagasy", "h", "p");
         PlaceImageCountDb db = new PlaceImageCountDb(connection);
         db.updateAll();
-        assertEquals("CASC: 8 + casent7's 2", 10, placeRow("museum", "code", "CASC")[0]);
-        assertEquals(3, placeRow("museum", "code", "CASC")[1]);
-        assertEquals("Malagasy: 10 + 2", 12, placeRow("bioregion", "name", "Malagasy")[0]);
+        assertEquals("CASC: 9 + casent7's 2", 11, placeRow("museum", "code", "CASC")[0]);
+        assertEquals(4, placeRow("museum", "code", "CASC")[1]);
+        assertEquals("Malagasy: 11 + 2", 13, placeRow("bioregion", "name", "Malagasy")[0]);
         assertEquals("madants: 10 + 2", 12, placeRow("project", "project_name", "madants")[0]);
-        assertEquals("Madagascar: the synonym is not on its list (geolocale lists by the very name)", 8, placeRow("geolocale", "id", "7")[0]);
+        assertEquals("Madagascar: 10 + 2 (since 2026-12-24 every ant specimen of the place, whatever its name)", 12, placeRow("geolocale", "id", "7")[0]);
 
         // the Images column of the bioregion's list: SP_B gets casent3 (3), casent4 (1) and casent7 (2)
         org.calacademy.antweb.geolocale.Bioregion malagasy = new org.calacademy.antweb.geolocale.Bioregion();
@@ -372,20 +376,22 @@ public class PlaceImageCountDbTest extends TestCase {
         PlaceImageCountDb db = new PlaceImageCountDb(connection);
         db.updateAll();
         PlaceImageCountDb.PlaceImages p = db.read(PlaceImageCountDb.GEOLOCALE, "7");
-        assertEquals("8 without casent3's 3", 5, p.allImages);
-        assertEquals("6 without casent3's 3", 3, p.antImages);
+        // (the numbers with casent3 since 2026-12-24, PlaceSpecimens: Madagascar 10 and 4, Africa 11 and 5, CASC 9 and 3,
+        // Malagasy 11 and 5)
+        assertEquals("10 without casent3's 3", 7, p.allImages);
+        assertEquals("8 without casent3's 3", 5, p.antImages);
         assertEquals(2, p.labelImages());
-        assertEquals("casent1 only", 1, p.imagedSpecimens);
+        assertEquals("casent1, casent5 and casent6", 3, p.imagedSpecimens);
         assertEquals("casent2", 1, p.labelOnlySpecimens);
         assertNull("casent3's field image is not counted", p.shotImages.get("f"));
-        assertEquals(5, placeRow("geolocale", "id", "7")[0]);
-        assertEquals(1, placeRow("geolocale", "id", "7")[1]);
-        assertEquals("Africa: 9 - 3", 6, placeRow("geolocale", "id", "1")[0]);
-        assertEquals(2, placeRow("geolocale", "id", "1")[1]);
-        assertEquals("CASC: 8 - 3", 5, placeRow("museum", "code", "CASC")[0]);
-        assertEquals(1, placeRow("museum", "code", "CASC")[1]);
-        assertEquals("Malagasy: 10 - 3", 7, placeRow("bioregion", "name", "Malagasy")[0]);
-        assertEquals(3, placeRow("bioregion", "name", "Malagasy")[1]);
+        assertEquals(7, placeRow("geolocale", "id", "7")[0]);
+        assertEquals(3, placeRow("geolocale", "id", "7")[1]);
+        assertEquals("Africa: 11 - 3", 8, placeRow("geolocale", "id", "1")[0]);
+        assertEquals(4, placeRow("geolocale", "id", "1")[1]);
+        assertEquals("CASC: 9 - 3", 6, placeRow("museum", "code", "CASC")[0]);
+        assertEquals(2, placeRow("museum", "code", "CASC")[1]);
+        assertEquals("Malagasy: 11 - 3", 8, placeRow("bioregion", "name", "Malagasy")[0]);
+        assertEquals(4, placeRow("bioregion", "name", "Malagasy")[1]);
         assertEquals("madants: 10 - 3", 7, placeRow("project", "project_name", "madants")[0]);
         assertEquals(3, placeRow("project", "project_name", "madants")[1]);
 
@@ -412,8 +418,8 @@ public class PlaceImageCountDbTest extends TestCase {
         // unflagged again (curated): counted again by the next count
         exec("update specimen set flag = null where code = 'casent3'");
         db.updateAll();
-        assertEquals(8, placeRow("geolocale", "id", "7")[0]);
-        assertEquals(2, placeRow("geolocale", "id", "7")[1]);
+        assertEquals(10, placeRow("geolocale", "id", "7")[0]);
+        assertEquals(4, placeRow("geolocale", "id", "7")[1]);
     }
 
     public void testCountCheckWaitsForTheFirstRun() throws Exception {
@@ -497,6 +503,8 @@ public class PlaceImageCountDbTest extends TestCase {
         for (int i = 0; i < 12; i++) specimen("plain" + i, i % 2 == 0 ? SP_A : SP_B, "valid", "Madagascar", "Antananarivo", "Madagascar", "CASC", "Malagasy");
         exec("update specimen set flag = 'red' where code = 'uga3'");
         exec("update specimen set flag = 'green' where code = 'gha1'");
+        // the bee's own family: since 2026-12-24 the specimen's family decides, as in the search (PlaceSpecimens.counted)
+        exec("update specimen set family = 'apidae', subfamily = 'apinae' where code = 'ken5'");
     }
 
     /** Every row the step writes, without the time it was written: place_image_count and the numbers of the place tables. */
@@ -602,7 +610,7 @@ public class PlaceImageCountDbTest extends TestCase {
         assertTrue(PlaceImageCountDb.listSource(PlaceImageCountDb.MUSEUM, true).contains(" join specimen s on "));
         // the working set: a plain SELECT (no INSERT ... SELECT from specimen, which would lock its rows), temporary tables only
         assertTrue(PlaceImageCountDb.IMAGED_SPECIMENS.startsWith("select s.code, s.taxon_name, s.status, s.country, s.adm1, s.island_country,"
-            + " s.museum, s.bioregion, s.flag from specimen s where exists (select 1 from image i where i.image_of_id = s.code)"));
+            + " s.museum, s.bioregion, s.flag, s.family from specimen s where exists (select 1 from image i where i.image_of_id = s.code)"));
         for (String table : PlaceImageCountDb.WORK_TABLES) {
             String create = PlaceImageCountDb.createWorkTable(table);
             assertTrue(create, create.startsWith("create temporary table " + table + " (primary key (code)"));
@@ -634,39 +642,41 @@ public class PlaceImageCountDbTest extends TestCase {
                 assertEquals(type, rowsOf(oldPlaces), rowsOf(newPlaces));
                 placesOfKind[i] = newPlaces.size();
                 if (PlaceImageCountDb.GEOLOCALE.equals(type)) {
-                    // two states named Central: each by its country. Kenya's: ken1 (h, p), ken2 (l); not ken4 (genus), ken5
-                    // (a bee), syn1 (a synonym is not on a geolocale list). Uganda's: uga1 (h), uga4 (d); not uga2 (not on
-                    // the list) nor uga3 (red flag).
-                    assertEquals(3, newPlaces.get("11").allImages);
-                    assertEquals(1, newPlaces.get("11").imagedSpecimens);
+                    // Since 2026-12-24 (Brian Fisher: the place page equals the search; PlaceSpecimens): every ant specimen
+                    // of the place that is not red-flagged, whatever its name, its status and the place's list.
+                    // Two states named Central: each by its country. Kenya's: ken1 (h, p), ken2 (l), ken4 (h; identified to
+                    // genus), syn1 (h, l; filed under a synonym); not ken5 (a bee). Uganda's: uga1 (h), uga2 (h; a name not
+                    // on the list), uga4 (d); not uga3 (red flag).
+                    assertEquals(6, newPlaces.get("11").allImages);
+                    assertEquals(3, newPlaces.get("11").imagedSpecimens);
                     assertEquals(1, newPlaces.get("11").labelOnlySpecimens);
-                    assertEquals(2, newPlaces.get("13").allImages);
-                    assertEquals(2, newPlaces.get("13").imagedSpecimens);
-                    // Uganda itself: uga1 only (SP_A is on Central's list, not on Uganda's)
-                    assertEquals(1, newPlaces.get("12").allImages);
-                    // Kenya: ken1 (2), ken2 (1), ken6 (2), nomus (1)
-                    assertEquals(6, newPlaces.get("10").allImages);
+                    assertEquals(3, newPlaces.get("13").allImages);
+                    assertEquals(3, newPlaces.get("13").imagedSpecimens);
+                    // Uganda itself: the same three
+                    assertEquals(3, newPlaces.get("12").allImages);
+                    // Kenya: ken1 (2), ken2 (1), ken4 (1), ken6 (2), syn1 (2), nomus (1)
+                    assertEquals(9, newPlaces.get("10").allImages);
                     assertEquals("ken1's p and ken6's ' P '", 2, (int) newPlaces.get("10").shotImages.get("p"));
-                    assertEquals("ken2's l and ken6's 'L'", 2, (int) newPlaces.get("10").shotImages.get("l"));
-                    // Comoros: casent4 and mix1; Madagascar (island): its 8 and mix1; Reunion (island): reu1
+                    assertEquals("ken2's l, ken6's 'L' and syn1's l", 3, (int) newPlaces.get("10").shotImages.get("l"));
+                    // Comoros: casent4 and mix1; Madagascar (island): its 10 and mix1; Reunion (island): reu1
                     assertEquals(2, newPlaces.get("8").allImages);
-                    assertEquals(9, newPlaces.get("7").allImages);
+                    assertEquals(11, newPlaces.get("7").allImages);
                     assertEquals(2, newPlaces.get("16").allImages);
-                    // Ghana: gha1 (2, green flag), gha2 (1, unidentifiable); not gha3 (excluded)
-                    assertEquals(3, newPlaces.get("14").allImages);
-                    // Eastern Africa (its list: SP_B only): casent3 (3), casent4 (1), mix1 (1, once), reu1 (2), ken2 (1), ken6 (2),
-                    // nomus (1), uga1 (1); not Somalia's som1 (the country is not valid)
-                    assertEquals(12, newPlaces.get("2").allImages);
-                    assertEquals("mix1 once, though Comoros and Madagascar both count it", 8, newPlaces.get("2").specimensWithImages);
-                    assertEquals("Western Africa: Ghana's", 3, newPlaces.get("3").allImages);
+                    // Ghana: gha1 (2, green flag), gha2 (1, unidentifiable), gha3 (1; the status "excluded" too: any status)
+                    assertEquals(4, newPlaces.get("14").allImages);
+                    // Eastern Africa: the specimens of its valid countries, each once: Madagascar's 11 (with mix1), casent4 (1),
+                    // Kenya's 9, Uganda's 3, reu1 (2); not Somalia's som1 (the country is not valid)
+                    assertEquals(26, newPlaces.get("2").allImages);
+                    assertEquals("mix1 once, though Comoros and Madagascar both count it", 17, newPlaces.get("2").specimensWithImages);
+                    assertEquals("Western Africa: Ghana's", 4, newPlaces.get("3").allImages);
+                    assertEquals("Africa: its two subregions", 30, newPlaces.get("1").allImages);
                     assertNull("Asia has no images", newPlaces.get("4"));
                     assertNull("an adm1 or country without counted images has no rows", newPlaces.get("15"));
                     assertEquals("Somalia's own page counts som1", 1, newPlaces.get("17").allImages);
                 }
                 if (PlaceImageCountDb.MUSEUM.equals(type)) {
-                    // MCZC (list: SP_B, the bee): casent4 (1), ken2 (1), ken6 (2), uga1 (1), syn1 (2, under the valid name);
-                    // not uga2 (SP_C), uga3 (red), ken3 (no image)
-                    assertEquals(7, newPlaces.get("MCZC").allImages);
+                    // MCZC: casent4 (1), ken2 (1), ken6 (2), uga1 (1), uga2 (1), syn1 (2); not uga3 (red), ken3 (no image)
+                    assertEquals(8, newPlaces.get("MCZC").allImages);
                     assertNull(newPlaces.get("EMPTY"));
                 }
                 if (PlaceImageCountDb.PROJECT.equals(type)) {
@@ -693,7 +703,7 @@ public class PlaceImageCountDbTest extends TestCase {
         String line = new PlaceImageCountDb(connection).updateAll();
         assertTrue(line, line.startsWith("Place image counts: imaged specimens 23 in "));
         String byNew = written();
-        assertTrue(byNew, byNew.contains("geolocale|11|*all|3|2\n"));
+        assertTrue(byNew, byNew.contains("geolocale|11|*all|6|4\n"));
         assertTrue(byNew, byNew.contains("museum|EMPTY|0|0\n"));
         for (String table : PlaceImageCountDb.WORK_TABLES) assertFalse(table + " is dropped", tableThere(table));
 
@@ -773,14 +783,14 @@ public class PlaceImageCountDbTest extends TestCase {
         PlaceImageCountDb.Comparison stale = new PlaceImageCountDb(connection).compare();
         assertEquals(stale.lines.toString(), 0, stale.differing);
         assertEquals("Ghana, Western Africa, Africa; Afrotropical; CASC; madants, allantwebants: " + stale.lines, 7, stale.storedDiffering);
-        assertTrue(stale.lines.toString(), stale.lines.contains("geolocale 14: counted now *all 4/2, *ant 3/2, *label_only 0/0, d 1/1, h 2/2, l 1/1;"
-            + " stored *all 3/2, *ant 2/2, *label_only 0/0, d 1/1, h 1/1, l 1/1; on the page 3 images, 2 imaged specimens."));
+        assertTrue(stale.lines.toString(), stale.lines.contains("geolocale 14: counted now *all 5/3, *ant 4/3, *label_only 0/0, d 1/1, h 3/3, l 1/1;"
+            + " stored *all 4/3, *ant 3/3, *label_only 0/0, d 1/1, h 2/2, l 1/1; on the page 4 images, 3 imaged specimens."));
         exec("delete from image where id = 901");
 
         // a working set without casent1: every place that counts casent1 differs, each named
         PlaceImageCountDb.Comparison wrong = new WrongWorkingSet(connection).compare();
-        assertEquals("Madagascar, Antananarivo, Africa; Malagasy; CASC; madants, kenyaants, allantwebants: " + wrong.lines, 8, wrong.differing);
-        assertTrue(wrong.summary(), wrong.summary().startsWith(PlaceImageCountDb.COMPARE_LOG + " the old and the new statements DIFFER for 8 places"));
+        assertEquals("Madagascar, Antananarivo, Eastern Africa, Africa; Malagasy; CASC; madants, kenyaants, allantwebants: " + wrong.lines, 9, wrong.differing);
+        assertTrue(wrong.summary(), wrong.summary().startsWith(PlaceImageCountDb.COMPARE_LOG + " the old and the new statements DIFFER for 9 places"));
         assertTrue(wrong.lines.toString(), wrong.lines.contains("geolocale 9: old statements *all 4/1, *ant 3/1, *label_only 0/0, d 1/1, h 1/1, l 1/1, p 1/1;"
             + " new statements no rows."));
 

@@ -96,9 +96,8 @@ def test_download_title_gives_the_cap_of_this_visitor():
 
 def test_map_line_numbers_use_one_locale():
     src = read("src/org/calacademy/antweb/Map.java")
-    body = src[src.index("public static String statsLine("):]
-    body = body[:body.index("\n    }")]
-    assert body.count("String.format(") == body.count("String.format(java.util.Locale.US, ") > 0
+    body = read("src/org/calacademy/antweb/MapCounts.java")   # the line is written there since 27 Dec 2026
+    assert body.count("String.format(") == body.count("String.format(Locale.US, ") > 0
     assert "a value of 0 indicates that just run it without sorting" not in src
 
 

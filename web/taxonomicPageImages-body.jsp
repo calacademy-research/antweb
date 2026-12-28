@@ -20,6 +20,8 @@
     String pageRank = request.getParameter("rank");
 
     TaxaPage taxaPage = (TaxaPage) request.getAttribute("taxaPage");
+    // the specimens of the names that are on the page without being on the list (ImagesAnywhere.tileCounts)
+    if (taxaPage != null && taxaPage.getPlaceSpecimens() != null) request.setAttribute(PlaceTaxonNotes.PLACE_SPECIMENS, taxaPage.getPlaceSpecimens());
 %>
 
 <bean:define id="showNav" value="taxonomic"/>
@@ -27,9 +29,9 @@
 <%
    //AntwebUtil.log("error", "taxonomicPageImages-body.jsp title:" + title + " project:" + project);  
 
-    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
+    // The shot view of the address (imgView=), else the last choice, else Head (D-702).
     String head = "h";
-    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+    String thumb_choice = HttpUtil.shotView(request);
 
     // An overview is a Museum, Bioregion, Geolocale, (Project?).
     Overview overview = OverviewMgr.getOverview(request);
@@ -61,16 +63,38 @@
     for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) {
         if (ImagesAnywhere.isImaged(imgChild, ruleImaged)) ++imagedChildrenCount;
     }
+    // All specimen names (27 Dec 2026): "Dolichoderus (indet)" was counted as a species ("192 Species imaged (out of 274
+    // species)", 191 and 273 species): only species count (D-NUM-5), the other names are said after them, as on the list.
+    String imagedAlsoListed = "";
+    int headImaged = imagedChildrenCount, headTotal = childrenCount;   // the header only: the pages of pictures keep every name
+    boolean headSaysOtherNames = org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(taxaPage.getStatusSetStr(), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName());
+    if (headSaysOtherNames) {
+        ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) imagedNames.add(c);
+        org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(childrenList);
+        org.calacademy.antweb.home.PlaceNameGroups.Tally imagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames);
+        headImaged = imagedTally.species;
+        headTotal = listedNames.species;
+        imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
+    }
+    // a museum's genera and subfamilies in All specimen names: as its list's header, without the placeholders (D-725)
+    org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldListed = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, childrenList, null);
+    if (heldListed != null) {
+        ArrayList<Taxon> heldNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) heldNames.add(c);
+        headImaged = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, heldNames, null).counted;
+        headTotal = heldListed.counted;
+    }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
-    String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), imagedChildrenCount, childrenCount,
+    String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), headImaged, headTotal,
         Rank.getPluralRank(pageRank), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName(),
         StatusSet.fossilSubfamilies(request)));
 %>
 
   <div id="totals_and_tools_container">
-    <div id="totals_and_tools">
-        <h2 class="display_count" data-imaged="<%= imagedChildrenCount %>" data-total="<%= childrenCount %>"><%= imagedHeading %></h2>
+    <div id="totals_and_tools" class="images_head">
+        <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= imagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %></h2>
         <p class="image_source_note">Each name is shown with its best images in AntWeb, which may be of a specimen collected elsewhere.</p>
 <%
     if (false && overview instanceof Geolocale) { 
@@ -108,23 +132,15 @@
     // 2026-12-22 (visitor on staging): shown whatever the Shot (behind Shot "All" nobody found it; Head is the
     // default). The map choice opens Shot "All" with the map (imgView=a&fourth=map); Label keeps the Shot.
     if (ImageRowMaps.switchOffered(pageRank, fourthPlace)) {
-      // 2026-12-22 (Brian Fisher: "what about the map of specimen?"): three choices, as View images: Label, Map of
-      // specimen (fourth=specimen: where the specimen of the row's photographs was collected), Map of species or genus.
-      String fourthShown = ImageRowMaps.shown(thumb_choice, request.getParameter(ImageRowMaps.FOURTH));
-      boolean fourthMapShown = ImageRowMaps.MAP.equals(fourthShown);
-      boolean fourthSpecimenShown = ImageRowMaps.SPECIMEN.equals(fourthShown);
-      String fourthTarget = HttpUtil.getTargetMinusParam(request, ImageRowMaps.FOURTH);
-      String fourthMapTarget = ImageRowMaps.mapTarget(fourthTarget, ImageRowMaps.MAP);
-      String fourthSpecimenTarget = ImageRowMaps.mapTarget(fourthTarget, ImageRowMaps.SPECIMEN);
-      String fourthOn = " aria-current=\"true\""; %>
-    <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
-    <div id="fourth_image" role="group" aria-label="Fourth image"><span>Fourth image:</span>
-      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= fourthMapShown || fourthSpecimenShown ? "" : fourthOn %> title="The specimen's label">Label</a><a id="fourth_specimen" href="<%= Html.escAttr(fourthSpecimenTarget) %>" rel="nofollow"<%= fourthSpecimenShown ? fourthOn : "" %> title="A small map of where the specimen in the photographs was collected, which may be elsewhere (shown with Shot: All)"><%= ImageRowMaps.SPECIMEN_LABEL %></a><a id="fourth_map" href="<%= Html.escAttr(fourthMapTarget) %>" rel="nofollow"<%= fourthMapShown ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here (shown with Shot: All)"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
-    </div>
+      String fourthRows = pageRank;
+      String fourthWhere = "here";
+      String fourthShown = ImageRowMaps.shown(thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
+    <%@ include file="/common/fourthImageSwitch.jsp" %>
 <%  } %>
     <div class="clear"></div>
   </div>
 
+	<% String unImagedChoice = taxaPage.getStatusSetStr(); %>
 	<%@ include file="/unImagedTaxa.jsp" %>  
 
 </div>
@@ -193,56 +209,6 @@
 
 <input type="text" id="imaged_taxa_count" value="<%= imgCount %>" />
 <div class="clear"></div>
-<%  // The small maps of the rows (fourth=map, fourth=specimen): the places of every row from one query (TaxaPageAction,
-    // ImageRowMaps.load, loadSpecimens), drawn as each row scrolls into view (common/smallMap.js, as View images).
-    String rowMapsJson = (String) request.getAttribute("rowMapsJson");
-    String rowMapsView = (String) request.getAttribute("rowMapsView");   // numbers only (ImageRowMaps.placeViewJson)
-    if (rowMapsJson != null) { %>
-<script id="row_maps_data" type="application/json"><%= rowMapsJson %></script>
-<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.js") %>"></script>
-<script>
-(function () {
-  var data = JSON.parse(document.getElementById('row_maps_data').textContent);
-  var boxes = document.querySelectorAll('.row_map');
-  var ofSpecimen = <%= ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")) %>;
-  // a small place: its box, the one view of every map of the page (ImageRowMaps.placeView); null for a large place
-  var placeView = <%= rowMapsView == null ? "null" : rowMapsView %>;
-  // cut: the page has more map points than its maps hold; the rows left out say so, and one line above the first
-  // row counts them (a map of the specimen is never cut)
-  var rowKeys = [];
-  for (var k = 0; k < boxes.length; k++) rowKeys.push(boxes[k].getAttribute('data-key'));
-  var notShown = ofSpecimen ? [] : AntwebSmallMap.notShownKeys(data, rowKeys);
-  var notice = document.getElementById('row_maps_notice');
-  var noticeLine = AntwebSmallMap.notShownNotice(notShown.length, boxes.length);
-  if (notice && noticeLine) { notice.textContent = noticeLine; notice.style.display = ''; }
-  for (var i = 0; i < boxes.length; i++) {
-    var box = boxes[i], key = box.getAttribute('data-key'), pts = (data.points || {})[key];
-    // one place: its surroundings stay in view (a species' place zoom 8, as the small maps of taxon pages; a
-    // specimen's place, which may be anywhere, zoom 6, as View images' map of the specimen)
-    if (pts && pts.length && ofSpecimen) { AntwebSmallMap.draw(box, { points: [], marker: pts[0], markerTip: key.toUpperCase(), zoomOne: 6 }); continue; }
-    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8, view: placeView }); continue; }
-    var note = document.createElement('div');
-    note.className = 'row_map_note';
-    if (ofSpecimen) { note.textContent = 'No coordinates for this specimen'; box.appendChild(note); box.parentNode.className += ' row_map_none'; continue; }
-    if (data.cut) {
-      // the words, then the row's own Bigger map link
-      var words = document.createElement('span');
-      words.textContent = AntwebSmallMap.NOT_SHOWN + ' ';
-      var rowBig = box.parentNode.querySelector('.row_map_link a');
-      if (rowBig) {
-        var big = document.createElement('a');
-        big.rel = 'nofollow';
-        big.href = rowBig.href;
-        big.textContent = 'Bigger map';
-        words.appendChild(big);
-      }
-      note.appendChild(words);
-      box.parentNode.className += ' row_map_cut';
-    } else note.textContent = 'No georeferenced specimens here';
-    box.appendChild(note);
-  }
-})();
-</script>
-<%  } %>
+<jsp:include page="/common/rowMaps.jsp" />
 <%@ include file="/common/imagesDefinition.jsp" %>
 </div>

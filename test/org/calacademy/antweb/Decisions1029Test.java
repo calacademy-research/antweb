@@ -118,6 +118,40 @@ public class Decisions1029Test extends TestCase {
         assertTrue(page, page.contains(">Nothing in the report needs your attention.</p>"));
     }
 
+    /** D-690: a year alone that a spreadsheet turned into a date of 1905. */
+    public void testAYearChangedToADateOf1905() {
+        assertEquals(1940, DateUtil.yearReadAsDayNumber("1905-04-23", "1905-04-23"));
+        assertEquals(1940, DateUtil.yearReadAsDayNumber(" 4/23/1905 ", "1905-04-23"));
+        assertEquals(1940, DateUtil.yearReadAsDayNumber("23-Apr-1905", "1905-04-23"));
+        assertEquals(1940, DateUtil.yearReadAsDayNumber("1905-04-23 00:00:00", "1905-04-23"));
+        assertEquals(1940, DateUtil.yearReadAsDayNumber("1905-04-23T00:00:00Z", "1905-04-23"));
+        assertEquals(1850, DateUtil.yearReadAsDayNumber("1905-01-23", "1905-01-23"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1905-01-22", "1905-01-22"));
+        assertEquals(2026, DateUtil.yearReadAsDayNumber("1905-07-18", "1905-07-18"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1905-12-31", "1905-12-31"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1906-04-23", "1906-04-23"));
+        // a month or a year alone was not made by a spreadsheet; a range neither
+        assertEquals(0, DateUtil.yearReadAsDayNumber("May 1905", "1905-05-01"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1905-05", "1905-05-01"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1905-05-00", "1905-05-01"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber("1-5 May 1905", "1905-05-01"));
+        assertEquals(0, DateUtil.yearReadAsDayNumber(null, null));
+        String row = AntwebUpload.yearMadeADateRow("Date collected start", "1905-04-23", "1905-04-23");
+        assertEquals("Date collected start: 1905-04-23. If your file had only the year, a spreadsheet may have changed it: 23 April 1905 is what it makes of 1940.", row);
+        assertNull(AntwebUpload.yearMadeADateRow("Date collected start", "2013-04-23", "2013-04-23"));
+        // a note, not a fault: the record is loaded as it is
+        MessageMgr m = new MessageMgr();
+        m.setCurrentLine(12);
+        m.setCurrentCode("CASENT0123456");
+        m.addToMessages(MessageMgr.dateMadeFromYear, row);
+        m.setCurrentLine(0);
+        m.setCurrentCode(null);
+        assertEquals(0, m.getCorrectedCount());
+        assertEquals(0, m.getNotLoadedCount());
+        assertEquals(1, m.getNoteCount());
+        assertNull(MessageMgr.attention(MessageMgr.dateMadeFromYear, MessageMgr.getMessageDisplay(MessageMgr.dateMadeFromYear)));
+    }
+
     // ------------------------------------------------------------------ 2. list status
 
     @SuppressWarnings("unchecked")

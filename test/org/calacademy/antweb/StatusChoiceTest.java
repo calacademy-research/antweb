@@ -37,7 +37,7 @@ import org.calacademy.antweb.home.PlaceTotals;
  *    the morphotaxa on the list); the old address value "Valid (with fossils)" opens their Curated.
  * 4. Criteria: valid = valid, not fossil; curated = valid extant or a morphotaxon on a curated entry
  *    (ListView.vettedCondition); all = the five counted statuses, non-species names not hidden; fossil = valid fossil.
- * 5. Headers say what the list shows, the number of the view ("2,700 Species (valid and curated)").
+ * 5. Headers say what the list shows, the number of the view ("2,700 species, subspecies and morphospecies (valid and curated)").
  * 6. The view Not curated (2026-11-02): reached from a genus row's Not curated number, not one of the four buttons.
  */
 public class StatusChoiceTest extends TestCase {
@@ -97,7 +97,9 @@ public class StatusChoiceTest extends TestCase {
         assertEquals("curated", StatusSet.defaultChoice(new Region()));
         assertEquals("curated", StatusSet.defaultChoice(new Subregion()));
         assertEquals("curated", StatusSet.defaultChoice(new Bioregion()));
-        assertEquals("curated", StatusSet.defaultChoice(new Museum()));
+        assertEquals("what a museum holds (D-725)", "all", StatusSet.defaultChoice(new Museum()));
+        assertEquals("4,247 Valid extant species and subspecies (of 8,881 taxa held)", StatusSet.validHeadingOfMuseum(
+            StatusSet.listHeading("valid", 4247, "Species", "Species", 8881)));
         assertEquals("curated", StatusSet.defaultChoice(null));
         assertEquals(PlaceTotals.GEOLOCALE, StatusSet.placeType(new Country()));
         assertEquals(PlaceTotals.BIOREGION, StatusSet.placeType(new Bioregion()));
@@ -224,13 +226,13 @@ public class StatusChoiceTest extends TestCase {
     }
 
     public void testHeadersSayWhatTheListShows() {
-        assertEquals("2,672 Valid species (of 6,960 species, valid and curated)", StatusSet.listHeading("valid", 2672, "Species", "Species", 6960));
-        assertEquals("2,700 Species (valid and curated)", StatusSet.listHeading("curated", 2700, "Species", "Species", 6960));
+        assertEquals("2,672 Valid species and subspecies (of 6,960 taxa, valid and curated)", StatusSet.listHeading("valid", 2672, "Species", "Species", 6960));
+        assertEquals("2,700 taxa, valid and curated", StatusSet.listHeading("curated", 2700, "Species", "Species", 6960));
         assertEquals("116 Genera (valid and curated)", StatusSet.listHeading("curated", 116, "Genera", "Genus", -1));
-        assertEquals("7,215 Species (all specimen names)", StatusSet.listHeading("all", 7215, "Species", "Species", 6960));
-        assertEquals("an old address value: the heading of the view it opens", "7,215 Species (all specimen names)",
+        assertEquals("7,215 specimen names", StatusSet.listHeading("all", 7215, "Species", "Species", 6960));
+        assertEquals("an old address value: the heading of the view it opens", "7,215 specimen names",
             StatusSet.listHeading("validmorpho", 7215, "Species", "Species", 6960));
-        assertEquals("12 Fossil species", StatusSet.listHeading("fossil", 12, "Species", "Species", 6960));
+        assertEquals("12 Fossil species and subspecies", StatusSet.listHeading("fossil", 12, "Species", "Species", 6960));
         // 2026-11-06: genera and subfamilies of the fossil species, not "fossil genera"
         assertEquals("25 genera with fossil species", StatusSet.listHeading("fossil", 25, "Genera", "Genus", -1));
         assertEquals("1 genus with fossil species", StatusSet.listHeading("fossil", 1, "Genera", "Genus", -1));
@@ -240,12 +242,12 @@ public class StatusChoiceTest extends TestCase {
         assertEquals("98 Valid genera", StatusSet.listHeading("valid", 98, "Genera", "Genus", 6960));
         assertEquals("21 Subfamilies (valid and curated)", StatusSet.listHeading("curated", 21, "Subfamilies", "Subfamily", -1));
         assertEquals("1 Valid genus", StatusSet.listHeading("valid", 1, "Genera", "Genus", -1));
-        assertEquals("No Valid species", StatusSet.listHeading("valid", 0, "Species", "Species", -1));
+        assertEquals("No Valid species and subspecies", StatusSet.listHeading("valid", 0, "Species", "Species", -1));
         assertEquals("346 Specimens", StatusSet.listHeading(null, 346, "Specimens", "Specimen", -1));
         assertEquals("40 Valid (with fossils) Species", StatusSet.listHeading(StatusSet.VALID_WITH_FOSSIL, 40, "Species", "Species", -1));
         // the AntCat list: Valid and Curated in the words of every list (2026-11-11), Valid extant in the old form
         assertEquals("40 Valid extant Species", StatusSet.listHeading(StatusSet.VALID_EXTANT, 40, "Species", "Species", 6960, Project.WORLDANTS));
-        assertEquals("40 Valid species (of 6,960 species, valid and curated)", StatusSet.listHeading("valid", 40, "Species", "Species", 6960, Project.WORLDANTS));
+        assertEquals("40 Valid species and subspecies (of 6,960 taxa, valid and curated)", StatusSet.listHeading("valid", 40, "Species", "Species", 6960, Project.WORLDANTS));
         assertEquals("346 Specimens", StatusSet.listHeading(null, 346, "Specimens", "Specimen", -1, Project.WORLDANTS));
         assertEquals("Valid", StatusSet.choiceLabel("valid", "species", Project.WORLDANTS));
         assertEquals("Valid", StatusSet.choiceLabel("valid", "species", "madants"));
@@ -256,31 +258,30 @@ public class StatusChoiceTest extends TestCase {
 
     /** The images view's header names the view, in the words of the list's header (2026-10-30, views 2026-11-02). */
     public void testImagesViewHeaderNamesTheStatusChoice() {
-        assertEquals("40 Valid species imaged (out of 98 valid species)", StatusSet.imagedHeading("valid", 40, 98, "Species", "Species"));
-        assertEquals("1,116 Species imaged (out of 2,140 species, valid and curated)", StatusSet.imagedHeading("curated", 1116, 2140, "Species", "Species"));
-        assertEquals("80 Genera imaged (out of 116 genera, valid and curated)", StatusSet.imagedHeading("curated", 80, 116, "Genera", "Genus"));
-        assertEquals("70 Valid genera imaged (out of 98 valid genera)", StatusSet.imagedHeading("valid", 70, 98, "Genera", "Genus"));
-        assertEquals("1 Valid genus imaged (out of 1 valid genus)", StatusSet.imagedHeading("valid", 1, 1, "Genera", "Genus"));
-        assertEquals("0 Valid species imaged (out of 3 valid species)", StatusSet.imagedHeading("valid", 0, 3, "Species", "Species"));
-        assertEquals("5 Species imaged (out of 7 species, all specimen names)", StatusSet.imagedHeading("all", 5, 7, "Species", "Species"));
-        assertEquals("3 Fossil species imaged (out of 12 fossil species)", StatusSet.imagedHeading("fossil", 3, 12, "Species", "Species"));
-        assertEquals("20 genera with fossil species imaged (out of 25 genera with fossil species)", StatusSet.imagedHeading("fossil", 20, 25, "Genera", "Genus"));
+        assertEquals("40 of 98 valid species and subspecies have images (41%)", StatusSet.imagedHeading("valid", 40, 98, "Species", "Species"));
+        assertEquals("1,116 of 2,140 taxa have images (52%), valid and curated", StatusSet.imagedHeading("curated", 1116, 2140, "Species", "Species"));
+        assertEquals("80 of 116 genera have images (69%), valid and curated", StatusSet.imagedHeading("curated", 80, 116, "Genera", "Genus"));
+        assertEquals("70 of 98 valid genera have images (71%)", StatusSet.imagedHeading("valid", 70, 98, "Genera", "Genus"));
+        assertEquals("1 of 1 valid genus has images (100%)", StatusSet.imagedHeading("valid", 1, 1, "Genera", "Genus"));
+        assertEquals("0 of 3 valid species and subspecies have images (0%)", StatusSet.imagedHeading("valid", 0, 3, "Species", "Species"));
+        assertEquals("5 of 7 taxa have images (71%), all specimen names", StatusSet.imagedHeading("all", 5, 7, "Species", "Species"));
+        assertEquals("3 of 12 fossil species and subspecies have images (25%)", StatusSet.imagedHeading("fossil", 3, 12, "Species", "Species"));
+        assertEquals("20 of 25 genera with fossil species have images (80%)", StatusSet.imagedHeading("fossil", 20, 25, "Genera", "Genus"));
         // the AntCat list keeps its own choices
-        assertEquals("40 Valid extant Species imaged (out of 98 valid extant species)",
+        assertEquals("40 of 98 valid extant species and subspecies have images (41%)",
             StatusSet.imagedHeading(StatusSet.VALID_EXTANT, 40, 98, "Species", "Species", Project.WORLDANTS));
-        assertEquals("a value it does not offer: its default, Curated", "40 Species imaged (out of 98 species, valid and curated)",
+        assertEquals("a value it does not offer: its default, Curated", "40 of 98 taxa have images (41%), valid and curated",
             StatusSet.imagedHeading("validmorpho", 40, 98, "Species", "Species", Project.WORLDANTS));
-        assertEquals("40 Valid species imaged (out of 98 valid species)",
+        assertEquals("40 of 98 valid species and subspecies have images (41%)",
             StatusSet.imagedHeading("valid", 40, 98, "Species", "Species", Project.FOSSILANTS));
         // a species' specimens (images.do of a species): no status words
-        assertEquals("18 Specimens imaged (out of 56 specimens)", StatusSet.imagedHeading(null, 18, 56, "Specimens", "Specimen", "madants", true));
+        assertEquals("18 of 56 specimens have images (32%)", StatusSet.imagedHeading(null, 18, 56, "Specimens", "Specimen", "madants", true));
         // the list header and the images header use the same words for the same view
         for (String choice : StatusSet.LIST_CHOICES) {
             String list = StatusSet.listHeading(choice, 98, "Genera", "Genus", -1);
             String images = StatusSet.imagedHeading(choice, 40, 98, "Genera", "Genus");
-            assertTrue(choice + ": " + images, images.contains(" imaged (out of 98 "));
-            String rows = list.substring(list.indexOf(' ') + 1).replaceAll(" \\(.*$", "");
-            assertTrue(choice + ": " + list + " / " + images, images.startsWith("40 " + rows + " imaged (out of 98 "));
+            String rows = list.substring(list.indexOf(' ') + 1).replaceAll(" \\(.*$", "").toLowerCase(java.util.Locale.ROOT);
+            assertTrue(choice + ": " + list + " / " + images, images.startsWith("40 of 98 " + rows + " have images (41%)"));
         }
     }
 
@@ -297,7 +298,7 @@ public class StatusChoiceTest extends TestCase {
                 assertEquals(list + " " + v, StatusSet.LIST_VETTED, StatusSet.ownChoice(v));
                 assertEquals(list + " " + v, StatusSet.VALID_WITH_FOSSIL, StatusSet.listStatusSet(v, list).getValue());
                 assertEquals(list + " " + v, "Curated", StatusSet.choiceLabel(v, "species", list));
-                if (v != null) assertEquals(list + " " + v, "40 Species (valid and curated)", StatusSet.listHeading(v, 40, "Species", "Species", -1, list));
+                if (v != null) assertEquals(list + " " + v, "40 taxa, valid and curated", StatusSet.listHeading(v, 40, "Species", "Species", -1, list));
             }
             for (String own : StatusSet.OWN_SET_CHOICES) {
                 assertEquals(own, StatusSet.ownChoice(own));
@@ -347,14 +348,14 @@ public class StatusChoiceTest extends TestCase {
             String fossil = StatusSet.listStatusSet("valid fossil", list).getCriteria("taxon");
             assertTrue(fossil, fossil.contains("status = 'valid'") && fossil.contains("fossil = 1"));
             // headers in the words of every list; the Fossil Ants numbers of 2026-11-11
-            assertEquals("856 Valid species (of 868 species, valid and curated)", StatusSet.listHeading("valid", 856, "Species", "Species", 868, list));
-            assertEquals("868 Species (valid and curated)", StatusSet.listHeading("curated", 868, "Species", "Species", 868, list));
-            assertEquals("868 Species (valid and curated)", StatusSet.listHeading("Valid (with fossils)", 868, "Species", "Species", 868, list));
+            assertEquals("856 Valid species and subspecies (of 868 taxa, valid and curated)", StatusSet.listHeading("valid", 856, "Species", "Species", 868, list));
+            assertEquals("868 taxa, valid and curated", StatusSet.listHeading("curated", 868, "Species", "Species", 868, list));
+            assertEquals("868 taxa, valid and curated", StatusSet.listHeading("Valid (with fossils)", 868, "Species", "Species", 868, list));
             assertEquals("258 Genera (valid and curated)", StatusSet.listHeading("curated", 258, "Genera", "Genus", -1, list));
             assertEquals("256 Valid genera", StatusSet.listHeading("valid", 256, "Genera", "Genus", -1, list));
             assertEquals("853 Valid fossil Species", StatusSet.listHeading("valid fossil", 853, "Species", "Species", 868, list));
             assertEquals("3 Valid extant Species", StatusSet.listHeading("valid extant", 3, "Species", "Species", 868, list));
-            assertEquals("700 Species imaged (out of 868 species, valid and curated)", StatusSet.imagedHeading("curated", 700, 868, "Species", "Species", list));
+            assertEquals("700 of 868 taxa have images (81%), valid and curated", StatusSet.imagedHeading("curated", 700, 868, "Species", "Species", list));
         }
         // other lists: nothing changes (Valid = valid, not fossil; the old value "Valid (with fossils)" is their Valid)
         assertEquals(StatusSet.VALID_EXTANT, StatusSet.listStatusSet("valid", "madants").getValue());
@@ -390,8 +391,8 @@ public class StatusChoiceTest extends TestCase {
         assertFalse("indet names are listed (not hidden as non-species)", TaxaPage.hidesNonSpecies(set));
         assertTrue("species rows identified to genus", set.listRankCondition("species", "taxon").contains(PlaceTotals.identifiedToGenus("taxon")));
         assertEquals("Not curated", StatusSet.choiceLabel(StatusSet.LIST_NOT_CURATED, "species"));
-        assertEquals("12 Species (not curated)", StatusSet.listHeading(StatusSet.LIST_NOT_CURATED, 12, "Species", "Species", -1));
-        assertEquals("3 Species imaged (out of 12 species, not curated)", StatusSet.imagedHeading(StatusSet.LIST_NOT_CURATED, 3, 12, "Species", "Species"));
+        assertEquals("12 names (not curated)", StatusSet.listHeading(StatusSet.LIST_NOT_CURATED, 12, "Species", "Species", -1));
+        assertEquals("3 of 12 names have images (25%), not curated", StatusSet.imagedHeading(StatusSet.LIST_NOT_CURATED, 3, 12, "Species", "Species"));
         // old values still open their views
         assertEquals(StatusSet.LIST_VETTED, StatusSet.listChoice("vetted"));
         assertEquals(StatusSet.LIST_ALL, StatusSet.listChoice("validmorpho"));
@@ -403,5 +404,19 @@ public class StatusChoiceTest extends TestCase {
         assertTrue(c, c.contains("'valid'") && c.contains("'morphotaxon'"));
         String sp = new StatusSet(StatusSet.VALID_WITH_FOSSIL).getCriteria("specimen");
         assertFalse("specimen queries unchanged: " + sp, sp.contains("morphotaxon"));
+    }
+
+    /** The taxa of a list by kind (Brian Fisher, 28 Dec 2026, D-732). */
+    public void testTheHeadingSaysSpeciesSubspeciesAndMorphospeciesApart() {
+        assertEquals("1,354 taxa (861 species, 8 subspecies, 485 morphospecies), valid and curated",
+            StatusSet.withKinds(StatusSet.listHeading("curated", 1354, "Species", "Species", 1354), 861, 8, 485));
+        assertEquals("869 Valid species and subspecies: 861 species, 8 subspecies (of 1,354 taxa, valid and curated)",
+            StatusSet.withKinds(StatusSet.listHeading("valid", 869, "Species", "Species", 1354), 861, 8, 0));
+        assertEquals("no subspecies: nothing to say apart", "861 Valid species and subspecies", StatusSet.withKinds("861 Valid species and subspecies", 861, 0, 0));
+        assertEquals("4,247 Valid extant species and subspecies: 4,167 species, 80 subspecies (of 8,881 taxa held)",
+            StatusSet.withKinds(StatusSet.validHeadingOfMuseum(StatusSet.listHeading("valid", 4247, "Species", "Species", 8881)), 4167, 80, 0));
+        assertEquals("1 taxon (1 morphospecies), valid and curated", StatusSet.withKinds(StatusSet.listHeading("curated", 1, "Species", "Species", 1), 0, 0, 1));
+        assertEquals("another list as it is", "116 Genera (valid and curated)", StatusSet.withKinds("116 Genera (valid and curated)", 5, 0, 0));
+        assertNull(StatusSet.withKinds(null, 1, 0, 0));
     }
 }

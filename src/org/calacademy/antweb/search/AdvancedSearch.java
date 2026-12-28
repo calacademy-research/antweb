@@ -55,6 +55,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
 
     private String typeDesignation;
     private String typeOf;   // "Type of (protonym)" (2026-12-21): the type specimens of a name as first described, TypeOf
+    private String typeCategory;   // "Type category" (2026-12-24): TypeStatus group A, B or C of the type status as written
 
     private String localityName;
     private String localityNameSearchType;
@@ -130,6 +131,8 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
                 + ", count(image.id) as imagecount"
                 // the specimen's images of the ant itself, for the Imaged column of the Species list (TaxonTable)
                 + ", " + CompareImages.ANT_IMAGES_OF_ROW + " as antimages"
+                // red-flagged, as the paged list reads it: such a record never counts as a type (TaxonTable.countedType)
+                + ", max(" + SpecimenDb.redFlagged("sp") + ") as redflagged"
                 + " from specimen as sp " 
                 + " left outer join image on (sp.code = image.image_of_id)"  //  and image.shot_type != \"l\"
                 + " left outer join ant_group on sp.access_group = ant_group.id "
@@ -248,7 +251,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             if (species != null && species.length() > 0) {
                 where.add(getSearchString("sp.species", speciesSearchType, species));
             }
-            if (subspecies != null && subspecies.length() > 0) {
+            if (isNoChoice(subspecies)) {   // "none": the species itself, without its subspecies (the type lines of a species page)
+                where.add("sp.subspecies is null or sp.subspecies = ''");
+            } else if (subspecies != null && subspecies.length() > 0) {
                 where.add(getSearchString("sp.subspecies", subspeciesSearchType, subspecies));
             }
             if (country != null && country.length() > 0) {
@@ -294,8 +299,10 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 //where.add("sp.type='" + typeDesignation + "'");
                 where.add("sp.type_status like '%" + DBUtil.escapeQuotes(typeDesignation) + "%'");
             }
-            String typeOfSql = TypeOf.condition(typeOf);
+            String typeOfSql = TypeOf.condition(typeOf, typeCategory);
             if (typeOfSql != null) where.add(typeOfSql);
+            String typeCategorySql = TypeStatus.categorySql("sp", typeCategory);   // name-bearing, other type material, requires review, or a historical type label
+            if (typeCategorySql != null) where.add(typeCategorySql);
             if (method != null && method.length() > 0) {
                 where.add(getSearchString("sp.method", methodSearchType, method));
             }
@@ -393,6 +400,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
 */
 
+            if (withoutCoordinates) where.add(NO_COORDINATES);
             if (getElevation() != null && getElevation().length() > 0) {
                 where.add(getSearchString("sp.elevation", elevationSearchType, elevationValue(elevation)));
             }
@@ -415,7 +423,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             // A type search never filters by the status of the name (Brian Fisher, 2026-12-21): the classic form sends
             // statusSet=all for every visitor, and "all" is five statuses, so types under a homonym, an unavailable
             // name or any other status were left out. The criterion it was is not asked for in its place.
-            if (TypeOf.isTypeSearch(getTypes(), typeDesignation, typeOf)) {
+            if (TypeOf.isTypeSearch(TypeStatus.typesOrCategory(getTypes(), typeCategory), typeDesignation, typeOf)) {
                 if (getStatusSet() != null && getStatusSet().length() > 0) --sufficientCriteria;
             } else if (getStatusSet() != null && getStatusSet().length() > 0) {
                 String statusCriteria = new StatusSet(getStatusSet()).getCriteria("sp");
@@ -472,8 +480,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String w = buildWhere();
         // Images only: specimens with an image of the ant (ImageCounts.antImageSql; a label image alone is no image
         // of the specimen: 23 Dec 2026, it was any image file)
-        if ("on".equals(getImagesOnly())) w += " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
-        if ("on".equals(getTypes())) w += " and (sp.type_status is not null and sp.type_status != '')";
+        if ("on".equals(getImagesOnly())) w += pagedImagedSql();
+        if ("on".equals(getTypes())) w += " and " + TypeStatus.designationSql("sp");   // any type designation (TypeStatus A, B, C: C stays searchable); red flags: the search's own option
         pagedWhere = w;
         return w;
     }
@@ -668,15 +676,52 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // for the search's own specimens, else the names read from all of AntWeb.
     /** The tally of the search's specimens, counted by the database (SearchTally.ofCounts): one row a name. */
     private SearchTally tally(Statement stmt, String where) throws SQLException {
-        List<String[]> rows = new ArrayList<>();
-        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
-            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
+        return tally(stmt, where, 0);
+    }
+
+    /** maxMs: the database stops the query after that time (0: no limit) and a SQLException is thrown. */
+    private SearchTally tally(Statement stmt, String where, int maxMs) throws SQLException {
+        // two queries, the specimens and those with an image: one with every specimen joined to its images and counted
+        // apart took too long for a search of all ants (25 Dec 2026)
+        long end = System.currentTimeMillis() + maxMs;
+        String columns = SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
+        java.util.Map<List<String>, String[]> rows = new java.util.LinkedHashMap<>();
+        String query = "select " + hint(maxMs, end) + columns + ", count(*)" + pagedFrom(where) + where + " group by " + columns;
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.tally", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8)});
+            while (r.next()) rows.put(sixColumns(r), new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(7), "0", r.getString(6)});
         }
-        return SearchTally.ofCounts(rows);
+        query = "select " + hint(maxMs, end) + columns + ", count(distinct sp.code)" + pagedFrom(where) + IMAGED_JOIN + where + " group by " + columns;
+        startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.tally imaged", startTime, query);
+            while (r.next()) {
+                String[] row = rows.get(sixColumns(r));
+                if (row != null) row[6] = r.getString(7);
+            }
+        }
+        return SearchTally.ofCounts(new ArrayList<>(rows.values()));
+    }
+
+    /** The specimens that have an image of the ant, one row an image (count(distinct sp.code)). */
+    private static final String IMAGED_JOIN = " join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " ";
+
+    // The key of a tally row: its six names, without case and accents, as the database groups them.
+    private static List<String> sixColumns(ResultSet r) throws SQLException {
+        List<String> key = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) key.add(r.getString(i) == null ? null
+            : java.text.Normalizer.normalize(r.getString(i), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT).trim());
+        return key;
+    }
+
+    // The time left of maxMs milliseconds for the next query, as the database's hint; "" without a limit; a
+    // SQLException when it is used up.
+    private static String hint(int maxMs, long end) throws SQLException {
+        if (maxMs <= 0) return "";
+        long left = end - System.currentTimeMillis();
+        if (left < 1) throw new SQLException("the time of " + maxMs + " ms is used up");
+        return "/*+ MAX_EXECUTION_TIME(" + left + ") */ ";
     }
 
     private List<String[]> imagedByName(Statement stmt, String where, List<String> names) throws SQLException {
@@ -722,13 +767,106 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return b.length() == 0 ? "''" : b.toString();
     }
 
+    // View images: the caste shown, or null for all (CompareImages.VIEW_CASTE; Brian Fisher, 25 Dec 2026, D-699)
+    private String viewCaste = null;
+
+    public void setViewCaste(String param) {
+        viewCaste = CompareImages.casteChoice(param);
+    }
+
+    // View images and Compare images: the names shown, or null for all specimen names (CompareImages.NAMES_VIEW, D-715)
+    private String namesView = null;
+
+    public void setNamesView(String param) {
+        namesView = CompareImages.namesChoice(param);
+    }
+
+    /** The marks of the map of this search (MapMarks, D-718): its red-flagged specimens, whatever its red flag option,
+     *  and its possible outliers. */
+    public List<org.calacademy.antweb.MapMarks.Mark> mapMarks() throws SearchException {
+        String option = getRedFlagOption(), kept = pagedWhere;
+        try {
+            setRedFlagOption(SpecimenDb.FLAG_INCLUDE);
+            pagedWhere = null;
+            String where = getPagedWhere();
+            return org.calacademy.antweb.MapMarks.read(connection, pagedFrom(where) + where);
+        } finally {
+            setRedFlagOption(option);
+            pagedWhere = kept;
+        }
+    }
+
+    /** The curated morphospecies among the names of this search (the field guide's switch Names). */
+    public List<String> curatedNames() throws SearchException, SQLException {
+        return curatedNames(getPagedWhere());
+    }
+
+    /** The valid names of a search that are fossils' (CompareImages.FOSSIL_NAME): in All specimen names only. */
+    private List<String> fossilNames(String where) throws SQLException {
+        List<String> fossils = new ArrayList<>();
+        for (String[] row : distinct("sp.taxon_name", 1, where + " and sp.status = '" + org.calacademy.antweb.Status.VALID + "' and " + CompareImages.FOSSIL_NAME)) if (row[0] != null) fossils.add(row[0]);
+        return fossils;
+    }
+
+    /** The curated morphospecies among the names of a search (ListView.vettedCondition, the rule of the view Curated). */
+    private List<String> curatedNames(String where) throws SQLException {
+        List<String> curated = new ArrayList<>(), morpho = new ArrayList<>();
+        for (String[] row : distinct("sp.taxon_name", 1, where + " and sp.status = '" + org.calacademy.antweb.Status.MORPHOTAXON + "'")) if (row[0] != null) morpho.add(row[0]);
+        try (Statement stmt = connection.createStatement()) {
+            for (int i = 0; i < morpho.size(); i += 1000) {
+                // the names themselves, not table taxon: a specimen's name need not have a row there
+                StringBuilder names = new StringBuilder();
+                for (String name : morpho.subList(i, Math.min(morpho.size(), i + 1000)))
+                    names.append(names.length() == 0 ? "" : ", ").append("row(").append(CompareImages.quotedNames(List.of(name))).append(", null, null)");
+                String query = "select a.taxon_name from (values " + names + ") as a (taxon_name, genus, subfamily) where " + org.calacademy.antweb.ListView.vettedCondition("a");
+                Date startTime = new Date();
+                try (ResultSet r = stmt.executeQuery(query)) {
+                    while (r.next()) curated.add(r.getString(1));
+                }
+                DBUtil.profileQuery("AdvancedSearch.curatedNames", startTime, "curatedNames");
+            }
+        }
+        return curated;
+    }
+
+    /** The numbers of the switch Names, of the whole search (whereAll) whatever its choice. anywhere: the images are
+     *  read from all of AntWeb; caste: the one shown, or null; known: the rows the view has read already when it shows
+     *  every name, or null. */
+    private void names(CompareImages compare, Statement stmt, String whereAll, String choice, List<String> curated, boolean anywhere, String caste, List<String[]> known) throws SQLException {
+        List<String[]> rows = choice == null && known != null ? known : imagedByNameAndCaste(stmt, whereAll, anywhere ? namesImagedAnywhere(stmt, whereAll) : null);
+        compare.setNames(choice, CompareImages.namesCounts(CompareImages.ofCaste(rows, caste), curated, fossilNames(whereAll)));
+    }
+
+    // imagedByName with one row a name and caste (CompareImages.ofCaste, casteCounts): one query for the rows of the
+    // caste shown and for the numbers on the caste buttons.
+    private List<String[]> imagedByNameAndCaste(Statement stmt, String where, List<String> names) throws SQLException {
+        List<String[]> rows = new ArrayList<>();
+        String query = CompareImages.imagedByNameAndCasteSql(pagedFrom(where), where, redFlagCriteria(), names);
+        Date startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.imagedByNameAndCaste", startTime, query);
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8)});
+        }
+        return rows;
+    }
+
     private CompareImages images(boolean view, int page, String oneParam, String imagesFrom) throws SearchException, SQLException {
-        String where = getPagedWhere();
+        final String whereAll = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
         // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
         List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
         boolean listMode = codeList != null && codeList.size() >= 2;
+        // one caste (D-699): View images of a search; a pasted list of codes shows its specimens whatever their caste
+        String caste = view && !listMode ? viewCaste : null;
+        String onlyCaste = CompareImages.casteSql(caste);
+        // the switch Names (D-715): every number and image of the page is of the names chosen; a pasted list of codes
+        // and a view of ticked names show what was asked for
+        final boolean offersNames = !listMode && !tickedView;
+        final String namesChoice = offersNames ? namesView : null;
+        final List<String> curated = offersNames ? curatedNames(whereAll) : new ArrayList<>();
+        final String where = whereAll + CompareImages.namesSql(namesChoice, curated);
+        List<String[]> byCaste = null;   // the imaged specimens of the view, by name and caste
         if (listMode) compare.setSpecimenOrder(codeList);
         // a pasted list: all its specimens unless the address says one=1 (one per species among them, 23 Dec 2026)
         if (listMode) compare.setListOne(CompareImages.isOne(oneParam));
@@ -777,7 +915,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 // and rule (imagedByName, CompareImages.speciesWithImages): a name not identified to species,
                 // "(indet)", is never a row here and is in none of the three numbers (settled; 23 Dec 2026).
                 if (widen) anywhere = namesImagedAnywhere(stmt, where);
-                List<String[]> shown = CompareImages.speciesWithImages(imagedByName(stmt, where, widen ? anywhere : null));
+                byCaste = imagedByNameAndCaste(stmt, where, widen ? anywhere : null);
+                List<String[]> shown = CompareImages.speciesWithImages(CompareImages.ofCaste(byCaste, caste));
                 // by name; "(indet)" after the named species of its genus, as in the lists
                 shown.sort(java.util.Comparator.comparing((String[] r) -> String.valueOf(r[0])).thenComparing(r -> String.valueOf(r[1]).startsWith("(") ? 1 : 0)
                     .thenComparing(r -> String.valueOf(r[1])).thenComparing(r -> r[2] == null ? "" : r[2]).thenComparing(r -> String.valueOf(r[4])));
@@ -842,7 +981,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 query = "select sp.taxon_name, sp.code, sp.caste, sp.subcaste, sp.type_status, max(image.shot_type = 'h'), max(image.shot_type = 'p'), max(image.shot_type = 'd'),"
                     + " substring_index(group_concat(image.artist order by (image.shot_type = 'h') desc, image.shot_number), ',', 1)"
                     // the specimens the view shows (CompareImages.shownWhere): of "(indet)" the search's own only
-                    + pagedFrom(where) + antImage + CompareImages.shownWhere(where, flagOk, widen ? anywhere : null) + inNames
+                    + pagedFrom(where) + antImage + CompareImages.shownWhere(where, flagOk, widen ? anywhere : null) + onlyCaste + inNames
                     + " group by sp.code, sp.taxon_name, sp.caste, sp.subcaste, sp.type_status limit " + (CompareImages.MAX_CANDIDATES + 1);
                 startTime = new Date();
                 rset = stmt.executeQuery(query);
@@ -866,6 +1005,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.setSpecimenOrder(slice);
                 compare.setPaging(p, CompareImages.pages(names.size()), names.size(), false);
                 compare.setOnePerSpecies(true);
+                compare.setViewCaste(caste, CompareImages.casteCounts(byCaste, true));
+                compare.setImagedByCaste(byCaste);
                 // the page's rows: the chosen specimens, wherever they were collected
                 rowsFrom = " from specimen as sp join image on image.image_of_id = sp.code ";
                 pageWhere = " where " + flagOk + " and sp.code in (" + quoted(slice) + ")";
@@ -880,11 +1021,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 String viewWhere = where;
                 String fromParam = imagesFrom == null ? "" : imagesFrom.trim().toLowerCase();
                 boolean chosenAll = offersFrom && "all".equals(fromParam), chosenSearch = "search".equals(fromParam);
-                int total = 0;
+                int total = 0, everyCaste = 0;   // a caste without images here is not looked for in all of AntWeb: the page says "No queen with images."
                 // twice at most: the search's own specimens; then, when All of AntWeb is chosen or the search has no
                 // imaged specimen (and This search was not chosen), those of its names in all of AntWeb
                 for (int pass = 0; pass < 2; pass++) {
-                    boolean wantAll = pass == 0 ? chosenAll : offersFrom && !chosenSearch && !widenAll && total == 0 && !compare.isFromCapped();
+                    boolean wantAll = pass == 0 ? chosenAll : offersFrom && !chosenSearch && !widenAll && everyCaste == 0 && !compare.isFromCapped();
                     if (pass == 1 && !wantAll) break;
                     if (wantAll) {
                         if (!namesAnywhere) {   // the search's names with an image of the ant anywhere in AntWeb
@@ -902,19 +1043,24 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     // of the chooser of Compare images (CompareImages.imagedByNameSql, speciesWithImages; 23 Dec
                     // 2026: this page counted specimens with any image, a label alone too, and said "20" where the
                     // chooser said "19"). The specimens are the sum (a specimen has one name).
-                    List<String[]> foundNames = imagedByName(stmt, where, widenAll ? anywhere : null);
+                    List<String[]> foundByCaste = imagedByNameAndCaste(stmt, where, widenAll ? anywhere : null);
+                    List<String[]> foundNames = CompareImages.ofCaste(foundByCaste, caste);
                     int found = CompareImages.imagedSpecimens(foundNames);
-                    if (pass == 1 && found == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
+                    everyCaste = caste == null ? found : CompareImages.imagedSpecimens(CompareImages.ofCaste(foundByCaste, null));
+                    if (pass == 1 && everyCaste == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
                     if (pass == 1) compare.setShownInstead(true);   // the count line says why (ResultCounts.viewImagesInstead)
                     total = found;
+                    byCaste = foundByCaste;
                     compare.setSpeciesWithImages(foundNames);
                 }
                 if (offersFrom) { compare.setImagesFrom(widenAll ? "all" : "search"); compare.setImagesFromExplicit(true); }
+                compare.setViewCaste(caste, CompareImages.casteCounts(byCaste, false));
+                compare.setImagedByCaste(byCaste);
                 int p = CompareImages.clampPage(page, total);
                 // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
                 // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list
                 // the specimens counted above: those with an image of the ant (their label images are shown with them)
-                query = "select sp.code" + pagedFrom(where) + antImage + viewWhere + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
+                query = "select sp.code" + pagedFrom(where) + antImage + viewWhere + onlyCaste + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
                     + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
                 rset = stmt.executeQuery(query);
                 List<String> slice = new ArrayList<>();
@@ -934,6 +1080,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 // name of the search in all of AntWeb, so "Mystrium (indet)", imaged only outside Madagascar, was a
                 // 14th species here and not on the rows page, which reads "(indet)" from the search alone).
                 List<String[]> species = imagedByName(stmt, where, namesImagedAnywhere(stmt, where));
+                if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, true, null, species);
                 if (CompareImages.imagedSpecies(species) > CompareImages.MAX_SPECIES) {
                     compare.setChooser(species);
                     compare.setViewAllSpecimens(CompareImages.imagedSpecimens(species));
@@ -947,6 +1094,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
                 int found = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
+                if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, false, null, null);
                 if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
                     // by taxon name, as View images counts its species (CompareImages.speciesWithImages)
                     List<String[]> species = imagedByName(stmt, where, null);
@@ -957,6 +1105,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     return compare;
                 }
             }
+            if (view && offersNames) names(compare, stmt, whereAll, namesChoice, curated, one ? widen : widenAll, caste, byCaste);
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date, sp.status, sp.family"
                 + rowsFrom + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
@@ -1097,30 +1246,136 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         }
     }
 
-    /**
-     * The species of the search as the Species list, the Map and the count lines count them (SearchTally: each name
-     * once, a subspecies under its own name; named species and morphospecies only, IdentificationLevel.speciesSql):
-     * the N of the field guide's "of N species" (Brian Fisher, 23 Dec 2026, the audit rows, item 5: "with the same
-     * number as the other views"). The guide itself gives a species and its subspecies one page (countSpeciesOfSearch).
-     */
-    public int countSpeciesNamesOfSearch() throws SearchException, SQLException {
+    /** {species, subspecies, morphospecies} of the search, each name once and a subspecies under its own name, as the Species list
+     *  counts them, for the count line of the field guide (D-732): by the conditions of the search; a name filed with two statuses counts once, as a morphospecies,
+     *  one without a status as a species, and a stored text "null" is no subspecies (SearchTally does the same). */
+    public int[] countTaxaOfSearch() throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select count(distinct lower(trim(sp.genus)), lower(trim(sp.species)), lower(trim(coalesce(sp.subspecies, ''))))"
-            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp");
+        String query = "select sum(m = 0 and ssp in ('', 'null')), sum(m = 0 and ssp not in ('', 'null')), sum(m) from (select max(coalesce(sp.status = 'morphotaxon', 0)) m,"
+            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, lower(trim(coalesce(sp.subspecies, ''))) ssp"
+            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp") + " group by g, s, ssp) x";
+        try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
+            return rset.next() ? new int[] {rset.getInt(1), rset.getInt(2), rset.getInt(3)} : new int[3];
+        }
+    }
+
+    /** The longest the grouped count of a list by genus or subfamily may run, in milliseconds: after that the list is
+     *  counted from the specimens the result holds, and says that its counts are incomplete, as before. */
+    public static final int TAXON_COUNTS_MAX_MS = 8000;
+
+    /** The same for an administrator, whose searches had no limit of specimens before (a page is given up by
+     *  Cloudflare after 100 seconds). */
+    public static final int TAXON_COUNTS_MAX_MS_ADMIN = 60000;
+
+    /**
+     * The specimens of the WHOLE search by genus (or subfamily) and country, counted by the database in one grouped
+     * query: the rows of the lists by genus and subfamily of a search with more specimens than a result holds
+     * (SearchAction.getSpecimenSearchLimit; final review of the search tools, 24 Dec 2026: such a list was counted
+     * from the first 50,000 specimens). Specimens, specimens with an image of the ant (CompareImages.ANT_IMAGE, as
+     * TaxonTable.antImaged) and type specimen records (TypeStatus.sqlCounted, as TaxonTable.countedType). The same conditions as the
+     * search itself and its paged views (getPagedWhere).
+     */
+    public TaxonTable.Whole taxonCounts(String rank) throws SearchException, SQLException {
+        return taxonCounts(rank, 0);
+    }
+
+    /** maxMs: the query is stopped by the database after that time (0: no limit) and a SQLException is thrown. */
+    public TaxonTable.Whole taxonCounts(String rank, int maxMs) throws SearchException, SQLException {
+        boolean bySubfamily = "subfamily".equals(rank);
+        String where = getPagedWhere();
+        String groups = "sp.family, sp.subfamily" + (bySubfamily ? "" : ", sp.genus") + ", sp.country";
+        // two queries, as in tally: the specimens and types, then the specimens with an image
+        long end = System.currentTimeMillis() + maxMs;
+        String names = "sp.family, sp.subfamily, " + (bySubfamily ? "''" : "sp.genus") + ", sp.country, ";
+        String query = "select " + hint(maxMs, end) + names + "count(*), 0,"
+            + " count(case when sp.type_status is not null and sp.type_status <> '' and " + TypeStatus.sqlCounted("sp") + " then 1 end)"
+            + pagedFrom(where) + where + " group by " + groups;
+        TaxonTable.Whole whole = new TaxonTable.Whole(bySubfamily ? "subfamily" : "genus");
         Statement stmt = null;
         ResultSet rset = null;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
             rset = stmt.executeQuery(query);
-            DBUtil.profileQuery("AdvancedSearch.countSpeciesNamesOfSearch", startTime, query);
-            return rset.next() ? rset.getInt(1) : 0;
+            DBUtil.profileQuery("AdvancedSearch.taxonCounts", startTime, query);
+            while (rset.next()) whole.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getInt(5), rset.getInt(6), rset.getInt(7));
+            rset.close();
+            query = "select " + hint(maxMs, end) + names + "count(distinct sp.code)" + pagedFrom(where) + IMAGED_JOIN + where + " group by " + groups;
+            startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.taxonCounts imaged", startTime, query);
+            while (rset.next()) whole.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), 0, rset.getInt(5), 0);
+            return whole;
         } catch (SQLException e) {
-            s_log.error("countSpeciesNamesOfSearch() e:" + e + " query:" + query);
+            s_log.warn("taxonCounts() e:" + e + " query:" + query);
             throw e;
         } finally {
-            DBUtil.close(stmt, rset, this, "countSpeciesNamesOfSearch()");
+            DBUtil.close(stmt, rset, this, "taxonCounts()");
         }
+    }
+
+    /** The tally of the WHOLE search by the one rule of taxonomic counts, counted by the database (tally): what a
+     *  list by genus says about other families and names that are not genera, for a search above the limit. */
+    private SearchTally tallyOfSearch(int maxMs) throws SearchException, SQLException {
+        String where = getPagedWhere();
+        Statement stmt = null;
+        try {
+            stmt = connection.createStatement();
+            return tally(stmt, where, maxMs);
+        } finally {
+            DBUtil.close(stmt, null, this, "tallyOfSearch()");
+        }
+    }
+
+    /**
+     * Number of specimens the search finds that have an image of the ant (ImageCounts.antImageSql: a label image
+     * alone is no image of the specimen), for the count line of the paged list: "4,565 specimens · 183 with images".
+     * Only one part of that line, so never a reason to fail or to wait: stopped by the database after maxMs
+     * milliseconds, and -1 (not known: the line then gives the number of the rows shown) when stopped or failed.
+     */
+    public int countPagedImaged(int maxMs) throws SearchException {
+        String where = getPagedWhere();
+        String query = "select /*+ MAX_EXECUTION_TIME(" + maxMs + ") */ count(*)" + pagedFrom(where) + where + pagedImagedSql();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.countPagedImaged", startTime, query);
+            return rset.next() ? rset.getInt(1) : -1;
+        } catch (SQLException e) {
+            s_log.warn("countPagedImaged() not known e:" + e + " query:" + query);
+            return -1;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countPagedImaged()");
+        }
+    }
+
+    /** The longest the count of the specimens with images may hold up the list of specimens, in milliseconds. */
+    public static final int IMAGED_COUNT_MAX_MS = 4000;
+
+    /** The clause of "has an image of the ant" on the paged list's specimen (the one Images only uses). */
+    public static String pagedImagedSql() {
+        return " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
+    }
+
+    /**
+     * The numbers of a list by genus or subfamily over the whole search, complete or not at all: taxonCounts and, for
+     * a list by genus, the tally of its second line, in maxMs milliseconds TOGETHER (code review of pull request 533:
+     * each had its own 8 seconds). When the time is up, or a query fails, a SQLException: the caller then shows the
+     * list as counted from the specimens held, every number of it, with the sentence that it is incomplete.
+     */
+    public TaxonTable.Whole wholeSearch(String rank, int maxMs) throws SearchException, SQLException {
+        long end = System.currentTimeMillis() + maxMs;
+        if (maxMs < 1) throw new SQLException("wholeSearch() no time");
+        TaxonTable.Whole whole = taxonCounts(rank, maxMs);
+        if ("genus".equals(rank)) {
+            long left = end - System.currentTimeMillis();
+            if (left < 1) throw new SQLException("wholeSearch() the time of " + maxMs + " ms is used up");
+            whole.tally = tallyOfSearch((int) left);
+        }
+        return whole;
     }
 
     /** Number of specimens the search finds (the paged list's total). */
@@ -1802,6 +2057,12 @@ add status to specimen
     public String getTypeOf() {
         return this.typeOf;
     }
+    public String getTypeCategory() {
+        return this.typeCategory;
+    }
+    public void setTypeCategory(String typeCategory) {
+        this.typeCategory = typeCategory;
+    }
     public void setTypeOf(String typeOf) {
         this.typeOf = typeOf;
     }
@@ -1911,6 +2172,17 @@ add status to specimen
     }
 
     private String imagesOnly = null;
+    /** Specimens without coordinates, as every map reads them (MapCounts.located: a 0 is none). */
+    static final String NO_COORDINATES = "sp.decimal_latitude is null or sp.decimal_longitude is null or sp.decimal_latitude = 0 or sp.decimal_longitude = 0";
+    private boolean withoutCoordinates = false;
+    /** coordinates=none in the address: only specimens without coordinates; any other value: no criterion. */
+    public void setCoordinates(String coordinates) {
+        withoutCoordinates = isWithoutCoordinates(coordinates);
+    }
+    public static boolean isWithoutCoordinates(String coordinates) {
+        return coordinates != null && "none".equalsIgnoreCase(coordinates.trim());
+    }
+
     private String redFlagOption = null;
 
     public String getImagesOnly() {

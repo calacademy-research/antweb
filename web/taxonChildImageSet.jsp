@@ -92,7 +92,7 @@ Examples of species with images that don't have h1 images:
 <div class="data_checkbox" style="float:left; margin-top:2px; display:none;"><input form="getComparison" type="checkbox" name="chosen" value="<%= org.calacademy.antweb.util.Html.escAttr(thisChild.getName()) %>"></div>
 <div class="data_overlay"><a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= code %><%= overviewParams %>"><%= thisChild.getPrettyName() %></a><%= fromPlaceMark %>
 <%
-                if (specChild.getTypeStatus() != null) { %>
+                if (specChild.getIsType()) {   // the type mark: a counted type (TypeStatus), not any text in the field %>
 <img style="margin-top:3px;" src="image/has_type_status.png" title="<%= org.calacademy.antweb.util.Html.escAttr((new Formatter()).capitalizeFirstLetter(specChild.getTypeStatus())) %>">  
              <% }
 
@@ -108,7 +108,7 @@ Examples of species with images that don't have h1 images:
               imageRoot = code;
               if (thisChild.getIsFossil()) dagger = "&dagger;"; else dagger = "";
 %>
-<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%
             } %>
 <div class="ratio_has_images">
@@ -166,9 +166,17 @@ Examples of species with images that don't have h1 images:
 <%
             // Fourth image: Map (a place's Images tab, 2026-12-22; ImageRowMaps): head, profile and dorsal stay, a small
             // map of the name within the place stands where the label was; the label and further shots are left out.
-            boolean rowMap = !isSpecimen && request.getAttribute("rowMapsJson") != null;
+            // A specimen's row (a species' Images tab, 2026-12-27) has the map of the specimen only.
+            boolean rowMap = request.getAttribute("rowMapsJson") != null
+                && (!isSpecimen || org.calacademy.antweb.ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")));
             java.util.List<SpecimenImage> rowShots = thisChild.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*",true);
-            if (rowMap) rowShots = org.calacademy.antweb.ImageRowMaps.antShots(rowShots);
+            if (rowMap) {
+              // a specimen with a label image only keeps it beside its map (27 Dec 2026: the row was a lone map)
+              boolean rowHasAnt = false;
+              for (SpecimenImage shot : org.calacademy.antweb.ImageRowMaps.antShots(rowShots))
+                if (shot != null && shot.getNumber() != 0 && shot.getShot() != null && !"null".equals(shot.getShot())) rowHasAnt = true;
+              rowShots = rowHasAnt ? org.calacademy.antweb.ImageRowMaps.antShots(rowShots) : rowShots.subList(0, Math.min(3, rowShots.size()));
+            }
             for (SpecimenImage specimenImage : rowShots) {
 
               //A.log("taxonChildImageSet.jsp code:" +  specImage.getCode() + " number:" + specImage.getNumber()
@@ -211,7 +219,7 @@ Examples of species with images that don't have h1 images:
                   : org.calacademy.antweb.ImageRowMaps.key(thisChild.getRank(), thisChild.getTaxonName(), thisChild.getGenus());
               String rowMapBig = AntwebProps.getDomainApp() + (rowMapOfSpecimen ? "/bigMap.do?specimen=" + org.calacademy.antweb.util.Html.url(rowMapKey)
                   : "/bigMap.do?taxonName=" + org.calacademy.antweb.util.Html.url(thisChild.getTaxonName())
-                  + (overview == null ? "" : "&" + overview.getParams()) + "&geolocaleFocus=true");
+                  + (overview == null || request.getAttribute("rowMapsAnywhere") != null ? "" : "&" + overview.getParams()) + (request.getAttribute("rowMapsAnywhere") == null ? "&geolocaleFocus=true" : ""));
 %>
 <div class="slide medium last ratio row_map_cell">
     <div class="row_map" data-key="<%= org.calacademy.antweb.util.Html.escAttr(rowMapKey) %>"></div>
@@ -279,7 +287,7 @@ Examples of species with images that don't have h1 images:
 
                 <div class="hover medium" onclick="window.location='images.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(thisChild.getBrowserParams())) %>';"></div>
                 <div class="top_gradient medium"></div>
-                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%                } %>
     <div class="ratio_icon"><a href="#" onclick="showRatioOverlay('r<%= index %>','s<%= index %>','n<%= index %>'); return false;"><img src="image/ratio_slideshow.png" title="Click to see additional images"></a></div>
         <div class="clear"></div>
@@ -288,8 +296,8 @@ Examples of species with images that don't have h1 images:
         <div class="data_left">
 <% 
                   if (isSpecimen) {
-                    if ((specChild.getTypeStatus() != null)) { 
-                      if (!"".equals(specChild.getTypeStatus())) {
+                    if (specChild.getTypeStatus() != null) { 
+                      if (specChild.getIsType()) {
                         //A.log("taxonChildImageSet.jsp specChild:" + specChild.getTypeStatus());
 %> <img style="margin-top:3px;" src="image/has_type_status.png" title="<%= org.calacademy.antweb.util.Html.escAttr((new Formatter()).capitalizeFirstLetter(specChild.getTypeStatus())) %>"> <% 
                       }
@@ -308,7 +316,8 @@ Examples of species with images that don't have h1 images:
                  // A name: its row of the page's list (specimens, species or genera of the place) and its images of the
                  // ant in all AntWeb, each saying what it counts: "1 specimen here · 70 images in AntWeb" (2026-12-22;
                  // was "1 Specimen" and "70 Images", two scopes unlabelled). ImagesAnywhere.tileCounts, no query. %>
-            <span class="tile_counts" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImagesAnywhere.tileCountsText(thisChild, overview)) %>"><%= org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview) %></span>
+<% org.calacademy.antweb.ListView.PlaceSpecimens tilePlaceSpecimens = (org.calacademy.antweb.ListView.PlaceSpecimens) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.PLACE_SPECIMENS); %>
+            <span class="tile_counts" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImagesAnywhere.tileCountsText(thisChild, overview, tilePlaceSpecimens)) %>"><%= org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview, tilePlaceSpecimens) %></span>
 			  <% } else {
                  // A specimen: its images of the ant + label images (ImageCounts, 2026-10-27). %>
             <span style="float:right; text-align:right;"><%= org.calacademy.antweb.ImageCounts.text(thisChild.getImages()) %></span>

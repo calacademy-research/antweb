@@ -44,6 +44,7 @@ public class BrowseAction extends DescriptionAction {
     // Up to 2 of each comparison built at the same time for visitors who are not logged in (finding F2).
     private static final ConcurrencyLimiter s_mapComparisonLimiter = new ConcurrencyLimiter(2);
     private static final ConcurrencyLimiter s_getComparisonLimiter = new ConcurrencyLimiter(2);
+    private static final ConcurrencyLimiter s_rowMapsLimiter = new ConcurrencyLimiter(2);   // setRowMaps, no place
 
     /**
      * True when the taxon is of exactly this rank. Not instanceof: Species extends Genus extends Subfamily extends
@@ -55,6 +56,48 @@ public class BrowseAction extends DescriptionAction {
      */
     public static boolean isRank(Taxon taxon, String rank) {
         return taxon != null && rank != null && rank.equals(taxon.getRank());
+    }
+
+    /**
+     * The small maps of a taxon's Images tab (Brian Fisher, 2026-12-26: the choice of the fourth image as on place
+     * pages, D-524): the places of the page's species or genera, or of the specimens photographed, for
+     * common/rowMaps.jsp. Nothing is read unless the address asks for a map in Shot "All".
+     */
+    private static void setRowMaps(HttpServletRequest request, Connection connection, Taxon taxon, Overview overview) {
+        String kind = ImageRowMaps.shownOnTaxon(taxon.getRank(), HttpUtil.shotView(request), request.getParameter(ImageRowMaps.FOURTH));
+        if (ImageRowMaps.LABEL.equals(kind)) return;
+        String place = ImageRowMaps.placeCondition(overview.getSearchCriteria());
+        ImageRowMaps.Points maps;
+        if (ImageRowMaps.SPECIMEN.equals(kind)) {
+            if (HttpUtil.isBot(request)) {   // the codes of every specimen of a species in one query: not for robots
+                request.setAttribute("rowMapsBusy", Boolean.TRUE);
+                return;
+            }
+            maps = ImageRowMaps.loadSpecimens(connection, ImageRowMaps.rowCodes(taxon.getChildren()));
+        } else {
+            String condition = ImageRowMaps.taxonCondition(taxon.getRank(), taxon.getSubfamily(), taxon.getGenus(), place);
+            if (condition == null) return;
+            // In all of AntWeb a query reads every specimen of the genus or subfamily: not for robots, and two at a time
+            // (review of #547); the page then shows the labels and says why.
+            if (place == null && (HttpUtil.isBot(request) || !s_rowMapsLimiter.tryAcquire())) {
+                request.setAttribute("rowMapsBusy", Boolean.TRUE);
+                return;
+            }
+            try {
+                maps = ImageRowMaps.loadTaxon(connection, ImageRowMaps.rowsOf(taxon.getRank()), condition, place == null);
+            } finally {
+                if (place == null) s_rowMapsLimiter.release();
+            }
+        }
+        if (maps == null) return;   // a failed query: the labels, never an error
+        request.setAttribute("rowMapsJson", maps.toJson());
+        request.setAttribute("rowMapsKind", kind);
+        if (place == null) {
+            request.setAttribute("rowMapsAnywhere", Boolean.TRUE);
+        } else if (ImageRowMaps.MAP.equals(kind)) {
+            String view = ImageRowMaps.placeViewJson(ImageRowMaps.placeBox(overview));
+            if (view != null) request.setAttribute("rowMapsView", view);
+        }
     }
 
     /*
@@ -128,6 +171,9 @@ public class BrowseAction extends DescriptionAction {
         String genus = browseForm.getGenus();
         //String subgenus = browseForm.getSubgenus();
         String species = browseForm.getSpecies();
+        // "species=invicta x richteri", as the page writes a hybrid's name, opens it too (stored invicta_x_richteri, D-700)
+        String hybrid = org.calacademy.antweb.util.HybridName.epithet(species);
+        if (hybrid != null) species = hybrid;
         String subspecies = browseForm.getSubspecies();
         String[] chosen = browseForm.getChosen();
         String authorDate = browseForm.getAuthorDate();
@@ -351,6 +397,7 @@ public class BrowseAction extends DescriptionAction {
 		  if (taxon == null) {
 			  // the not-found page: title, plain sentence, links (2026-12-21)
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+			  if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
 			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
 			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
 			  return NotFound.forward(request, mapping, message, typedTaxon);
@@ -461,6 +508,15 @@ public class BrowseAction extends DescriptionAction {
 		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
 		  }
 
+		  // Whose pictures a genus, subfamily or family page shows (2026-12-25): the species and the specimen.
+		  if ("description".equals(cacheType) && !taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
+		    try {
+		      request.setAttribute("overviewSpecimen", TaxonPages.shownSpecimenHtml(connection, taxon.getImages()));
+		    } catch (SQLException e) {
+		      s_log.warn("execute() overviewSpecimen taxon:" + taxon.getTaxonName() + " e:" + e);
+		    }
+		  }
+
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
 		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
@@ -507,6 +563,8 @@ public class BrowseAction extends DescriptionAction {
 			// A visitor's maps are read after the cut, for the taxa shown only (VisitorLimits).
 			boolean mapsAfterCut = comparison && getChildMaps && VisitorLimits.capFor(accessLogin != null) > 0;
 			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus);
+			// The fourth image of a row (fourth=map or specimen, Shot "All"): the maps of the page from one query.
+			if ("images".equals(cacheType) && !(taxon instanceof Homonym)) setRowMaps(request, connection, taxon, overview);
 			// 2026-11-02: the Fossil button only when the children of the list have fossil names here (one EXISTS query)
 			if (!global && !taxon.isSpeciesOrSubspecies()) {
 			  ListView.setHasFossil(request, connection, overview, Rank.getNextRank(taxon.getRank()),
@@ -518,6 +576,8 @@ public class BrowseAction extends DescriptionAction {
 			  try {
 			    ListView.GenusRows genusRows = ListView.loadGenusRows(connection, overview, statusSetStr, taxon.getSubfamily());
 			    taxon.setChildren(genusRows.filter(taxon.getChildren()));
+			    // All specimen names of every place, museum and project: no placeholder row among the genera (27 Dec 2026, D-725, D-728)
+			    if (ListView.countsWhatIsHeld(overview, statusSetStr)) taxon.setChildren(org.calacademy.antweb.home.PlaceNameGroups.withoutPlaceholders(taxon.getChildren()));
 			    request.setAttribute(PlaceTaxonNotes.GENUS_ROWS, genusRows);
 			  } catch (SQLException | RuntimeException e) {
 			    s_log.warn("execute() genus rows taxon:" + taxon.getTaxonName() + " overview:" + overview + " e:" + e);
@@ -657,6 +717,7 @@ We are showin the full map of ponerinae for every adm1.
             if (taxon == null) {
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+                if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
                 message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
@@ -688,10 +749,7 @@ We are showin the full map of ponerinae for every adm1.
 
             //session.setAttribute("taxon", taxon);
 
-            if ("getComparison".equals(cacheType) || "mapComparison".equals(cacheType)) {
-                session.setAttribute("showTaxon", taxon);
-                session.setAttribute("mykids", taxon.getChildren());
-            }
+            // Not kept in the visit since 2026-12-25: showTaxon and mykids (no page read them).
 
             //A.log("execute() taxon:" + taxon + " taxonImages:" + taxon.getImages() );
             //OpenGraphMgr.setOGTitle(Taxon.getPrettyTaxonName(taxon.getTaxonName()));
@@ -753,6 +811,7 @@ We are showin the full map of ponerinae for every adm1.
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
             return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);

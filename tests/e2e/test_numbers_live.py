@@ -84,7 +84,7 @@ def header(html):
 
 def test_list_headers_equal_place_numbers():
     """Madagascar (Brian Fisher, 2026-11-04): each number of the place page's Taxonomic diversity = the header of the
-    list it opens: Subfamilies, Genera, Species / subspecies / morphospecies in the default view Curated, Valid species
+    list it opens: Subfamilies, Genera, Species, subspecies and morphospecies in the default view Curated, Valid species
     in the view Valid."""
     page = _get("/country.do?name=Madagascar")
     counted = 'data-view-counted="true"' in page
@@ -107,7 +107,7 @@ def test_list_headers_equal_place_numbers():
 def test_unimaged_header_is_within_the_list():
     stats = place_stats()
     html = _get(f"/taxonomicPage.do?rank=species&{WHERE}&statusSet=valid&isImaged=false")
-    m = re.search(r'<span class="numbers">([\d,]+)</span> Unimaged Species \(out of <span class="numbers">([\d,]+)</span>\)', html)
+    m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
     if not m:
         # no unimaged species: the header falls back to the list size (B21)
         n, text = header(html)
@@ -134,9 +134,9 @@ def test_browse_header_and_hidden_totals_agree():
     # number of rows it counts in data-rows. The hidden totals are the rows listed, so they equal the header's parts
     # added up, not its species alone.
     said = re.search(r'<h2 class="display_count"[^>]*\bdata-rows="(\d+)"', html)
-    parts = [_n(x) for x in re.findall(r"([\d,]+) (?:species|names? identified|unidentifiable or unrecognized names?|other names?)", text)]
+    parts = [_n(x) for x in re.findall(r"([\d,]+) (?:tax(?:a|on)|names? identified|unidentifiable or unrecognized names?|other names?)", text)]
     rows = int(said.group(1)) if said else (sum(parts) if parts else n)
-    if said and parts:
+    if said and parts and "specimens identified" not in text:   # those are said without a number (D-728)
         assert sum(parts) == rows, f"header {text!r}: its parts add up to {sum(parts)}, it says {rows} rows"
     assert n <= rows, f"header {text!r}: more species than rows ({rows})"
     hidden = re.search(r'<div id="totalcount"[^>]*><span class="numbers">([\d,]+)</span>', html)
@@ -273,7 +273,7 @@ def test_search_counts_agree():
     if imaged:
         assert int(imaged.group(1)) <= last - first + 1, imaged.group(0)
     by_taxon = _get(SEARCH + "&resultRank=species", s)
-    t = re.search(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?", _text(by_taxon))   # the count line (22 Dec 2026)
+    t = re.search(r"([\d,]+) tax(?:a|on)(?: \([^)]*\))? · ([\d,]+) specimens?", _text(by_taxon))   # the count line (22 Dec 2026)
     if t:
         species, specimens = _n(t.group(1)), _n(t.group(2))
         assert species <= specimens, t.group(0)

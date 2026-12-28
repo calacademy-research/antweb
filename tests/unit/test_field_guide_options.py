@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The options at the top of the field guide of a search (2026-12-22, Brian Fisher).
 
-One row of switches under the tool bar: "Names: Valid | All names", "Only species with images",
+One row of switches under the tool bar: "Names: Valid | All names", "Only taxa with images",
 "Caste: Worker | Queen | Male". The choices are parameters of the address (fgNames=valid, fgImaged=1,
 fgCaste=queen|male; the defaults write nothing), kept by the switches' own links and not carried to the other views
 of the tool bar. The 200-species limit and its sentence apply after the filters. Source checks; the logic is
@@ -27,8 +27,8 @@ ACTION = "src/org/calacademy/antweb/search/SearchAction.java"
 def test_the_words_and_parameters():
     src = read(OPTIONS)
     for const, value in [("NAMES", "fgNames"), ("IMAGED", "fgImaged"), ("CASTE", "fgCaste"),
-                         ("NAMES_LABEL", "Names"), ("VALID_LABEL", "Valid"), ("ALL_NAMES_LABEL", "All names"),
-                         ("IMAGED_LABEL", "Only species with images"), ("CASTE_LABEL", "Caste")]:
+                         ("ALL_NAMES_LABEL", "All specimen names"),
+                         ("IMAGED_LABEL", "Only taxa with images"), ("CASTE_LABEL", "Caste")]:
         assert re.search(r'String %s = "%s";' % (const, re.escape(value)), src), "%s is not %r" % (const, value)
     assert 'List.of("worker", "queen", "male")' in src, "the castes offered are Worker, Queen, Male in that order"
 
@@ -38,10 +38,12 @@ def test_the_row_of_switches_is_on_the_field_guide_of_a_search_only():
     assert 'id="fg_options"' in body
     row = body[body.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    for id_ in ("fg_names_valid", "fg_names_all", "fg_imaged", "fg_caste_"):
+    for id_ in ("fg_imaged", "fg_caste_"):
         assert id_ in row, "no %s in the row of options" % id_
-    for const in ("NAMES_LABEL", "VALID_LABEL", "ALL_NAMES_LABEL", "IMAGED_LABEL", "CASTE_LABEL"):
+    for const in ("IMAGED_LABEL", "CASTE_LABEL"):
         assert "FieldGuideOptions." + const in row, "the row does not take %s from FieldGuideOptions" % const
+    # the switch Names is the one of every view, on the count line (27 Dec 2026, D-715)
+    assert body.index('id="fg_counts"') < body.index('/search/namesSwitch.jsp') < body.index('id="fg_options"')
     # only where the guide is of a search run from its address (the taxon and place field guides have no options)
     before = body[:body.index('id="fg_options"')]
     assert before.rindex("if (fgOptions != null") > before.rindex("fgOfSearch"), "the options are not tied to the field guide of a search"
@@ -54,7 +56,7 @@ def test_the_switches_look_like_the_other_switches_and_wrap():
     body = read(BODY)
     row = body[body.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    assert row.count('class="fourth_switch"') == 3, "each option is a switch in the look of the place Images tab and View images"
+    assert row.count('class="fourth_switch"') == 2, "each option is a switch in the look of the place Images tab and View images"
     assert "view-switch-label" in row
     # the row of controls of every result view (resultTop.jsp, 22 Dec 2026): it wraps, each group whole
     assert 'id="fg_options" class="result_controls"' in row
@@ -68,13 +70,14 @@ def test_the_choices_come_from_the_address_and_the_limit_applies_after_the_filte
     action = read(ACTION)
     guide = action[action.index("private ActionForward doFieldGuide("):]
     guide = guide[:guide.index("\n    }\n") + 7]
-    for p in ("FieldGuideOptions.NAMES", "FieldGuideOptions.IMAGED", "FieldGuideOptions.CASTE"):
+    for p in ("CompareImages.NAMES_VIEW", "FieldGuideOptions.NAMES", "FieldGuideOptions.IMAGED", "FieldGuideOptions.CASTE"):
         assert "request.getParameter(%s)" % p in guide, "%s is not read from the address" % p
     assert "getSession" not in guide and "session." not in guide
     assert guide.index(".filter(") < guide.index("subList(0, FIELD_GUIDE_MAX_SPECIES)"), "the 200 limit is applied before the filters"
     assert "FieldGuideOptions.note(" in guide
-    # the unfiltered guide runs the queries it ran before
-    assert "search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES)" in guide and "countSpeciesOfSearch()" in guide
+    # the numbers of the switch Names are of the whole search (27 Dec 2026, D-715); ticked names have no switch
+    assert "search.speciesOfSearch(Integer.MAX_VALUE)" in guide and "search.curatedNames()" in guide
+    assert 'setAttribute("namesSwitch", namesSwitch)' in guide and guide.count('"1".equals(request.getParameter("ticked"))') == 2
 
 
 def test_the_filters_cost_one_query_a_page_not_one_a_species():

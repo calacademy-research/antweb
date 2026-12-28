@@ -43,7 +43,13 @@
     }
 %>
 <br>
+<% if (overview instanceof org.calacademy.antweb.geolocale.Adm1) {   // "Diana, Madagascar" (Brian Fisher, 28 Dec 2026, D-732): the country is a link
+     String ohParent = ((org.calacademy.antweb.geolocale.Adm1) overview).getParent();
+     org.calacademy.antweb.geolocale.Country ohCountry = ohParent == null ? null : GeolocaleMgr.getCountry(ohParent); %>
+<h1><%= org.calacademy.antweb.util.Html.esc(overview.getDisplayName()) %><% if (ohParent != null) { %>, <% if (ohCountry != null) { %><a href="<%= Html.escAttr(ohCountry.getThisPageTarget()) %>"><%= Html.esc(ohParent) %></a><% } else { %><%= Html.esc(ohParent) %><% } } %></h1>
+<% } else { %>
 <h1><%= "<a href='" + AntwebProps.getDomainApp() + "/" + overview.getPluralTargetDo() + "'>" + org.calacademy.antweb.util.Html.esc(overview.getHeading()) + ":</a> " + icon + org.calacademy.antweb.util.Html.esc(overview.getDisplayName()) %> </h1>
+<% } %>
 
 	<div class="links">
 		<ul>
@@ -94,8 +100,7 @@
             <div class="clear"></div>
             <div id="tools">
 <%  // View images of the place's specimens, and Compare images when the place has few (Brian Fisher, 2026-12-18:
-    // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
-    // choice of the page is not carried: search has none. View images opens with One per species (one=1; Brian
+    // every kind of entry gets list, view images, map, download; Compare only when there are few species). View images opens with One per species (one=1; Brian
     // Fisher, 2026-12-22: "what if I just want one of each species?"); its button there shows every specimen.
     String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
     // a museum: the search's museum code field, matched exactly (its name is no search field)
@@ -103,11 +108,16 @@
       ohWhere = "&museumCodeSearchType=equals&museumCode=" + Html.url(((Museum) overview).getCode());
     }
     if (ohWhere != null && !ohWhere.isEmpty()) {
-      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
+      // the choice of the list's switch Names goes along (Brian Fisher, 27 Dec 2026, D-715); an Overview has none
+      String ohTarget = HttpUtil.getTarget(request);
+      String ohNames = ohTarget != null && ohTarget.contains("taxonomicPage.do")
+          ? org.calacademy.antweb.search.CompareImages.namesParam(StatusSet.getStatusSet(request, overview)) : "";
+      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere
+          + "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;   // red-flagged specimens stay out (D-571, 27 Dec 2026)
 %>
-                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages" + ohNames) %>" title="One specimen of each taxon (species, subspecies or morphospecies): the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
-                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare images</a></div>
+                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages" + ohNames) %>">Compare images</a></div>
 <%    }
     } %>
                 <div class="tool_label" id="project_fg">
@@ -133,9 +143,9 @@
 
             <div id="download_data_overlay" style="display:none;">
                 <div id="download_overlay">
-                    <div class="left"><h3>Download Species</h3></div><div class="right" id="close_download_data">X</div>
+                    <div class="left"><h3>Download the list of taxa</h3></div><div class="right" id="close_download_data">X</div>
                     <div class="clear"></div>
-                    <p>To download the species list, click the link, or right-click it and save the file.</p>
+                    <p>To download the list, click the link, or right-click it and save the file.</p>
                     <ul>
                         <li><a href="<%= AntwebProps.getDomainApp() %>/speciesListDownload.do?<%= overview.getParams() %>" target="new">Download the tab-delimited file</a></li>
                     </ul>

@@ -72,12 +72,13 @@
     // and (23 Dec 2026) the localities of each name of the legend: the names and their numbers (Map.LegendCounts).
     // otherCount (23 Dec 2026): the localities of the legend's grey line "other species (N)", each place once
     // (Map.LegendCounts.otherLocalities); -1 or nothing: no such number.
-    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy, countNames, countValues, otherCount) {
+    // dotPerName (24 Dec 2026): true on the enlarged map of a genus, which has a dot per species at each locality.
+    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy, countNames, countValues, otherCount, dotPerName) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]), imgs = toArray(imageArray||[]);
         var details = toArray(detailArray||[]);
         if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs, details, legendBy,
-                                                                    countNames ? toArray(countNames) : null, countValues ? toArray(countValues) : null, otherCount);
+                                                                    countNames ? toArray(countNames) : null, countValues ? toArray(countValues) : null, otherCount, dotPerName);
         else if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes);
         else if (need("drawMap"))           global.drawMap(divName, lats, lons);
     };

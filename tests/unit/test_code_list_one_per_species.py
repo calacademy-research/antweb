@@ -21,7 +21,7 @@ import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 HARNESS = os.path.join(ROOT, "tests", "unit", "compare_images_harness.js")
-ONE_LINE = "5 species with images, one specimen each"
+ONE_LINE = "5 taxa with images · One specimen per taxon"
 
 
 def read(*parts):
@@ -90,7 +90,7 @@ def test_the_switch_is_offered_and_the_page_opens_with_all_specimens():
     assert start["showShown"], "a list of six codes of five species has no Show switch"
     assert start["showPressed"] == "all", start["showPressed"]
     assert codes(start) == [r["code"] for r in SIX], codes(start)
-    assert start["countLine"] == "6 codes pasted. 6 specimens with images \u00b7 5 species. In the order of your list.", start["countLine"]
+    assert start["countLine"] == "6 codes pasted. 6 specimens with images \u00b7 5 taxa. In the order of your list.", start["countLine"]
     assert all("list" in t for t in start["showTitles"]), start["showTitles"]
 
 
@@ -104,7 +104,7 @@ def test_the_line_counts_species_only_and_says_indet_specimens_apart():
     d["report"]["others"] = ["1 specimen identified only to genus"]
     (start,), = play({"data": d, "search": SEARCH})
     assert codes(start)[-1] == "casent0000017", "the (indet) specimen is not in the list: %s" % codes(start)
-    assert start["countLine"] == ("6 codes pasted. 6 specimens with images \u00b7 5 species \u00b7 1 specimen identified only to genus."
+    assert start["countLine"] == ("6 codes pasted. 6 specimens with images \u00b7 5 taxa \u00b7 1 specimen identified only to genus."
                                   " In the order of your list."), start["countLine"]
     body = read("web", "search", "compareImages-body.jsp")
     assert "' specimens with images (' + f(nsp) + ' species)" not in body, "a line still counts every name of the rows as a species"
@@ -125,7 +125,7 @@ def test_one_per_species_keeps_the_order_of_first_appearance():
     assert codes(start) == ["casent0000015", "casent0000012", "casent0000013", "casent0000014", "casent0000016"], codes(start)
     assert start["countLine"] == "6 codes pasted. " + ONE_LINE + ". In the order of your list.", start["countLine"]
     assert start["marks"] == ["picked", "suggested"], start["marks"]
-    assert "of your list" in start["help"] and start["help"].startswith("One row a species"), start["help"]
+    assert "of your list" in start["help"] and start["help"].startswith("One row a taxon"), start["help"]
 
 
 def test_codes_without_images_or_match_are_reported_in_both_states():
@@ -168,8 +168,8 @@ def test_the_controls_of_a_code_list_with_the_switch_fit_one_row():
     assert start["sorted"] == "", "a code list got an order note at the end of its controls: %r" % start["sorted"]
     assert start["showShown"] and start["zoomShown"]
     page = read("web", "search", "compareImages-body.jsp")
-    assert "#ci_controls.ci_one_row { gap:8px 10px; }" in page and "#ci_controls.ci_one_row button { padding:5px 7px; }" in page
-    assert "#ci_controls.ci_one_row #ci_size { width:90px; }" in page
+    assert "#ci_controls.ci_one_row { gap:4px 10px; }" in page and "#ci_controls.ci_one_row button { padding:5px 7px; }" in page
+    assert "#ci_controls.ci_one_row #ci_size { width:80px; }" in page
     char, button, inner, outer = 7.5, 16, 4, 10
     groups = [("Show", ["One per species", "All specimens"], 0), ("", ["Zoom all to one part"], 0), ("Image size", [], 90)]
     width = outer * (len(groups) - 1)

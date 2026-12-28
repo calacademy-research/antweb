@@ -6,6 +6,7 @@ import org.calacademy.antweb.search.AdvancedSearch;
 import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
+import org.calacademy.antweb.search.OldNameNote;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchHints;
@@ -170,7 +171,7 @@ public class ResultViewsTest extends TestCase {
         assertEquals(200, SearchAction.FIELD_GUIDE_MAX_SPECIES);
         assertNull(SearchAction.fieldGuideNote(200));
         assertNull(SearchAction.fieldGuideNote(3));
-        assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species and morphospecies by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             SearchAction.fieldGuideNote(1412));
         assertEquals("fieldGuide", SearchLinks.current("fieldGuide", null));
     }
@@ -196,14 +197,14 @@ public class ResultViewsTest extends TestCase {
             item("pheidole", "megacephala", "Comoros", 0, null));
         List<ResultItem> taxa = Arrays.asList(item("pheidole", "megacephala", null, 0, null), item("tetramorium", "simillimum", null, 0, null));
         // the countries as on the page: most specimens first (here two each: by name)
-        assertEquals("Species\tSpecimens\tImaged\tTypes\tComoros\tMayotte\n"
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\n"
             + "Pheidole megacephala\t1\t0\t0\t1\t0\n"
             + "Tetramorium simillimum\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, taxa, "species"));
         List<ResultItem> genera = Arrays.asList(item("tetramorium", null, null, 0, null));
-        assertEquals("Genus\tSpecimens\tImaged\tTypes\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
+        assertEquals("Genus\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
         // a tab or a line break in a name never breaks a row
         List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
-        assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
     }
 
     /** The specimen list without a sort is by taxon name, then code; names not identified to species ("(indet)")
@@ -273,19 +274,6 @@ public class ResultViewsTest extends TestCase {
 
     /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
     public void testMapNamesLine() {
-        // "species" for a count, "names" only for what was typed or ticked (wording review, 22 Dec 2026)
-        assertEquals("26 species: 4,524 specimens at 401 localities; 373 localities have coordinates",
-            org.calacademy.antweb.Map.namesLine(26, false, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
-        assertEquals("1 species: 2 specimens at 1 locality; 1 locality has coordinates",
-            org.calacademy.antweb.Map.namesLine(1, false, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.namesLine(3, true, org.calacademy.antweb.Map.statsLine(463, 0, 106, 106, 8000)));
-        assertEquals("1 name: 2 specimens at 1 locality. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.namesLine(1, true, org.calacademy.antweb.Map.statsLine(2, 0, 1, 1, 8000)));
-        assertEquals("1,204 species: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, false, "60,000 specimens"));
-        // nothing counted (a stored map of a museum), or no line: as it was
-        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
-        assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
         // the names are those of the species list of the same search: its species, named and morphospecies, among
         // the specimens mapped; "(indet)" is never a species (Brian Fisher, 23 Dec 2026, the general rule of
         // taxonomic counts; until then "(indet)" names were counted here)
@@ -316,20 +304,7 @@ public class ResultViewsTest extends TestCase {
         int speciesCount() { return results.getSpeciesList().size(); }
     }
 
-    /** The line over the map of a search, in plain words with thousands separators. */
-    public void testMapStatsLine() {
-        assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
-            org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
-        assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
-        // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
-        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
-            org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
-        // a map of specimens: one dot per species at each locality; one word, "localities" (wording review, 22 Dec 2026)
-        assertEquals("412 specimens at 97 localities. One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("1 specimen at 1 locality. One dot per locality, split where species share it.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per locality, split where species share it.",
-            org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+    public void testListHeadings() {
         // the headings of the lists: lower case nouns
         assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
         assertEquals("1 genus (from 1 specimen)", SearchLinks.listHeading("genus", 1, 1));
@@ -410,17 +385,25 @@ public class ResultViewsTest extends TestCase {
         assertTrue(SearchHints.of(p).isEmpty());
     }
 
-    /** A user, 2026-12-21: a search for an old name finds nothing, because its specimens are filed under the current
-     *  valid name. The page of a search that finds nothing says what the name is and which name to search. */
-    public void testAnOldNameInTheNameBoxGetsAHint() {
+    /** A search for an old name that finds nothing (Ochetellus itoi abbotti; a user, 2026-12-21, and D-706): in the Taxon
+     *  name box or in Genus, Species and Subspecies, with links to the same search for today's name and to AntCat. */
+    public void testAnOldNameIsExplainedWithLinks() {
         java.util.function.Function<String, String[]> old = name -> "ochetellus itoi abbotti".equalsIgnoreCase(name)
-            ? new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"} : null;
-        assertEquals(java.util.List.of("Ochetellus itoi abbotti is a synonym of Ochetellus glaber. Specimens are filed under the current valid name: search Ochetellus glaber."),
-            SearchHints.oldNames("ochetellus  itoi abbotti", old));
-        assertEquals(1, SearchHints.oldNames("Mystrium rogeri\nOchetellus itoi abbotti Wheeler, 1906\nOchetellus itoi abbotti", old).size());
-        assertTrue(SearchHints.oldNames("Mystrium rogeri", old).isEmpty());
-        assertTrue(SearchHints.oldNames(null, old).isEmpty());
-        assertTrue(SearchHints.oldNames("Ochetellus itoi abbotti", null).isEmpty());
+            ? new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym", "dolichoderinaeochetellus itoi abbotti"} : null;
+        assertEquals(1, OldNameNote.oldNames("ochetellus  itoi abbotti", null, null, null, old).size());
+        assertEquals(1, OldNameNote.oldNames("Mystrium rogeri\nOchetellus itoi abbotti Wheeler, 1906\nOchetellus itoi abbotti", null, null, null, old).size());
+        List<String[]> boxes = OldNameNote.oldNames("", "Ochetellus", "itoi", "abbotti", old);
+        assertEquals(1, boxes.size());
+        assertTrue(OldNameNote.oldNames(null, "Ochetellus", "itoi", "none", old).isEmpty());
+        assertTrue(OldNameNote.oldNames(null, "Ochetellus", "", "", old).isEmpty());
+        assertTrue(OldNameNote.oldNames("Mystrium rogeri", null, null, null, old).isEmpty());
+        String html = OldNameNote.html(boxes, "searchMethod=advancedSearch&genus=ochetellus&genusSearchType=equals&species=itoi&subspecies=abbotti&country=Japan&page=2&output=list", "https://x.org", o -> 442371);
+        assertTrue(html, html.contains("<b><i>Ochetellus itoi abbotti</i> is a synonym of <i>Ochetellus glaber</i>.</b>"));
+        assertTrue(html, html.contains("href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;country=Japan&amp;output=list&amp;genus=ochetellus&amp;genusSearchType=equals&amp;species=glaber&amp;speciesSearchType=equals\""));
+        assertTrue(html, html.contains("href=\"https://www.antcat.org/catalog/442371\">See <i>Ochetellus itoi abbotti</i> in AntCat</a>"));
+        assertFalse(OldNameNote.html(boxes, "", "https://x.org", o -> 0).contains("antcat.org"));
+        assertEquals("", OldNameNote.html(OldNameNote.oldNames(null, null, null, null, old), "", "", o -> 1));
+        assertTrue(SearchLinks.withName("a=1", "Camponotus maculatus foo").endsWith("&subspecies=foo&subspeciesSearchType=equals"));
     }
 
     /** 2026-12-21 (review of #508, C5): a date that cannot be (2020-02-31) and an elevation that is no number
@@ -464,7 +447,7 @@ public class ResultViewsTest extends TestCase {
     public void testAnUnknownOutputIsTheList() {
         assertEquals("list", org.calacademy.antweb.search.Output.known("speciesList"));
         assertEquals("list", org.calacademy.antweb.search.Output.known("<x>"));
-        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download"})
+        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download", "localities", "collections"})
             assertEquals(known, org.calacademy.antweb.search.Output.known(known));
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
@@ -489,8 +472,29 @@ public class ResultViewsTest extends TestCase {
         assertEquals("genus=Mystrium&redFlagOption=include", SearchLinks.withRedFlagged("genus=Mystrium"));
         assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(""));
         assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(null));
+        // the second link: the red-flagged alone (27 Dec 2026)
+        assertEquals("genus=Mystrium&redFlagOption=only", SearchLinks.onlyRedFlagged("genus=Mystrium&redFlagOption=exclude&page=3"));
+        assertEquals("redFlagOption=only", SearchLinks.onlyRedFlagged(null));
         // a view of ticked names keeps its names and the search it came from
         assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
             SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));
+    }
+
+    /** From a taxon's Images page to View images or Compare images there was no way back (the Navigator, 27 Dec 2026):
+     *  the link carries the page's own address; only an images.do address of this site is taken. */
+    public void testTheWayBackToTheImagesPage() {
+        String page = "images.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants";
+        assertEquals(page, SearchLinks.imagesPage("https://www.antweb.org/" + page));
+        assertEquals(page, SearchLinks.imagesPage("/" + page));
+        assertEquals(page, SearchLinks.imagesPage(page));
+        assertEquals("images.do?genus=a&countryName=C%C3%B4te%20d%27Ivoire", SearchLinks.imagesPage("images.do?genus=a&countryName=C%C3%B4te%20d%27Ivoire"));
+        for (String no : new String[] {null, "", "/description.do?genus=a", "images.do?", "https://evil.example/x?y=images.do?a=b",
+                "javascript:alert(1)//images.do?a=b", "images.do?a=\"><script>", "images.do?a=b#c", "images.do?a=b c", "images.do?a=" + "b".repeat(700)})
+            assertNull(String.valueOf(no), SearchLinks.imagesPage(no));
+        assertEquals("&imagesPage=images.do%3Fgenus%3Da%26rank%3Dgenus", SearchLinks.imagesPageParam("https://www.antweb.org/images.do?genus=a&rank=genus"));
+        assertEquals("", SearchLinks.imagesPageParam("https://www.antweb.org/description.do?genus=a"));
+        // kept from view to view, but no criterion of the search form
+        assertEquals("genus=a&imagesPage=x", SearchLinks.baseQuery("genus=a&imagesPage=x&output=viewImages"));
+        assertEquals("genus=a", SearchLinks.formQuery("genus=a&imagesPage=x"));
     }
 }

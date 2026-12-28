@@ -3,7 +3,7 @@
 
 <details id="list-notes"> with <summary>Notes on specimen and image counts</summary> (folded like "About this list",
 Brian Fisher, 2026-11-04), then numbered notes:
-  1. (administrators only) Specimen total / Genera total / Species total, id="subtaxon-total" with data-subtaxon-total;
+  1. (administrators only) Specimen total / Genera total / Taxa total, id="subtaxon-total" with data-subtaxon-total;
   2. the asterisk note (what a count marked * includes);
   3. the Images note, id="images-definition" (one number, label images not counted, the place's images first).
 The Port of Entry list keeps its own note. The "identified only to genus" line of the counting rules is on another
@@ -45,8 +45,8 @@ def main():
             '           + " subfamily or family."') in jsp
     assert '"Genera total (administrators only): the Genera column adds up to "' in jsp
     assert '+ " genera; it should equal Genera on the " + locale + " overview page."' in jsp
-    assert '"Species total (administrators only): the Species column adds up to "' in jsp
-    assert '+ " species and subspecies; it should equal Species / subspecies / morphospecies on the " + locale + " overview page."' in jsp
+    assert '"Taxa total (administrators only): the Taxa column adds up to "' in jsp
+    assert '+ " taxa; it should equal Taxa on the " + locale + " overview page."' in jsp
 
     # 2. the asterisk note
     assert '"Specimen"' in jsp and '"specimen filed under that name"' in jsp

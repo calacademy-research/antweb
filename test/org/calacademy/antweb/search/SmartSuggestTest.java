@@ -360,4 +360,68 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("Mali in Mystrium"), labels(place.combos));         // as before this change
         assertEquals(Arrays.asList("Mystrium in Mali"), labels(both("Mystrium Mali", names, places).combos));
     }
+
+    // ---------- the order of the names (Brian Fisher, 2026-12-24, D-607): the full name typed exactly, then the genus
+    // typed exactly, then a species whose epithet is the typed word, then the names that only contain it; the genus
+    // comes first when a word is both a genus and an epithet. One test for each case. ----------
+
+    private static final List<String> ORDER = Arrays.asList("Formica rufa", "Camponotus formica", "Formica", "Formicoxenus", "Polyrhachis formicaria",
+        "Mystrium rogeri", "Mystrium rogeri fusca", "Rogeria", "Rogeria belti", "Camponotus rogeri");
+
+    private static List<SmartSuggest.Item> ordered(String q) {
+        return SmartSuggest.build(q, lookup(ORDER), lookup(PLACES), List.of(), 50).names;
+    }
+
+    public void testOrderTheFullNameTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("Mystrium rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Mystrium rogeri fusca", names.get(1).label);
+    }
+
+    public void testOrderTheGenusTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("rogeria");
+        assertEquals("Rogeria", names.get(0).label);
+        assertEquals("Rogeria belti", names.get(1).label);
+    }
+
+    public void testOrderAnExactEpithetComesBeforeNamesThatOnlyContainTheWord() {
+        List<SmartSuggest.Item> names = ordered("rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Camponotus rogeri", names.get(1).label);
+        assertEquals("Rogeria", names.get(2).label);       // then what starts with the word, the genus before its species
+        assertEquals("Rogeria belti", names.get(3).label);
+        assertEquals("Mystrium rogeri fusca", names.get(4).label);
+    }
+
+    public void testOrderTheGenusComesFirstWhenAWordIsBothAGenusAndAnEpithet() {
+        List<SmartSuggest.Item> names = ordered("formica");
+        assertEquals("Formica", names.get(0).label);                 // the genus typed exactly
+        assertEquals("Camponotus formica", names.get(1).label);      // then the species whose epithet is the word
+        assertEquals("Formica rufa", names.get(2).label);            // then the names that start with it
+        assertEquals("Polyrhachis formicaria", names.get(3).label);  // then the rest ("Formicoxenus" does not contain the word)
+        assertEquals(4, names.size());
+        // and an old name never comes before a current one of the same kind: the direct match is the genus
+        assertEquals("Formica", SmartSuggest.build("formica", lookup(ORDER), lookup(PLACES), List.of(), 50).direct().label);
+    }
+
+    // ---------- Enter with exactly one match opens it (Brian Fisher, 2026-12-24, D-608): "Mystrium Madagascar" and
+    // Enter opened a page that listed one single choice ----------
+
+    public void testTheOnlyMatchIsOpenedByEnter() {
+        SmartSuggest s = build("Mystrium Madagascar", List.of());
+        assertNull("not what was typed, letter for letter", s.direct());
+        assertNotNull(s.only());
+        assertEquals("Mystrium in Madagascar", s.only().label);
+        assertTrue(s.only().url, s.only().url.contains("places=Madagascar"));
+    }
+
+    public void testSeveralMatchesAreListedNotOpened() {
+        assertNull(build("Myst", List.of()).only());            // three names
+        assertNull(build("Ma", List.of()).only());              // a name and places
+        assertNull(build("zzzz", List.of()).only());            // nothing
+        // more names than the box shows: the line "N more names: show all" is a second choice
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) many.add("Pheidole sp" + (char) ('a' + i % 26) + i);
+        assertNull(SmartSuggest.build("Pheidole", lookup(many), lookup(PLACES), List.of(), 1).only());
+    }
 }

@@ -137,6 +137,17 @@ Look for, in this order of importance:
 6. Workflow and shell problems: duplicate keys in YAML, wrong indentation, shell syntax errors
    or bad quoting inside `sh -c` / `bash -c` blocks and run: steps.
 7. A bug fix without a test that would catch the bug again, where a test is practical.
+8. Settled definitions (docs/definitions.md, sent to you in section definitions: read it first).
+   They fix what the site's numbers, images, specimens, species, places, types and names mean.
+   Check every count, label, list or filter the diff changes or adds against that file. A
+   change that differs from a definition (it counts, names, lists or filters something
+   another way) goes under Blocking: quote the definition and say how the change differs. A
+   pull request description with the line "Definitions: none" on a pull request that does
+   change a count, label, list or filter is itself blocking. So is a diff that changes a
+   definition in docs/definitions.md without saying in the description that it is a change.
+   When there is no definitions section, the repository has no docs/definitions.md at this
+   commit yet: check nothing against it, and say so in one line under Minor if the pull
+   request changes a count, label, list or filter.
 
 Rules for the review:
 - Be concise. Plain language. Do not restate or summarise the PR.
@@ -334,7 +345,23 @@ def part_full(part):
     return "".join(f"=== {u['name']} ===\n{u['full']}\n" for u in by_changes(part) if u["full"])
 
 
-def part_prompt(sfx, context, pull, part, units, index, total):
+DEFINITIONS_FILE = "docs/definitions.md"   # the settled definitions (Brian Fisher, 2026-12-23): sent with every part
+DEFINITIONS_CAP = 80_000                   # characters of it sent; the rest is left out, and the section says so
+
+
+def read_definitions(repo, token, ref):
+    """The text of docs/definitions.md at the reviewed commit, or "" when the repository has none (yet) or it could
+    not be read: the review then runs without it, and the system prompt says what that means."""
+    try:
+        text, _ = gh_raw(f"/repos/{repo}/contents/{DEFINITIONS_FILE}?ref={ref}", token)
+    except (OSError, http.client.HTTPException, ValueError):
+        return ""
+    if len(text) > DEFINITIONS_CAP:
+        text = text[:DEFINITIONS_CAP].rsplit("\n", 1)[0] + f"\n(the rest of {DEFINITIONS_FILE} is not shown: it is over {DEFINITIONS_CAP:,} characters)\n"
+    return text
+
+
+def part_prompt(sfx, context, pull, part, units, index, total, definitions=""):
     """The user message of one request. total == 1: the whole pull request, the same message as before the
     review was split. Otherwise part index of total: its own files' diffs and full text, and the names of all
     the other changed files (in a tagged section: file names are untrusted text too)."""
@@ -362,6 +389,7 @@ def part_prompt(sfx, context, pull, part, units, index, total):
         f"<pr_description_{sfx}>\n{pull.get('body') or ''}\n</pr_description_{sfx}>\n\n"
         f"<changed_files_{sfx}>\n{file_list}\n</changed_files_{sfx}>\n\n"
         + others
+        + (f"<definitions_{sfx}>\n{definitions}</definitions_{sfx}>\n\n" if definitions else "")
         + ("Notes from the workflow:\n- " + "\n- ".join(notes) + "\n\n" if notes else "")
         + f"<diff_{sfx}>\n{part_diff(part)}\n</diff_{sfx}>"
         + (f"\n\n<full_files_{sfx}>\n{full}\n</full_files_{sfx}>" if full else "")
@@ -484,8 +512,11 @@ def review(api_key, token, repo, pr, sha):
     sfx = secrets.token_hex(6)
     total = len(parts)
     single_id = f"review-pr{pr}-{full_sha[:12]}"
+    definitions = read_definitions(repo, token, full_sha)
+    if definitions and not definitions.endswith("\n"):
+        definitions += "\n"
     requests = [(single_id if total == 1 else f"{single_id}-p{i}of{total}",
-                 request_params(part_prompt(sfx, context, pull, part, units, i, total)))
+                 request_params(part_prompt(sfx, context, pull, part, units, i, total, definitions)))
                 for i, part in enumerate(parts, 1)]
 
     diff_chars, full_chars = sum(len(part_diff(p)) for p in parts), sum(len(part_full(p)) for p in parts)

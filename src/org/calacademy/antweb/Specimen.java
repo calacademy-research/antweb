@@ -918,7 +918,7 @@ update specimen set other = '
     public String getCitationTaxonName() {
         StringBuilder name = new StringBuilder();
         if (getGenus() != null && !getGenus().isEmpty()) name.append(new Formatter().capitalizeFirstLetter(getGenus()));
-        if (getSpecies() != null && !getSpecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSpecies());
+        if (getSpecies() != null && !getSpecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getPrettySpecies());
         if (getSubspecies() != null && !getSubspecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSubspecies());
         return name.toString();
     }
@@ -940,7 +940,7 @@ update specimen set other = '
 		if (getGenus() != null)
 			titleString += new Formatter().capitalizeFirstLetter(getGenus());
 		if (getSpecies() != null)
-		  titleString += " " + getSpecies();
+		  titleString += " " + getPrettySpecies();
 		  titleString += " - " + getName().toUpperCase(); 
 		return titleString;
     }
@@ -950,14 +950,14 @@ update specimen set other = '
 		if (getGenus() != null)
 		  metaString+= Html.escAttr(new Formatter().capitalizeFirstLetter(getGenus()));
 		if (getSpecies() != null)
-		  metaString += " " + Html.escAttr(getSpecies());
+		  metaString += " " + Html.escAttr(getPrettySpecies());
 		metaString += " - " + Html.escAttr(getName().toUpperCase());
 		metaString += ", AntWeb, ants,ant,formicidae '/>";
 		metaString += "<meta name='description' content='Overview of ";
 		if (getGenus() != null)
 		  metaString+= Html.escAttr(new Formatter().capitalizeFirstLetter(getGenus()));
 		if (getSpecies() != null)
-		  metaString += " " + Html.escAttr(getSpecies());
+		  metaString += " " + Html.escAttr(getPrettySpecies());
 		metaString += " - " + Html.escAttr(getName().toUpperCase());
 		metaString += " from AntWeb.'/>";
 		return metaString;
@@ -1134,14 +1134,10 @@ For a locality name without code (this name has special characters):
         this.typeStatus = typeStatus;
     }
     public boolean getIsType() {
-        String typeStatus = getTypeStatus();
-        boolean type = typeStatus != null && !"".equals(typeStatus);
-        //A.log("getIsType() typeStatus:" + typeStatus + " type:" + type + " status:" + getStatus());
-        if (Status.MORPHOTAXON.equals(getStatus())) {
-          type = false;
-
-        }
-        return type;
+        // The specimen's type mark (TypeStatus; Brian, 2026-12-24 04:43): the value is a name-bearing type or other
+        // type material (groups A, B) and the specimen is not red-flagged, whatever its current name, morphospecies
+        // and (indet) included (it was: never under a morphospecies name). The type status itself is shown as written.
+        return TypeStatus.isTypeSpecimen(getTypeStatus(), getFlag());
     }
     
     public String getPrettyName() {

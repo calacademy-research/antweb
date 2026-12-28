@@ -128,6 +128,19 @@ public class TaxonWorksNightlyDecisionsTest extends TestCase {
         assertFalse((Boolean) older.invoke(null, null, request));
     }
 
+    /** 26 Dec 2026: a second daily update of the day does not wait for the archive the first one uploaded. */
+    public void testTodaysArchiveAlreadyUploadedIsNotWaitedFor() throws Exception {
+        Method m = method("unchanged", java.time.LocalDateTime.class, long.class);
+        java.time.ZoneId pacific = java.time.ZoneId.of("America/Los_Angeles");
+        long six = java.time.ZonedDateTime.of(2026, 12, 26, 6, 7, 0, 0, pacific).toInstant().toEpochMilli();
+        String again = (String) m.invoke(null, java.time.LocalDateTime.of(2026, 12, 26, 12, 36, 10), six);
+        assertTrue(again, again.contains("already uploaded"));
+        assertFalse(waiting(again));
+        // the first run of the day still gets yesterday's archive: it waits for the new one, as before
+        assertTrue(waiting((String) m.invoke(null, java.time.LocalDateTime.of(2026, 12, 25, 12, 36, 10), six)));
+        assertTrue(waiting((String) m.invoke(null, null, six)));
+    }
+
     /** The build time is the newest file time in the archive. */
     public void testArchiveBuiltTimeIsNewestEntry() throws Exception {
         Path zip = Files.createTempFile("tw", ".zip");
@@ -287,5 +300,28 @@ public class TaxonWorksNightlyDecisionsTest extends TestCase {
         } finally {
             server.stop(0);
         }
+    }
+
+    /** A copy of the downloaded archive is kept on the storage mount (2026-12-19: the one in the container
+     *  went with each deploy, and Brian needed it for another project). It replaces the older copy. */
+    public void testKeepLatestCopiesTheArchiveAndReplacesTheOldOne() throws Exception {
+        Path dir = Files.createTempDirectory("twkeep");
+        Path zip = dir.resolve("taxonworksNightly.zip");
+        Files.write(zip, "new archive".getBytes(StandardCharsets.UTF_8));
+        Path keep = dir.resolve("mount").resolve("taxonworks");
+        Files.createDirectories(keep);
+        Files.write(keep.resolve("taxonworksNightly.zip"), "old".getBytes(StandardCharsets.UTF_8));
+        assertTrue(TaxonWorksNightly.keepLatest(zip, keep));
+        assertEquals("new archive", new String(Files.readAllBytes(keep.resolve("taxonworksNightly.zip")), StandardCharsets.UTF_8));
+        assertFalse(Files.exists(keep.resolve("taxonworksNightly.zip.part")));
+        assertTrue(Files.exists(zip));
+    }
+
+    /** No mount (development, a missing folder): nothing kept, no exception, the run goes on. */
+    public void testKeepLatestWithoutTheFolderDoesNothing() throws Exception {
+        Path dir = Files.createTempDirectory("twkeep");
+        Path zip = dir.resolve("taxonworksNightly.zip");
+        Files.write(zip, "x".getBytes(StandardCharsets.UTF_8));
+        assertFalse(TaxonWorksNightly.keepLatest(zip, dir.resolve("no-such-mount").resolve("taxonworks")));
     }
 }

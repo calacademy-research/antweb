@@ -85,7 +85,7 @@ public final class ListView {
                 + " curators' entries or from the literature."},
             {"Curated", "Valid plus the curated morphospecies. A morphospecies is curated once a curator has put it on any"
                 + " species list; it then shows wherever its specimens were collected, unless a curator removed it from"
-                + " that place's list. This is the view a list opens with."},
+                + " that place's list. A list opens with this view; a museum's list opens with All specimen names."},
             {"All specimen names", "Curated plus every other morphospecies and the specimens identified only to genus"
                 + " (\"Acropyga (indet)\"). A genus known here only from such specimens is listed only in this view."},
             {"Fossil", "fossil species and subspecies; the Fossil genus and subfamily lists show the genera and subfamilies"
@@ -425,6 +425,20 @@ public final class ListView {
             counts.merge(taxonName, count, Integer::sum);
         }
 
+        /** The names asked for (loadPlaceSpecimens with names); null when every name of the place was read. */
+        private Set<String> asked;
+
+        /** Marks what was read as the specimens of these names only (null: of every name). */
+        public PlaceSpecimens of(java.util.Collection<String> names) {
+            this.asked = names == null ? null : new HashSet<>(names);
+            return this;
+        }
+
+        /** Whether the specimens of the name were read, so that count 0 means none here. */
+        public boolean covers(String taxonName) {
+            return asked == null || asked.contains(taxonName);
+        }
+
         /** The specimens of the name collected here (0 when none). */
         public int count(String taxonName) {
             Integer n = taxonName == null ? null : counts.get(taxonName);
@@ -511,7 +525,7 @@ public final class ListView {
         List<String> parts = PlaceTaxonNotes.placeSpecimenParts(overview);
         boolean bySubfamily = subfamily != null && !subfamily.isEmpty();
         boolean byGenus = genus != null && !genus.isEmpty();
-        PlaceSpecimens out = new PlaceSpecimens();
+        PlaceSpecimens out = new PlaceSpecimens().of(names);
         List<List<String>> chunks = new ArrayList<>();
         if (names == null) {
             chunks.add(null);
@@ -606,6 +620,13 @@ public final class ListView {
 
         public Set<String> taxonNames() {
             return names.keySet();
+        }
+
+        /** The names of these statuses. */
+        public List<String> namesOf(List<String> statuses) {
+            List<String> out = new ArrayList<>();
+            for (Map.Entry<String, String[]> e : names.entrySet()) if (statuses.contains(e.getValue()[2])) out.add(e.getKey());
+            return out;
         }
 
         /** Of the names given (imaged ones), how many by genus (key OtherNames.key(subfamily, genus)). */
@@ -805,6 +826,26 @@ public final class ListView {
             return this;
         }
 
+        /** All specimen names (D-725): the valid species and morphospecies by genus; null in other lists. */
+        Map<String, Integer> identified;
+
+        /** The species of a museum's genera, whatever a curator did (loadGenusRows; also for tests). */
+        public GenusRows withIdentified(Map<String, Integer> speciesByGenus) {
+            this.identified = speciesByGenus;
+            return this;
+        }
+
+        /**
+         * A genus recorded here without one species-level identification: the line "Genera without species-level
+         * identifications" of a museum's page and the list it opens, and the same part of the genus list's header in All
+         * specimen names of every place and project (Brian Fisher, 27 Dec 2026, D-725, D-728). False in the other views.
+         */
+        public boolean noSpeciesIdentified(Taxon genusRow) {
+            if (identified == null || genusRow == null) return false;
+            return org.calacademy.antweb.home.PlaceTotals.isCountedGenus(genusRow.getStatus(), genusRow.getTaxonName(), genusRow.getGenus())
+                && !identified.containsKey(PlaceTaxonNotes.OtherNames.key(genusRow.getSubfamily(), genusRow.getGenus()));
+        }
+
         /** The species in the view with an image of the ant, by genus (the Images cell); null when not read. */
         Map<String, Integer> imaged;
 
@@ -817,11 +858,46 @@ public final class ListView {
         /** Specimens collected here identified only to subfamily, by placeholder genus ("(dorylinae)"): the "(indet)" name's. */
         final Map<String, Integer> subfamilyOnlySpecimens = new HashMap<>();
 
+        /** The specimens collected or held here by genus, and the genera with one under another name than "(indet)". */
+        final Map<String, Integer> specimensByGenus = new HashMap<>();
+        final Set<String> generaBeyondIndet = new HashSet<>();
+
+        /**
+         * The Species cell of a museum's genus without a species-level identification: "5 Specimens", linked to them (all
+         * "(indet)": their list; else the genus page), so a specialist gets to the specimens in one click (Brian Fisher,
+         * 27 Dec 2026, D-727). Null for any other row.
+         */
+        public String noSpeciesCellHtml(Taxon child, Overview overview) {
+            if (overview == null || !noSpeciesIdentified(child)) return null;
+            String key = PlaceTaxonNotes.OtherNames.key(child.getSubfamily(), child.getGenus());
+            Integer n = specimensByGenus.get(key);
+            String url = n == null || generaBeyondIndet.contains(key) ? "/browse.do?" + child.getBrowserParams() + "&statusSet=" + StatusSet.LIST_ALL
+                : subfamilyOnlyUrl(child.getSubfamily(), child.getGenus(), overview.getParams());
+            return "<a class='no-species-identified' title='No specimen here has a species-level identification: see the specimens' href='"
+                + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + url) + "'>"
+                + (n == null || n <= 0 ? "Specimens" : "<span class='numbers'>" + Formatter.commaFormat(n) + "</span> " + (n == 1 ? "Specimen" : "Specimens")) + "</a>";
+        }
+
+        /** Whether the specimens here were read (a museum's are stored by the daily update). */
+        public boolean knowsSpecimens() {
+            return !specimensByGenus.isEmpty();
+        }
+
+        /** The specimen records here of these genera. */
+        public int specimensOf(java.util.Collection<Taxon> genera) {
+            int n = 0;
+            for (Taxon t : genera) n += specimensByGenus.getOrDefault(PlaceTaxonNotes.OtherNames.key(t.getSubfamily(), t.getGenus()), 0);
+            return n;
+        }
+
         /** Marks the genera of the place's specimens (loadGenusRows; also for tests). */
         public GenusRows withSpecimens(PlaceSpecimens specimens) {
             if (specimens != null) for (Map.Entry<String, String[]> e : specimens.names.entrySet()) {
                 String[] v = e.getValue();
-                generaWithSpecimens.add(PlaceTaxonNotes.OtherNames.key(v[0], v[1]));
+                String genusKey = PlaceTaxonNotes.OtherNames.key(v[0], v[1]);
+                generaWithSpecimens.add(genusKey);
+                specimensByGenus.merge(genusKey, specimens.count(e.getKey()), Integer::sum);
+                if (!e.getKey().toLowerCase(Locale.ROOT).endsWith(" " + org.calacademy.antweb.upload.UploadUtil.INDET_EPITHET)) generaBeyondIndet.add(genusKey);
                 // by the name, "dorylinae(dorylinae) (indet)": its genus row is "dorylinae(dorylinae)" (not by the taxon
                 // table's genus and species columns, which the staging check of 2026-11-04 showed do not match)
                 String genusRow = placeholderIndetGenusRow(e.getKey());
@@ -898,7 +974,8 @@ public final class ListView {
 
         /** The genus row's species and subspecies in the view. */
         public int species(String subfamily, String genus) {
-            Integer n = speciesInView.get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
+            // All specimen names: species only, as its species list's header; "(indet)" is no species (D-725)
+            Integer n = (identified != null ? identified : speciesInView).get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
             return n == null ? 0 : n;
         }
 
@@ -971,13 +1048,27 @@ public final class ListView {
         }
         GenusRows rows = new GenusRows(choice, view.countByGenus(null), evidence).withSpecimens(specimens)
             .withFossil(fossilNames(connection, overview, choice, subfamily, specimens));
+        if (countsWhatIsHeld(overview, choice)) rows.withIdentified(view.countByGenus(java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON)));
         boolean hasColumn = org.calacademy.antweb.home.PlaceGenusCurationDb.typeAndKey(overview) != null;
         rows.withCuration(hasColumn, hasColumn ? org.calacademy.antweb.home.PlaceGenusCurationDb.read(connection, overview) : null);
         // Images: of the species of the genus in the view, those with an image of the ant anywhere in AntWeb (labels never
         // count; Brian Fisher, 2026-11-02, 18:40). From the imaged names kept in memory (StatisticsDb.antImagedNamesKept,
         // 2026-11-17: asked once per 500 names, it was about 5 of the 7.6 s of the Myrmicinae page).
-        rows.withImaged(view.countByGenusOf(org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, view.taxonNames())));
+        java.util.Collection<String> counted = view.taxonNames();
+        // All specimen names: the species imaged, of the species, without "(indet)" (D-725, D-728)
+        if (countsWhatIsHeld(overview, choice)) counted = view.namesOf(java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON));
+        rows.withImaged(view.countByGenusOf(org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, counted)));
         return rows;
+    }
+
+    /**
+     * Whether a list says what is recorded: a place, museum or project in All specimen names, the view a museum's lists
+     * open with (Brian Fisher, 27 Dec 2026, D-725; the same words on every kind of page, D-727, D-728). Its headers count genera and subfamilies by the rule (PlaceTotals.countsAsGenus,
+     * countsAsSubfamily) and say the other rows apart (home.PlaceNameGroups.HeldTally).
+     */
+    public static boolean countsWhatIsHeld(Overview overview, String choice) {
+        return StatusSet.LIST_ALL.equals(choice) && hasViews(overview) && StatusSet.placeType(overview) != null
+            && !StatusSet.hasOwnStatusSets(overview.getName());
     }
 
     /**
@@ -1065,6 +1156,8 @@ public final class ListView {
                 String sf = r.getString(1);
                 String g = r.getString(2);
                 if (sf == null || g == null || !seen.add(PlaceTaxonNotes.OtherNames.key(sf, g))) continue;
+                // All specimen names of every place, museum and project: genera only, as the genus list's header (D-725, D-728)
+                if (countsWhatIsHeld(overview, choice) && !PlaceTotals.isCountedGenus(r.getString(3), g, g)) continue;
                 if (keep.keep(sf, g, r.getString(3), r.getString(4))) genera.merge(sf.toLowerCase(Locale.ROOT), 1, Integer::sum);
             }
         }

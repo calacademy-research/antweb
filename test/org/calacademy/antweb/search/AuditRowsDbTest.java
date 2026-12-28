@@ -135,7 +135,7 @@ public class AuditRowsDbTest extends TestCase {
         for (Map<String, Object> col : (List<Map<String, Object>>) data(compare).get("columns")) columns.add(String.valueOf(col.get("name")));
         assertEquals("the ten species, and the \"(indet)\" and unrecognized specimens, which stay in Compare images", 12, columns.size());
         assertTrue(String.valueOf(columns), columns.contains("Eusphinctus (indet)") && columns.contains("Eusphinctus e10") && columns.contains("Eusphinctus notinantcat"));
-        assertEquals("12 specimens" + DOT + "10 species with images, one worker each" + DOT + "2 names not identified to species",
+        assertEquals("12 specimens" + DOT + "10 taxa with a head image \u00b7 One worker per taxon" + DOT + "2 names not identified to species",
             ((Map<String, String>) data(compare).get("countLinesOne")).get("h|worker"));
         // an eleventh species: the chooser, with the species only
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode)"
@@ -189,6 +189,25 @@ public class AuditRowsDbTest extends TestCase {
 
     // ---- item 5: "Field guide: "of N species", with the same number as the other views."
 
+    /** The taxa of a search counted by the database (species + subspecies + morphospecies). */
+    private static int taxa(AdvancedSearch search) throws Exception {
+        int[] kinds = search.countTaxaOfSearch();
+        return kinds[0] + kinds[1] + kinds[2];
+    }
+
+    /** The kinds counted by the database are those of the tally of the specimens (D-732): the field guide and the Species list say the same. */
+    public void testTheKindsOfTheFieldGuideAreThoseOfTheSpeciesList() throws Exception {
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, caste, access_group, collectioncode)"
+            + " values ('ax-ssp', 'dorylinaeooceraea biroi minor', 'valid', 'Madagascar', 'formicidae', 'dorylinae', 'ooceraea', 'biroi', 'minor', 'worker', 1, 'AUDITFX-D')");
+        for (String code : new String[] {"AUDITFX-D", "AUDITFX-E"}) {
+            SearchTally tally = SearchTally.of(results(collection(code, "formicidae")).getResults());
+            int[] kinds = collection(code, "formicidae").countTaxaOfSearch();
+            assertEquals(code + " species and subspecies", tally.named, kinds[0] + kinds[1]);
+            assertEquals(code + " subspecies", tally.subspecies, kinds[1]);
+            assertEquals(code + " morphospecies", tally.morpho, kinds[2]);
+        }
+    }
+
     public void testTheFieldGuideCountsTheSpeciesOfTheSearchAsTheSpeciesListDoes() throws Exception {
         // a subspecies: its own name on the Species list, one page with its species in the guide
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, caste, access_group, collectioncode)"
@@ -196,12 +215,12 @@ public class AuditRowsDbTest extends TestCase {
         for (String family : new String[] {"formicidae", null}) {
             int list = SearchTally.of(results(collection("AUDITFX-D", family)).getResults()).species();
             assertEquals("Ooceraea biroi and Ooceraea biroi minor", 2, list);
-            assertEquals("the number of the Species list (family " + family + ")", list, collection("AUDITFX-D", family).countSpeciesNamesOfSearch());
+            assertEquals("the number of the Species list (family " + family + ")", list, taxa(collection("AUDITFX-D", family)));
             assertEquals("the pages of the guide", 1, collection("AUDITFX-D", family).countSpeciesOfSearch());
         }
         // "(indet)", names not recognized and other families are not among them
-        assertEquals(10, collection("AUDITFX-E", "formicidae").countSpeciesNamesOfSearch());
-        assertEquals(SearchTally.of(results(collection("AUDITFX-E", "formicidae")).getResults()).species(), collection("AUDITFX-E", "formicidae").countSpeciesNamesOfSearch());
+        assertEquals(10, taxa(collection("AUDITFX-E", "formicidae")));
+        assertEquals(SearchTally.of(results(collection("AUDITFX-E", "formicidae")).getResults()).species(), taxa(collection("AUDITFX-E", "formicidae")));
     }
 
     // ---- item 4: non-ant genera stored with the status "unrecognized" (Teleogryllus, Pristocera): "A search that
@@ -213,8 +232,8 @@ public class AuditRowsDbTest extends TestCase {
         assertEquals("the species are the ants'", new TreeSet<>(java.util.Arrays.asList("ooceraea biroi")), names(results.getSpeciesList()));
         SearchTally tally = SearchTally.of(results.getResults());
         ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
-        assertEquals("1 species" + DOT + "8 specimens" + DOT + "3 imaged specimens", lines.first);
-        assertEquals("1 species with images" + DOT + "1 unrecognized name (2 specimens, 1 imaged): listed below" + DOT
+        assertEquals("1 taxon (1 species)" + DOT + "8 specimens" + DOT + "3 imaged specimens", lines.first);
+        assertEquals("1 taxon with images" + DOT + "1 unrecognized name (2 specimens, 1 imaged): listed below" + DOT
             + "4 specimens in other families (not ants; 1 imaged): listed below", lines.second());
         // the unrecognized names are the ants' only: "Notagenus xyz"; the cricket and the wasp are not among them
         List<String> notRecognized = new ArrayList<>(), others = new ArrayList<>();
@@ -240,7 +259,7 @@ public class AuditRowsDbTest extends TestCase {
         assertEquals(4, counted.otherFamilySpecimens());
         assertEquals(1, counted.otherFamilyImaged());
         assertEquals(1, counted.notRecognized.size());
-        assertEquals("1 species with images" + DOT + "3 specimens with images", String.valueOf(data(view).get("countLine")));
+        assertEquals("1 taxon with images" + DOT + "3 specimens with images", String.valueOf(data(view).get("countLine")));
         assertTrue(String.valueOf(rows(view)), rows(view).containsKey(cricket.get(0)));
         // One per species: the ant species only
         assertEquals(new TreeSet<>(java.util.Arrays.asList("Ooceraea biroi")), new TreeSet<>(rows(collection("AUDITFX-D", null).viewImages(1, "1", null)).values()));
@@ -256,21 +275,21 @@ public class AuditRowsDbTest extends TestCase {
         assertTrue("a cricket is no genus of ants", results.getGenusList().isEmpty());
         SearchTally tally = SearchTally.of(results.getResults());
         ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
-        assertEquals("0 species" + DOT + "3 specimens" + DOT + "1 imaged specimen. All 3 are in another family (not ants).", lines.first);
+        assertEquals("0 taxa" + DOT + "3 specimens" + DOT + "1 imaged specimen. All 3 are in another family (not ants).", lines.first);
         assertEquals("", lines.second());
         assertTrue("never an unrecognized name", tally.notRecognized.isEmpty());
         assertTrue("never unidentified material of the ants", tally.unidentified.isEmpty());
         // the specimens and their images are shown
         CompareImages view = collection("AUDITFX-D", "gryllidae").viewImages(1, null, null);
         assertEquals(1, rows(view).size());
-        assertEquals("0 species" + DOT + "3 specimens" + DOT + "1 imaged specimen. All 3 are in another family (not ants).", String.valueOf(data(view).get("countLine")));
+        assertEquals("0 taxa" + DOT + "3 specimens" + DOT + "1 imaged specimen. All 3 are in another family (not ants).", String.valueOf(data(view).get("countLine")));
     }
 
     public void testASearchForAntsOnlyIsAsItWas() throws Exception {
         SearchTally tally = SearchTally.of(results(collection("AUDITFX-D", "formicidae")).getResults());
         ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
-        assertEquals("1 species" + DOT + "4 specimens" + DOT + "2 imaged specimens", lines.first);
-        assertEquals("1 species with images" + DOT + "1 unrecognized name (2 specimens, 1 imaged): listed below", lines.second());
+        assertEquals("1 taxon (1 species)" + DOT + "4 specimens" + DOT + "2 imaged specimens", lines.first);
+        assertEquals("1 taxon with images" + DOT + "1 unrecognized name (2 specimens, 1 imaged): listed below", lines.second());
         assertTrue(tally.otherFamilies.isEmpty());
     }
 }

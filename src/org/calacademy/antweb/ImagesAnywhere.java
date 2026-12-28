@@ -178,13 +178,13 @@ public final class ImagesAnywhere {
     /**
      * The Images cell of a genus row in a place (Brian Fisher, 2026-11-02, 18:40): of the species and subspecies of the
      * genus in the view, how many have at least one image of the ant anywhere in AntWeb (labels never count;
-     * ListView.GenusRows.imaged): "<span class='numbers'>12</span>", a dash when none; the column is headed "Sp. imaged"
+     * ListView.GenusRows.imaged): "<span class='numbers'>12</span>", a dash when none; the column is headed "Taxa imaged" (D-732)
      * (Brian Fisher, 2026-11-02, 21:12: the number alone, the words in the heading). Replaces "N Images"
      * on genus rows (every image of the genus in AntWeb). The link (taxonReportBody.jsp) opens the genus's images page in
      * the same view; a genus images page has no place-first order (placeFirst is for species pages).
      */
     public static String speciesImagedCell(int n) {
-        if (n <= 0) return "<span class='none-imaged' title='No species of this genus in this view has an image'>&ndash;</span>";
+        if (n <= 0) return "<span class='none-imaged' title='No taxon of this genus in this view has an image'>&ndash;</span>";
         return "<span class='numbers'>" + n + "</span>";
     }
 
@@ -289,15 +289,44 @@ public final class ImagesAnywhere {
         return count < 0 ? null : Rank.getNextRankLabel(ts.getRank(), 1, count);
     }
 
-    /** tileCounts of a name on a page: its row of the page's list (TaxonSet) and its images in AntWeb. */
-    public static String tileCounts(Taxon child, Overview overview) {
+    /** The specimens of a name that is on the page without being on the place's list (added from the specimens collected
+     *  there: ListView.PlaceSpecimens); below 0: not known. */
+    private static int addedCount(Taxon child, ListView.PlaceSpecimens here) {
+        return here != null && here.has(child.getTaxonName()) ? here.count(child.getTaxonName()) : -1;
+    }
+
+    /** False for a name added from specimens: it has no row of the list, so the row's numbers (0) are not its own. */
+    private static boolean onList(TaxonSet ts, Overview overview) {
+        return tileScope(overview) == null || (ts != null && ts.exists());
+    }
+
+    private static int addedImages(Taxon child) {
+        ProjTaxon all = org.calacademy.antweb.util.AllAntwebMgr.get(child.getTaxonName());
+        return all != null && all.getImageCount() > 0 ? all.getImageCount() : childImageCount(child);
+    }
+
+    /**
+     * tileCounts of a name on a page: its row of the page's list (TaxonSet) and its images in AntWeb. A name without a row
+     * (added from the specimens collected in the place, here) counts those specimens, as the species list does: Tapinoma
+     * mg04 had 14 specimens on the list of Comoros and "no specimens here" on its images page (reviewers, 27 Dec 2026).
+     */
+    public static String tileCounts(Taxon child, Overview overview, ListView.PlaceSpecimens here) {
         TaxonSet ts = child.getTaxonSet();
+        if (!onList(ts, overview)) return addedTile(addedCount(child, here), addedImages(child), tileScope(overview), true);
         return tileCounts(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
     }
 
-    public static String tileCountsText(Taxon child, Overview overview) {
+    public static String tileCountsText(Taxon child, Overview overview, ListView.PlaceSpecimens here) {
         TaxonSet ts = child.getTaxonSet();
+        if (!onList(ts, overview)) return addedTile(addedCount(child, here), addedImages(child), tileScope(overview), false);
         return tileCountsText(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
+    }
+
+    /** The tile of a name that is not on the list: a number of specimens that is not known (below 1) is left out. */
+    public static String addedTile(int specimens, int images, String scope, boolean html) {
+        int count = specimens > 0 ? specimens : -1;
+        String things = count == 1 ? "Specimen" : "Specimens";
+        return html ? tileCounts(things, count, images, scope) : tileCountsText(things, count, images, scope);
     }
 
     /** The images of the ant among the images of a specimen shown (shot type not l, the label). */

@@ -21,20 +21,37 @@
     // two numbers (as on taxonomicPage.do?images=true).
     int childTotal = taxon.getChildrenCount();
     String childChoice = taxon.isSpeciesOrSubspecies() ? null : taxon.getStatusSetStr();
-    String childImagedHeading = Html.esc(StatusSet.imagedHeading(childChoice, totalImaged, childTotal, taxon.getNextRank(),
+    // All specimen names (27 Dec 2026): "Dolichoderus (indet)" was counted as a species ("192 Species imaged (out of 274
+    // species)", 191 and 273 species): only species count (D-NUM-5), the other names are said after them, as on the list.
+    String imagedAlsoListed = "";
+    int headImaged = totalImaged, headTotal = childTotal;   // the header only: the pages of pictures keep every name
+    boolean headSaysOtherNames = taxon.getChildren() != null && org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(childChoice, taxon.getNextRank(), overview == null ? null : overview.getName());
+    if (headSaysOtherNames) {
+        ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(taxon.getChildren())) if (Taxon.isImagedChild(c)) imagedNames.add(c);
+        org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+        org.calacademy.antweb.home.PlaceNameGroups.Tally imagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames);
+        headImaged = imagedTally.species;
+        headTotal = listedNames.species;
+        imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
+    }
+    String childImagedHeading = Html.esc(StatusSet.imagedHeading(childChoice, headImaged, headTotal, taxon.getNextRank(),
         Rank.getSingularRank(taxon.getNextRank()), overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)));
 %>
 
 <div id="totals_and_tools_container">
-    <div id="totals_and_tools">
-        <h2 class="display_count" data-imaged="<%= totalImaged %>" data-total="<%= childTotal %>"><%= childImagedHeading %><%= optionalCaste %></h2> 
+    <div id="totals_and_tools" class="images_head">
+        <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= childImagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %><%= optionalCaste %></h2> 
 
         <span id="sub_taxon">
             <ul>
             <% TaxonSet taxonSet = taxon.getTaxonSet(); %>
-                <li><%= taxonSet.getNextSubtaxon(2) %></li>            
-                <li><%= taxonSet.getNextSubtaxon(3) %></li>
-                <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% for (int subLevel = 2; subLevel <= 4; subLevel++) {   // no empty items: each took its gap (D-723)
+                     String subText = taxonSet.getNextSubtaxon(subLevel);
+                     if (subText != null && !subText.isBlank()) { %>
+                <li><%= subText %></li>
+                <%   }
+                   } %>
                 <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
                    String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
                    if (!subCountsNote.isEmpty()) { %>
@@ -76,6 +93,19 @@
         <%@ include file="/common/imageViewsDisplay.jsp" %>
 
   	    <%@ include file="/common/casteViewsDisplay.jsp" %>
+<%
+          // Fourth image (Brian Fisher, 2026-12-26: the choice of place pages, D-524, on a taxon's Images tab too): Label,
+          // Map of specimen, and Map of species (a genus page) or Map of genus (a subfamily page).
+          String fourthRows = ImageRowMaps.rowsOf(taxon.getRank());
+          if (fourthRows != null) {
+            String fourthWhere = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria()) == null ? "in all of AntWeb" : "here";
+            String fourthShown = request.getAttribute("rowMapsBusy") != null ? ImageRowMaps.LABEL : ImageRowMaps.shownOnTaxon(taxon.getRank(), thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
+        <%@ include file="/common/fourthImageSwitch.jsp" %>
+<%          // a museum's or project's page: its maps are not of the museum or project (no such field in the query)
+            if (ImageRowMaps.MAP.equals(fourthShown) && request.getAttribute("rowMapsAnywhere") != null && overview != null && !Project.ALLANTWEBANTS.equals(overview.getName())) { %>
+        <p id="row_maps_anywhere" style="clear:both; margin:4px 0; font-size:13px; color:#555;">The maps show every specimen in AntWeb, not only those of <%= Html.esc(overview.getTitle()) %>.</p>
+<%          } %>
+<%        } %>
         
         <%@include file="/common/pageToolLinks.jsp" %>
         <%@ include file="/common/data_download_overlay.jsp" %>
@@ -93,6 +123,7 @@
         java.util.Set<String> ruleImaged = null;   // unImagedTaxa.jsp: the children shown without an image (no rule names here)
 	
 	%>	
+	<% String unImagedChoice = childChoice; %>
 	<%@ include file="/unImagedTaxa.jsp" %>       
  <% } %>
 
@@ -106,6 +137,12 @@
 
 <div id="page_data">
     <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
+<% if (request.getAttribute("rowMapsBusy") != null) {   // BrowseAction.setRowMaps: too many such maps at once %>
+<p id="row_maps_busy" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">The maps cannot be made at the moment, so the labels are shown. Please reload the page in a minute.</p>
+<% } %>
+<% if (request.getAttribute("rowMapsJson") != null) { %>
+<p id="row_maps_notice" style="display:none; clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"></p>
+<% } %>
 <%  // The Fossil view above species rank (2026-12-21): the names are those with fossil species, but each picture is the
     // name's usual one (the family's Images tab in the Fossil view showed living ants without a word).
     if (!taxon.isSpeciesOrSubspecies() && !Rank.GENUS.equals(taxon.getRank()) && StatusSet.LIST_FOSSIL.equals(taxon.getStatusSetStr())) { %>
@@ -143,8 +180,8 @@
     }
 
 
-   // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
-   String use_thumb = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+   // The shot view of the address (imgView=), else the last choice, else Head (D-702).
+   String use_thumb = HttpUtil.shotView(request);
 	String choice_is = use_thumb;
 	String profile = "p";
 	String dorsal = "d";
@@ -309,5 +346,6 @@
     } // totalImaged > 0   
 %>
 <div class="clear"></div>
+<jsp:include page="/common/rowMaps.jsp" />
 <%@ include file="/common/imagesDefinition.jsp" %>
 </div>

@@ -268,6 +268,10 @@ def test_history_restore_in_browser(browser, curator_session):  # noqa: F811
         page.goto(BASE_URL + url)
         link = page.locator(f"a.descEditHistoryLink[href*='field={field}&']")
         assert link.count() == 1, "no [History] link next to the field"
+        # the page opens as visitors see it; the [History] links come with "Edit page" (D-120, taxon pages since 2026-12-28)
+        if not link.is_visible():
+            page.click("#aw_edit_toggle")
+        assert link.is_visible(), "Edit page does not show the [History] link"
         with page.expect_navigation():
             link.click()
         assert "History of" in page.inner_text("h1")

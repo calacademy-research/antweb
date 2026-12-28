@@ -103,12 +103,17 @@ public class PlaceChartsTest extends TestCase {
     public void testSpeciesImagedSection() {
         String html = PlaceCharts.speciesImaged(742, 1354, "country", "https://x/taxonomicPage.do?countryName=Madagascar&rank=species&statusSet=curated&images=true");
         assertTrue(html, html.contains("Imaging progress"));
-        assertTrue(html, html.contains("Species imaged"));
-        assertTrue(html, html.contains("742 of 1,354 (55%)"));
-        assertTrue(html, html.contains("Species and morphospecies on this country&#39;s list") || html.contains("Species and morphospecies on this country's list"));
+        assertTrue(html, html.contains("Image coverage \u2014 worldwide"));
+        assertTrue(html, html.contains("742 of 1,354 taxa (55%)"));
+        assertTrue(html, html.contains("Taxa on this country's list represented by specimen images from anywhere in AntWeb"));
         assertTrue(html, html.contains("Label images are not counted"));
         assertTrue(html, html.contains("images=true"));
         assertFalse(html, html.contains("Specimens imaged"));
+        assertFalse("not counted from here: one bar", html.contains("specimens from"));
+        // both measures, each with its own denominator (Brian Fisher, 28 Dec 2026, D-732)
+        String both = PlaceCharts.speciesImaged(900, 1300, "country", "x", "China", 329, 1175, "https://x/imagingProgress.do");
+        assertTrue(both, both.contains("Image coverage \u2014 specimens from China") && both.contains("329 of 1,175 valid species and subspecies (28%)") && both.contains("collected here"));
+        assertTrue(PlaceCharts.speciesImaged(900, 1300, "museum", "x", "this collection", 69, 1394, null).contains("held by this museum"));
         assertEquals("", PlaceCharts.speciesImaged(0, 0, "country", "x"));
         assertEquals("", PlaceCharts.speciesImaged(-1, 10, "country", "x"));
     }
@@ -122,8 +127,8 @@ public class PlaceChartsTest extends TestCase {
         List<PlaceCharts.Slice> species = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":900},{\"label\":\"Ponerinae\",\"value\":200}");
         List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Ponerinae\",\"value\":5000},{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"Leptanillinae\",\"value\":4}");
         String html = PlaceCharts.subfamilies(species, specimens, "https://x/d.do?rank=subfamily&subfamily=");
-        assertTrue(html, html.contains("Species and specimens per subfamily"));
-        assertTrue(html, html.contains("<span class=\"pc_colhead\">Species</span>") && html.contains("<span class=\"pc_colhead\">Specimens</span>"));
+        assertTrue(html, html.contains("Taxa and specimens by subfamily"));
+        assertTrue(html, html.contains("<span class=\"pc_colhead\">Taxa</span>") && html.contains("<span class=\"pc_colhead\">Specimens</span>"));
         int my = html.indexOf(">Myrmicinae<"), po = html.indexOf(">Ponerinae<"), le = html.indexOf(">Leptanillinae<");
         assertTrue(html, my > 0 && my < po && po < le);
         assertEquals("one row a subfamily", 3, html.split("class=\"pc_row2\"", -1).length - 1);
@@ -132,14 +137,14 @@ public class PlaceChartsTest extends TestCase {
         assertEquals("", PlaceCharts.subfamilies(new java.util.ArrayList<>(), new java.util.ArrayList<>(), "b"));
         // without specimens (a species-list-only place): the species column alone
         String only = PlaceCharts.subfamilies(species, new java.util.ArrayList<>(), "b");
-        assertTrue(only, only.contains("Species per subfamily") && !only.contains("Specimens"));
+        assertTrue(only, only.contains("Taxa by subfamily") && !only.contains("Specimens"));
     }
 
     /**
      * Reviews of 21 Dec 2026: the chart's species column did not add up to the list it names (Malagasy 3,050, its list
      * 1,470; Afrotropical about 6,900, list 2,893): it used the stored pie of every row of the list. The column is now
      * counted from the names of the place's default list (PlaceViewTotalDb.speciesBySubfamily), so it sums to the
-     * page's "Species / subspecies / morphospecies".
+     * page's "Species, subspecies and morphospecies".
      */
     public void testListSlicesCountTheNamesOfTheDefaultList() {
         Map<String, Integer> by = new LinkedHashMap<>();
@@ -164,8 +169,14 @@ public class PlaceChartsTest extends TestCase {
         assertTrue(PlaceCharts.listSlices(new HashMap<>()).isEmpty());
     }
 
-    /** No "(Formicidae)" or "Other" row unless the list has names without a subfamily; that row is not a link. */
-    public void testNoPlaceholderRowUnlessTheListHasSuchNames() {
+    /**
+     * The specimens that have no subfamily of the taxon table have a row, so the Specimens column adds up to the place's
+     * Specimens (Brian Fisher, 24 Dec 2026: "Specimens identified only to family: give them their own row in 'specimens
+     * by subfamily', so that the rows add up to the total"; until then no such row unless the list had names without a
+     * subfamily, and the column was short: Malagasy 389, CASC 90). Never "(Formicidae)" or "Other" as a label; the row
+     * is not a link.
+     */
+    public void testSpecimensWithoutASubfamilyHaveARowThatIsNotALink() {
         Map<String, Integer> by = new LinkedHashMap<>();
         by.put("myrmicinae", 900);
         List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"(formicidae)\",\"value\":40},"
@@ -173,9 +184,32 @@ public class PlaceChartsTest extends TestCase {
         String html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);
         assertFalse(html, html.toLowerCase().contains("(formicidae)"));
         assertFalse(html, html.contains(">Other<"));
-        assertFalse(html, html.contains(PlaceCharts.NOT_PLACED));
-        assertEquals(2, html.split("class=\"pc_row2\"", -1).length - 1);
-        assertTrue(html, html.contains("in its default view"));
+        assertTrue("a stored chart of before 2026-12-24: its placeholder slices in one row: " + html,
+            html.contains("<span class=\"pc_label\">" + PlaceCharts.NOT_PLACED + "</span>"));
+        assertTrue(html, html.contains(">47<"));
+        assertEquals(3, html.split("class=\"pc_row2\"", -1).length - 1);
+        assertTrue(html, html.contains("data-from-list=\"1\" class=\"pc_section"));
+        assertTrue(html, html.contains("Species, subspecies and morphospecies on this place's list, and the specimens in AntWeb from this place"));
+        // a museum holds its specimens (reviewers, 27 Dec 2026), and a subfamily name has no underscore
+        by.put("incertae_sedis", 1);
+        String held = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true, true);
+        assertTrue(held, held.contains("held by this museum, and the specimens it holds, most taxa first"));
+        assertTrue(held, held.contains(">Incertae sedis</a>") && held.contains("subfamily=incertae_sedis"));
+        String barsOnly = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), null, "https://x/d.do?rank=subfamily&subfamily=", true, true);
+        assertTrue(barsOnly, barsOnly.contains(">Incertae sedis</a>") && barsOnly.contains("subfamily=incertae_sedis"));
+        by.remove("incertae_sedis");
+        // since 2026-12-24 the chart has a slice FAMILY_ONLY: its own row, with the species of the list's names without a
+        // subfamily; another value that is no subfamily ("Other") stays apart; the rows add up to the slices
+        List<PlaceCharts.Slice> now = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"" + PlaceCharts.FAMILY_ONLY
+            + "\",\"value\":389},{\"label\":\"Other\",\"value\":7}");
+        Map<String, Integer> withNames = new LinkedHashMap<>(by);
+        withNames.put("", 5);
+        String rows = PlaceCharts.subfamilies(PlaceCharts.listSlices(withNames), now, "https://x/d.do?rank=subfamily&subfamily=", true);
+        assertTrue(rows, rows.contains("<span class=\"pc_label\" title=\"Specimens identified only to family (no subfamily)\">Family only</span>"));
+        assertTrue(rows, rows.contains(">389<") && rows.contains(">5<") && rows.contains(">7<"));
+        assertTrue("the seven of another value: " + rows, rows.contains("<span class=\"pc_label\">" + PlaceCharts.NOT_PLACED + "</span>"));
+        assertFalse(rows, rows.contains("subfamily=family"));
+        assertEquals(3, rows.split("class=\"pc_row2\"", -1).length - 1);
         // the list has such names: one row, its specimens those of the placeholder rows, no link to a subfamily page
         by.put("", 5);
         html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);

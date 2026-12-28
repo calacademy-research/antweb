@@ -33,7 +33,11 @@ import org.calacademy.antweb.util.DBUtil;
  * view) or genus (genus view), each place once, rounded to 0.01 degree; a place with more than MAX_POINTS such places
  * is read again at 0.1 degree, and beyond that the names not read say so. The page draws the maps in the browser
  * (web/common/smallMap.js, the small maps of View images), each when its row scrolls into view.
- * Tests: ImageRowMapsTest, tests/unit/test_place_images_fourth_map.py, tests/e2e/test_compare_images.py.
+ * The Images tab of a taxon (images.do) has the same choice since 2026-12-27 (Brian Fisher, 2026-12-26): the species of
+ * a genus "Map of species", the genera of a subfamily "Map of genus", and both, with the specimens of a species, the
+ * map of the specimen. The maps are of the page's place, or of all of AntWeb when the page has none (taxonCondition).
+ * Tests: ImageRowMapsTest, tests/unit/test_place_images_fourth_map.py, tests/unit/test_taxon_images_fourth_map.py,
+ * tests/e2e/test_compare_images.py.
  */
 public final class ImageRowMaps {
 
@@ -78,6 +82,40 @@ public final class ImageRowMaps {
         return mapLabel(rank) != null && placeCondition != null;
     }
 
+    /** What the rows of a taxon's Images tab are: the species of a genus, the genera of a subfamily, the specimens of a
+     *  species or subspecies; null for another rank (the family's subfamilies: no switch, as on a place). */
+    public static String rowsOf(String taxonRank) {
+        if (Rank.GENUS.equals(taxonRank)) return Rank.SPECIES;
+        if (Rank.SUBFAMILY.equals(taxonRank)) return Rank.GENUS;
+        if (Rank.SPECIES.equals(taxonRank) || Rank.SUBSPECIES.equals(taxonRank)) return Rank.SPECIMEN;
+        return null;
+    }
+
+    /** The fourth image a taxon's Images tab shows: as shown(), but a species' specimens have no map of the species
+     *  (it would be the same map in every row): the label; the label too for a rank without the switch. */
+    public static String shownOnTaxon(String taxonRank, String shot, String fourthParam) {
+        String rows = rowsOf(taxonRank);
+        String shown = rows == null ? LABEL : shown(shot, fourthParam);
+        return MAP.equals(shown) && mapLabel(rows) == null ? LABEL : shown;
+    }
+
+    /** The specimens (alias sp) of a genus or a subfamily, in the place of the page when it has one (placeCondition),
+     *  else in all of AntWeb; null for another rank, or without the name. */
+    public static String taxonCondition(String taxonRank, String subfamily, String genus, String placeCondition) {
+        String condition = null;
+        if (Rank.GENUS.equals(taxonRank) && notBlank(genus)) {
+            condition = "sp.genus = " + DBUtil.sqlLiteral(genus.trim().toLowerCase(Locale.ROOT))
+                + (notBlank(subfamily) ? " and sp.subfamily = " + DBUtil.sqlLiteral(subfamily.trim().toLowerCase(Locale.ROOT)) : "");
+        } else if (Rank.SUBFAMILY.equals(taxonRank) && notBlank(subfamily)) {
+            condition = "sp.subfamily = " + DBUtil.sqlLiteral(subfamily.trim().toLowerCase(Locale.ROOT));
+        }
+        return condition == null || placeCondition == null ? condition : condition + " and " + placeCondition;
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.trim().isEmpty();
+    }
+
     /** The maps are read and drawn: Shot "All" (the view with a fourth image) of a view that has the switch. */
     public static boolean offered(String shot, String rank, String placeCondition) {
         return "a".equals(shot) && switchOffered(rank, placeCondition);
@@ -100,12 +138,17 @@ public final class ImageRowMaps {
         return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=" + (SPECIMEN.equals(choice) ? SPECIMEN : MAP);
     }
 
-    /** What the Species and Genera links of the Images menu keep of the address: the Shot (unless Head, the default)
+    /** The address of the Label choice from another Shot than "All" (27 Dec 2026: there "Label" was marked as chosen
+     *  though the page showed no fourth image, and the link did nothing): Shot "All" with the labels. */
+    public static String labelTarget(String target) {
+        return mapTarget(target, MAP).replaceAll("&fourth=" + MAP + "$", "");
+    }
+
+    /** What the Species and Genera links of the Images menu keep of the address: the Shot it names
      *  and the map as fourth image; only known values, so nothing of the address is copied into the page. */
     public static String keep(String imgViewParam, String fourthParam) {
-        String shot = org.calacademy.antweb.util.PageScope.shot(imgViewParam);
         String fourth = fourth(fourthParam);
-        return ("h".equals(shot) ? "" : "&imgView=" + shot) + (LABEL.equals(fourth) ? "" : "&fourth=" + fourth);
+        return (org.calacademy.antweb.util.PageScope.namesShot(imgViewParam) ? "&imgView=" + org.calacademy.antweb.util.PageScope.shot(imgViewParam) : "") + (LABEL.equals(fourth) ? "" : "&fourth=" + fourth);
     }
 
     /**
@@ -236,7 +279,7 @@ public final class ImageRowMaps {
         }
     }
 
-    /** The one query of a page: key, latitude, longitude, each place once, by key. decimals: 2 (0.01 degree) or 1. */
+    /** The one query of a page: key, latitude, longitude, each place once, by key. decimals: 2 (0.01 degree), 1 or 0. */
     public static String query(String rank, String placeCondition, int decimals, int limit) {
         String key = Rank.GENUS.equals(rank) ? "lower(sp.genus)" : "sp.taxon_name";
         return "select " + key + ", round(sp.decimal_latitude, " + decimals + "), round(sp.decimal_longitude, " + decimals + ")"
@@ -251,14 +294,33 @@ public final class ImageRowMaps {
      * more than MAX_POINTS. A failure gives null: the page then shows the labels, never an error.
      */
     public static Points load(Connection connection, String rank, String placeCondition) {
+        return load(connection, rank, placeCondition, 2, 1);
+    }
+
+    /**
+     * The places of the rows of a taxon's Images tab (condition: taxonCondition), from the grid of finestOfTaxon to 1
+     * degree when a finer one has too many places (Pheidole).
+     */
+    public static Points loadTaxon(Connection connection, String rowRank, String condition, boolean anywhere) {
+        return load(connection, rowRank, condition, finestOfTaxon(rowRank, anywhere), 0);
+    }
+
+    /** The decimals the maps of a taxon's Images tab start with. In all of AntWeb (no place) one step coarser, so a genus
+     *  costs at most two queries and a subfamily one (review of #547): those maps hold a continent or the world. */
+    public static int finestOfTaxon(String rowRank, boolean anywhere) {
+        return (Rank.GENUS.equals(rowRank) ? 1 : 2) - (anywhere ? 1 : 0);
+    }
+
+    /** From the finest grid (decimals of a degree) to the coarsest: the first that fits in MAX_POINTS, else the coarsest. */
+    private static Points load(Connection connection, String rank, String placeCondition, int finest, int coarsest) {
         if (mapLabel(rank) == null || placeCondition == null) return null;
         String query = null;
         try (Statement stmt = connection.createStatement()) {
             stmt.setQueryTimeout(30);
             Points points = null;
-            for (int decimals = 2; decimals >= 1; decimals--) {
+            for (int decimals = finest; decimals >= coarsest; decimals--) {
                 points = new Points(MAX_POINTS);
-                points.setGrid(decimals == 2 ? 0.01 : 0.1);
+                points.setGrid(grid(decimals));
                 query = query(rank, placeCondition, decimals, MAX_POINTS + 1);
                 java.util.Date startTime = new java.util.Date();
                 try (ResultSet rset = stmt.executeQuery(query)) {
@@ -274,6 +336,11 @@ public final class ImageRowMaps {
             s_log.warn("load() e:" + e + " query:" + query);
             return null;
         }
+    }
+
+    /** The size in degrees of a grid of so many decimals. */
+    public static double grid(int decimals) {
+        return decimals >= 2 ? 0.01 : decimals == 1 ? 0.1 : 1;
     }
 
     /** The specimen whose photographs a row shows: the code of its images (taxonChildImageSet.jsp takes the same),

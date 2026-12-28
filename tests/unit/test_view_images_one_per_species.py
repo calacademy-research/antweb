@@ -31,9 +31,9 @@ def by_specimen(page):
 def test_the_same_words_on_both_pages():
     page = read(*PAGE)
     # one switch for both pages since 22 Dec 2026: Compare images' lone button #ci_one is gone
-    assert 'id="ci_one"' not in page and page.count(">One per species</button>") == 1
+    assert 'id="ci_one"' not in page and page.count(">One per taxon</button>") == 1
     # View images says the same words in its switch (2026-12-22: a two-choice switch, one per species the default)
-    assert re.search(r'<button type="button" id="ci_show_one"[^>]*>One per species</button>', page)
+    assert re.search(r'<button type="button" id="ci_show_one"[^>]*>One per taxon</button>', page)
     view = by_specimen(page)
     assert "data.fromList === false" in view and "getElementById('ci_show')" in view
 
@@ -54,14 +54,14 @@ def test_the_summary_says_which():
     # the count line of the page's data (ResultCounts.viewImages, 22 Dec 2026)
     assert "line.textContent = data.countLine || '';" in view
     counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
-    assert '" species with images, one specimen each"' in counts
-    assert '"specimen with images", "specimens with images"' in counts, "every specimen: N specimens, as before"
+    assert 'parts.add(TaxonWords.taxa(species) + " with images" + (fromAll ? FROM_ALL : ""));' in counts and "parts.add(onePerTaxon(caste));" in counts   # "specimen" for every caste (D-699; ResultCountsTest)
+    assert 'casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images"' in counts, "every specimen: N specimens, as before"
 
 
 def test_place_pages_open_view_images_one_per_species():
     heading = read("web", "common", "overviewHeading.jsp")
     # one per species is the default of View images since 2026-12-22: the link names no one=
-    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages"\)', heading)
+    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages" \+ ohNames\)', heading)
     # the tool bar adds one= only when the address carries a choice (SearchLinks.keptOne)
     bar = read("web", "search", "compareImagesLink.jsp")
     assert "&amp;one=" not in bar and "SearchLinks.keptOne(" in bar

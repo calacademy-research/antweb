@@ -73,29 +73,31 @@
      the notice of ticked names, the tools. Then the count line and the guide's options, its row of controls. --%>
 <%
    String rtHeading = search_title;
-   boolean rtTools = true;
+   // a search with no specimens at all has no tools and no options, as every other view (final review, 24 Dec 2026)
+   boolean fgNoSpecimens = request.getAttribute("resultNoSpecimens") != null;
+   boolean rtTools = !fgNoSpecimens;
 %>
 <%@ include file="/search/resultTop.jsp" %>
-<%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
-     Caste. Links: the choice is a parameter of the address (FieldGuideOptions: fgNames, fgImaged, fgCaste; a default
-     writes nothing: Valid names since 22 Dec 2026, All names writes fgNames=all) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
+<%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Only species with images,
+     Caste; the switch Names stands on the count line, as on View images and Compare images (search/namesSwitch.jsp,
+     27 Dec 2026, D-715). Links: the choice is a parameter of the address (FieldGuideOptions: namesView, fgImaged, fgCaste; a default
+     writes nothing) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
      look is the switch of View images and of a place's Images tab (.fourth_switch, common/smallMap.css). Only the
      field guide of a search run from its address has them (fieldGuide.do, of a taxon or a place, does not). --%>
 <%
    FieldGuideOptions fgOptions = fgOfSearch && request.getAttribute("fieldGuideOptions") instanceof FieldGuideOptions ? (FieldGuideOptions) request.getAttribute("fieldGuideOptions") : null;
-   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null) {
+   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null && !fgNoSpecimens) {
        String fgQuery = HttpUtil.getQueryStringNoQuestionMark(request);
        String fgHere = AntwebProps.getDomainApp() + "/advancedSearch.do?";
        String fgOn = " aria-current=\"true\"";
 %>
 <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
 <%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 species", and as
-     plain text on the same line how to see the names left out (ResultCounts.fieldGuide, fieldGuideHint) --%>
+     plain text on the same line how to see the species without images (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
-<div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p></div>
+<div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p><%@ include file="/search/namesSwitch.jsp" %></div>
 <%     } %>
 <div id="fg_options" class="result_controls">
-  <span id="fg_names" role="group" aria-label="<%= FieldGuideOptions.NAMES_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.NAMES_LABEL %> <a id="fg_names_help" href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">?</a>:</span><span class="fourth_switch"><a id="fg_names_valid" rel="nofollow"<%= fgOptions.validOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.VALID_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(true).query(fgQuery)) %>"><%= FieldGuideOptions.VALID_LABEL %></a><a id="fg_names_all" rel="nofollow"<%= fgOptions.validOnly ? "" : fgOn %> title="<%= Html.escAttr(FieldGuideOptions.ALL_NAMES_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(false).query(fgQuery)) %>"><%= FieldGuideOptions.ALL_NAMES_LABEL %></a></span></span>
   <span id="fg_images"><span class="fourth_switch"><a id="fg_imaged" rel="nofollow" role="button" aria-pressed="<%= fgOptions.imagedOnly %>"<%= fgOptions.imagedOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.IMAGED_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.imaged(!fgOptions.imagedOnly).query(fgQuery)) %>"><%= FieldGuideOptions.IMAGED_LABEL %></a></span></span>
   <span id="fg_caste" role="group" aria-label="<%= FieldGuideOptions.CASTE_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.CASTE_LABEL %>:</span><span class="fourth_switch"><% for (String fgCaste : FieldGuideOptions.CASTES) { %><a id="fg_caste_<%= fgCaste %>" rel="nofollow"<%= fgCaste.equals(fgOptions.caste) ? fgOn : "" %> title="The picture of each species: its <%= fgCaste %> (the specimen a curator picked, else the one AntWeb suggests)" href="<%= Html.escAttr(fgHere + fgOptions.caste(fgCaste).query(fgQuery)) %>"><%= FieldGuideOptions.casteLabel(fgCaste) %></a><% } %></span></span>
 </div>

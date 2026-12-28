@@ -16,6 +16,23 @@ production daily update status (checks 6 and 8, one request).
 | 7 | rollback | the PR text has a "Rollback:" line |
 | 8 | daily | the daily update is not running on production: one GET of `dailyUpdate.do?format=json` (no sign-in; `ANTWEB_DAILY_UPDATE_URL` to read it elsewhere, for example through a tunnel). If it cannot be read (Cloudflare challenge, no network, an answer the gate does not know) the check says "unknown - check dailyUpdate.do by hand" and fails, unless `--daily-update-checked` says it was read by hand and is not running |
 | 11 | testfirst | a PR that changes code brings a test that failed on the code before the change (below), or Brian's account commented `Test-first: exempt <head sha> (Brian <date>: <words>)` for the head. Docs, tests and the version files alone need nothing |
+| 12 | class | the PR text has a line "Class: N, because ..." and N is the class the gate works out from the changed files (`CLASS_RULES` in gate.py), or higher; the checks of the higher of the two apply |
+| 13 | agreed | the PR text has a line "Agreed by Brian: <date>, <his words>" |
+| 14 | yes | class 3 only: a line "Brian's yes: <date>, <his words>" in the PR text or in a comment of a member or collaborator |
+| 15 | defs | a PR that changes `src/**`, `web/**/*.jsp`, `web/**/*.js` or `api/**` has a line "Definitions:" naming "### " headings of `docs/definitions.md` (at the head), or "Definitions: none (no count, label, list or filter changes)"; an unknown name fails with the valid names; while the file does not exist the names are not checked |
+
+The classes (Brian Fisher, 2026-12-23; `docs/runbook.md`, "Release gate and the three classes"): 1 DISPLAY, 2 RESULTS,
+3 DATA; the highest class of any changed file. The gate prints the class and the files that decided it before the
+checks. Class 2 and 3 pass check 2 only with the full run. Class 1 also passes it with the pull request's own quick run
+(event pull_request, "quick run" in its e2e timing note) when the run's latest attempt began after the head was staged
+and no other deploy came in between; not when the PR changes how the quick run chooses its tests (`E2E_SELECTION_FILES`).
+The gate cannot read which areas a quick run covered (they are in the job summary only), so it takes only the run the
+workflow itself chose from the PR's files. A Java file under src is judged by the changed lines of the PR's diff (and the unchanged lines GitHub shows next to them):
+class 3 when a string there writes rows to a table that holds records, changes or removes structure, or writes to a
+table the lines do not name (a String constant of the file, TABLE = "feedback", is read at the head); when GitHub
+gives no patch (too large a diff) the whole file at the head is judged that way. Rows written to tables without records, and new empty tables or columns on them, are class 2.
+A `db/upgrade/**.sql` is read too: only CREATE TABLE and ALTER TABLE ... ADD COLUMN / ADD KEY on tables outside
+`RECORD_TABLES` make it class 2; anything else is class 3, with the statement that decided it.
 
 After the merge: production deployed this commit (Deploy workflow, header commit), a read-only production smoke
 run, and the next production nightly ran clean including set 5 (compute.log).
@@ -117,3 +134,16 @@ By hand, the gate still runs as before (`python3 tools/release/gate.py N`), with
 `--daily-update-checked` when those were read by hand, and `--daily-update-ended` inside 04:45 to 08:15 when
 today's run was read as ended.
 Tests: tests/unit/test_release_gate.py.
+
+## A full run that failed only because of its tests
+
+Brian Fisher, 26 Dec 2026: "when a correction changes only test files, only the failed and corrected tests are run
+again". 11 of 21 full runs of 25 and 26 December had failed, several of them because a test, not the site, was out of date.
+
+1. Correct the test, push. Staging keeps the site it has (or stage the new head: the same site).
+2. `gh workflow run e2e.yaml --ref BRANCH -f correction_of=RUN_ID` (RUN_ID: the full run that failed). It takes minutes.
+3. The gate accepts it for check 2 when, worked out again from GitHub: the full run was of an earlier commit of the
+   branch and staging had that commit all the time; since then only files of `TEST_FILES` in `correction.py` changed; at
+   most 10 tests failed; every failed and every corrected test ran again and passed on the same site.
+
+Anything else changed (a page, a script, `conftest.py`, `antweb.py`, a recorded page): a full run.

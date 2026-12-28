@@ -30,6 +30,7 @@ def test_functions(file_name):
 def all_entries(cfg):
     yield "quick", cfg.get("quick", {}).get("tests", [])
     yield "parallel", cfg.get("parallel", {}).get("tests", [])
+    yield "night", cfg.get("night", {}).get("tests", [])
     for name, area in areas.areas(cfg).items():
         yield "areas." + name, area.get("tests", [])
 
@@ -43,7 +44,7 @@ def main():
     # Every test file is assigned to the quick set or an area.
     assigned = set()
     for where, entries in all_entries(cfg):
-        if where == "parallel":
+        if where in ("parallel", "night"):
             continue
         assigned |= {areas.split_entry(e)[0] for e in entries}
     for f in files:

@@ -95,7 +95,10 @@ public final class PlaceNameGroups {
 
     /** The rows of a species list, by what they are. */
     public static final class Tally {
+        /** The taxa: valid species and subspecies, and morphospecies; subspecies and morphospecies: of them (D-732). */
         public int species;
+        public int subspecies;
+        public int morphospecies;
         public int genusOnly;
         public int higherOnly;
         public int unresolved;
@@ -103,7 +106,11 @@ public final class PlaceNameGroups {
 
         public void add(String rank, String status, String genus, String species) {
             String g = group(rank, status, genus, species);
-            if (SPECIES.equals(g)) this.species++;
+            if (SPECIES.equals(g)) {
+                this.species++;
+                if (Status.MORPHOTAXON.equals(status)) morphospecies++;
+                else if (Rank.SUBSPECIES.equals(rank)) subspecies++;
+            }
             else if (GENUS_ONLY.equals(g)) genusOnly++;
             else if (HIGHER_ONLY.equals(g)) higherOnly++;
             else if (UNRESOLVED.equals(g)) unresolved++;
@@ -115,27 +122,36 @@ public final class PlaceNameGroups {
             return species + genusOnly + higherOnly + unresolved + other;
         }
 
+        /** "identified only to genus"; "Say "identified to genus or higher" when the ranks are mixed." (23 Dec 2026, 12:38) */
+        public String unidentifiedWords() {
+            return higherOnly == 0 ? "identified only to genus" : genusOnly == 0 ? "identified only to subfamily or family" : "identified to genus or higher";
+        }
+
         /** {id, number, words} of each part said; species always, the others when there are any. */
         private List<String[]> parts() {
             List<String[]> parts = new ArrayList<>();
-            parts.add(new String[] {"all-names-species", "" + species, n(species) + " species"});
+            parts.add(new String[] {"all-names-species", "" + species, org.calacademy.antweb.util.TaxonWords.taxa(species - subspecies - morphospecies, subspecies, morphospecies)});
+            // "Names are not identified to subfamily or family. Specimens are." (Brian Fisher, 27 Dec 2026, D-728): no number
+            // of such names; a place's list has these rows in a list of their own (withoutUnidentified)
             int notToSpecies = genusOnly + higherOnly;
-            if (notToSpecies > 0) {
-                // "Say "identified to genus or higher" when the ranks are mixed." (Brian Fisher, 23 Dec 2026, 12:38)
-                String to = higherOnly == 0 ? "identified only to genus" : genusOnly == 0 ? "identified only to subfamily or family"
-                    : "identified to genus or higher";
-                parts.add(new String[] {"all-names-genus-only", "" + notToSpecies, n(notToSpecies) + (notToSpecies == 1 ? " name " : " names ") + to});
-            }
+            if (notToSpecies > 0) parts.add(new String[] {"all-names-genus-only", "" + notToSpecies, "specimens " + unidentifiedWords()});
             if (unresolved > 0) parts.add(new String[] {"all-names-unresolved", "" + unresolved,
                 n(unresolved) + " unidentifiable or unrecognized " + (unresolved == 1 ? "name" : "names")});
             if (other > 0) parts.add(new String[] {"all-names-other", "" + other, n(other) + (other == 1 ? " other name" : " other names")});
             return parts;
         }
 
-        /** "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names" */
+        /** "120 species \u00b7 specimens identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
         public String text() {
             StringBuilder b = new StringBuilder();
             for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
+            return b.toString();
+        }
+
+        /** The parts that are not species, or "": "specimens identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
+        public String notSpeciesText() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts().subList(1, parts().size())) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
             return b.toString();
         }
 
@@ -148,6 +164,18 @@ public final class PlaceNameGroups {
             }
             return b.toString();
         }
+    }
+
+    /** Whether a species row stands for specimens identified only to genus or higher ("Pheidole (indet)"). */
+    public static boolean isUnidentified(Taxon row) {
+        if (row == null) return false;
+        String g = group(row.getRank(), row.getStatus(), row.getGenus(), row.getSpecies());
+        return GENUS_ONLY.equals(g) || HIGHER_ONLY.equals(g);
+    }
+
+    /** "1,234 specimen records" */
+    public static String records(int specimens) {
+        return n(specimens) + (specimens == 1 ? " specimen record" : " specimen records");
     }
 
     /** The rows of a list (its Taxon rows), by what they are. */
@@ -168,6 +196,101 @@ public final class PlaceNameGroups {
         if (!(StatusSet.LIST_ALL.equals(choice) || StatusSet.LIST_VALID_MORPHO.equals(choice))) return false;
         if (rowRank == null || !"species".equals(rowRank.toLowerCase(Locale.ROOT))) return false;
         return !StatusSet.hasOwnStatusSets(overviewName);
+    }
+
+    // ---------------------------------------------------------------------------------------- what a museum holds
+
+    /**
+     * The genus or subfamily rows of a museum's list in All specimen names (Brian Fisher, 27 Dec 2026, D-725; D-LST-14: "the
+     * genus list's All specimen names header counts genera only, then says what else is listed. A placeholder such as
+     * "(myrmicinae)" never counts as a genus"): every genus held counts; those without a species-level identification
+     * are said after it ("308 genera \u00b7 5 without species-level identifications", Brian Fisher, 27 Dec 2026, 16:00).
+     * Placeholder rows are no names of the collection ("Names are not identified to subfamily or family. Specimens
+     * are."): they are taken off the list (withoutPlaceholders) and have a list of their own, linked under the header.
+     */
+    public static final class HeldTally {
+        final boolean genusRows;
+        public int counted;       // genera (PlaceTotals.isCountedGenus) or valid subfamilies
+        public int fossil;        // of them, extinct
+        public int noSpecies;     // of them, no specimen identified to species (genus rows)
+        public int placeholders;  // "(myrmicinae)", "(formicidae)"
+        public int other;         // names AntCat does not know
+
+        public HeldTally(boolean genusRows) {
+            this.genusRows = genusRows;
+        }
+
+        public void add(String status, String taxonName, String genus, boolean isFossil, boolean hasNoSpecies) {
+            boolean counts = genusRows ? PlaceTotals.isCountedGenus(status, taxonName, genus) : PlaceTotals.isCountedSubfamily(status, taxonName);
+            if (counts) {
+                counted++;
+                if (isFossil) fossil++;
+                if (hasNoSpecies) noSpecies++;
+            } else if (PlaceTotals.isPlaceholder(taxonName) || (genusRows && PlaceTotals.hasParenthesis(genus))) placeholders++;
+            else other++;
+        }
+
+        public int total() {
+            return counted + other;   // the rows shown: the placeholders are not among them
+        }
+
+        private List<String[]> parts() {
+            List<String[]> parts = new ArrayList<>();
+            String noun = genusRows ? (counted == 1 ? " genus" : " genera") : (counted == 1 ? " subfamily" : " subfamilies");
+            parts.add(new String[] {"held-counted", "" + counted, n(counted) + noun});
+            if (noSpecies > 0) parts.add(new String[] {"held-no-species", "" + noSpecies, n(noSpecies) + " without species-level identifications"});
+            if (other > 0) parts.add(new String[] {"held-other", "" + other, n(other) + (other == 1 ? " name" : " names") + " not in AntCat"});
+            return parts;
+        }
+
+        /** "308 genera \u00b7 5 without species-level identifications" */
+        public String text() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
+            return b.toString();
+        }
+
+        /** The same for the header, each part in a span with its id and number; nothing to escape. */
+        public String html(String noSpeciesUrl) {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) {
+                boolean link = noSpeciesUrl != null && "held-no-species".equals(p[0]);
+                b.append(b.length() == 0 ? "" : " &middot; ").append("<span id=\"").append(p[0]).append("\" data-n=\"").append(p[1]).append("\">")
+                 .append(link ? "<a href=\"" + org.calacademy.antweb.util.Html.escAttr(noSpeciesUrl) + "\">" : "").append(p[2]).append(link ? "</a>" : "").append("</span>");
+            }
+            return b.toString();
+        }
+    }
+
+    /** Whether a genus or subfamily row stands for specimens identified only to subfamily or family ("(myrmicinae)"). */
+    public static boolean isPlaceholderRow(Taxon row) {
+        return row != null && (PlaceTotals.isPlaceholder(row.getTaxonName()) || PlaceTotals.hasParenthesis(row.getGenus()));
+    }
+
+    /** The rows of a museum's genus or subfamily list: no placeholders (27 Dec 2026). */
+    public static ArrayList<Taxon> withoutPlaceholders(Collection<? extends Taxon> rows) {
+        ArrayList<Taxon> out = new ArrayList<>();
+        if (rows != null) for (Taxon t : rows) if (!isPlaceholderRow(t)) out.add(t);
+        return out;
+    }
+
+    /**
+     * The tally of a museum's genus or subfamily rows, or null when the list is another place's, another view or
+     * another rank (its header stays as it is). rowRank: "genus", "Genera", "subfamily" ...; genusRows: null for
+     * subfamily rows, or when not read (then nothing is said of species).
+     */
+    public static HeldTally heldTally(org.calacademy.antweb.Overview overview, String choice, String rowRank,
+            Collection<? extends Taxon> rows, org.calacademy.antweb.ListView.GenusRows genusRows) {
+        if (!org.calacademy.antweb.ListView.countsWhatIsHeld(overview, choice) || rowRank == null) return null;
+        String r = rowRank.toLowerCase(Locale.ROOT);
+        boolean genus = r.startsWith("gen");
+        if (!genus && !r.startsWith("subfamil")) return null;
+        HeldTally t = new HeldTally(genus);
+        if (rows != null) for (Taxon row : rows) {
+            if (row != null) t.add(row.getStatus(), row.getTaxonName(), row.getGenus(), row.getIsFossil(),
+                genus && genusRows != null && genusRows.noSpeciesIdentified(row));
+        }
+        return t;
     }
 
     // ---------------------------------------------------------------------------------------------- Not curated

@@ -93,7 +93,7 @@ def test_05_the_notice_names_the_ticked_names_and_leads_back():
     bar = code(read(*BAR))
     note = bar[bar.index('<p id="ticked_note"'):bar.index("</p>", bar.index('<p id="ticked_note"'))]
     assert "ResultCounts.noticeHtml(ciTickedNames)" in note and 'id="back_to_all"' in note
-    assert ">Show all species of the search</a>" in note
+    assert ">Show all taxa of the search</a>" in note
     assert "Showing only the" not in read(*BAR), "the old notice text is still there"
     assert "ResultCounts.noticeAll(ciTickedNames)" in bar and "NOTICE_MAX_NAMES" in bar, "a long list has no tooltip with every name"
     assert bar.index("if (ciTicked) {") < bar.index('<p id="ticked_note"'), "the notice is not only on a view of ticked names"
@@ -108,7 +108,11 @@ def test_06_the_tools_keep_their_labels_and_shorten_on_a_phone():
     ids = ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"]
     places = [nav.index('id="%s"' % i) for i in ids]
     assert places == sorted(places), "the order of the tools changed"
-    for full, short in (("Species list", "Species"), ("View images", "Images"), ("Compare images", "Compare"), ("Field guide", "Guide")):
+    # the list button names the list that is shown (24 Dec 2026): Species list, Genus list or Subfamily list
+    assert '<span class="tb_full"><%= ciListName %></span><span class="tb_short" aria-hidden="true"><%= ciListShort %></span>' in nav
+    assert 'aria-label="<%= ciListName %>"' in nav and 'SearchLinks.viewName("species", ciListRank)' in nav
+    assert '"genus".equals(ciListRank) ? "Genera" : "subfamily".equals(ciListRank) ? "Subfamilies" : "Species"' in nav
+    for full, short in (("View images", "Images"), ("Compare images", "Compare"), ("Field guide", "Guide")):
         assert '<span class="tb_full">%s</span><span class="tb_short" aria-hidden="true">%s</span>' % (full, short) in nav, full
         assert 'aria-label="%s"' % full in nav, full + ": the full label is not kept for a screen reader"
     for same in ("Specimens", "Map", "Download"):
@@ -137,7 +141,7 @@ def test_07_download_gives_the_specimen_records_on_every_view():
     assert "DownloadLogin.cap(" in bar and 'id="tb_download_cap"' in bar
     # the table itself: a small link at the right end of the species list's count line
     page = code(read(*BY_TAXON))
-    row = page[page.index('<div class="result_count_row">'):]
+    row = page[page.index('<div id="tt_count_row" class="result_count_row">'):]
     row = row[:row.index("</div>")]
     assert 'id="tb_download_table"' in row and ">Download this table</a>" in row
     assert row.index('id="result_count"') < row.index('class="result_count_end"') < row.index('id="tb_download_table"')
@@ -148,8 +152,8 @@ def test_08_every_view_has_one_count_line_in_one_style():
     top = read(*TOP)
     assert ".result_count_row .result_count {" in top and "font-size:15px; font-weight:bold;" in top, "the count line has no one style"
     lines = {
-        SPECIMENS: 'ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount)',
-        BY_TAXON: 'ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked)',
+        SPECIMENS: 'ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount, searchPaging != null ? searchPaging.getImaged() : -1)',
+        BY_TAXON: 'ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimenCount, ttTicked)',
         GUIDE: 'request.getAttribute("fieldGuideCounts")',
         MAP: 'Map.subtitleHtml(map.getSubtitle())',
     }
@@ -160,7 +164,8 @@ def test_08_every_view_has_one_count_line_in_one_style():
         assert page.index(INCLUDE) < page.index('class="result_count_row"'), "/".join(view) + ": the count line is not under the tools"
     # View images and Compare images: from the page's data, the words from the same builders
     page = code(read(*COMPARE))
-    assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>' in page
+    assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p>' in page
+    assert '<div id="ci_count_end" class="result_count_end"></div></div>' in page
     assert "line.textContent = data.countLine || '';" in page
     # it follows the Caste choice, and Show = One per species (countLinesOne)
     assert "var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;" in page
@@ -197,7 +202,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert places == sorted(places), "the controls are not in the order Show, View, Caste, From, Zoom, Size"
     # Compare images has the same Show switch as View images, not a lone button
     assert 'id="ci_one"' not in page and "getElementById('ci_one')" not in page
-    assert ">One per species</button>" in row and ">All specimens</button>" in row and row.count("One per species</button>") == 1
+    assert ">One per taxon</button>" in row and ">All specimens</button>" in row and row.count("One per taxon</button>") == 1
     assert "showOne.addEventListener('click'" in page and "showAll.addEventListener('click'" in page
     assert "showOne.setAttribute('aria-pressed', state.one ? 'true' : 'false');" in page
     assert "var state = { view: 'h', caste: null, w: 0, fit: true, one: false," in page, "Compare images' default is no longer all specimens"
@@ -211,7 +216,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert '<div id="fg_options" class="result_controls">' in code(read(*GUIDE))
     taxon = code(read(*BY_TAXON))
     assert '<div id="tt_select" class="result_controls">' in taxon
-    assert 'Clear ticks goes back to all species of the search."' in taxon and ': "Tick species, then use the buttons above to see only those."' in taxon
+    assert "ResultCounts.untickedHint(resultRank)" in taxon and "ResultCounts.tickHint(resultRank)" in taxon   # "Tick genera" on a list by genus (24 Dec 2026)
     assert 'id="tt_summary"' not in taxon, "the species list still has a second line of counts"
     for view in (COMPARE, GUIDE, BY_TAXON):
         text = code(read(*view))
@@ -225,7 +230,7 @@ def test_11_the_help_is_closed_behind_tips():
     assert "<summary>Tips</summary>" in tips, "no Tips disclosure"
     assert " open" not in tips[:tips.index(">")], "Tips opens by itself"
     # Compare images' paragraph, unchanged, and the place of the sentence on where the images come from
-    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
+    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next taxon or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
     assert "Then type specimens.</p>" in tips and '<p id="ci_from_line" class="ci_help" hidden></p>' in tips
     assert page.index('id="ci_controls"') < page.index('id="ci_tips"') < page.index('<div id="compare_images" tabindex="0">')
     # View images' paragraph is written into it by the script, unchanged
@@ -244,7 +249,7 @@ def test_11_the_help_is_closed_behind_tips():
 def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
     empty = code(read("web", "search", "searchNoResults.jsp"))
     assert "Sorry, nothing matches your request." not in empty
-    assert "ResultCounts.NO_SPECIMENS" in empty and ">Edit search</a>" in empty
+    assert "ResultCounts.NO_SPECIMENS" in empty and ">Edit search</a>" not in empty   # once, in the Searched line (D-708)
     assert 'id="search_nothing" class="result_count_row"' in empty, "the id tests look for is gone"
     assert 'request.getAttribute("resultEmptyLine")' in empty
     java = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
@@ -257,7 +262,8 @@ def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
     for view in (SPECIMENS, BY_TAXON):
         page = code(read(*view))
         # (the specimen list is also the page of a search that has to wait, which keeps its tools: review R6)
-        assert re.search(r"boolean rtTools = \w+(\.getResults\(\)\.size\(\))? > 0( \|\| rtBusy)?;", page), "/".join(view)
+        # (a list by genus or subfamily counted by the database holds no specimens: ttFound, 25 Dec 2026)
+        assert re.search(r"boolean rtTools = (\w+(\.getResults\(\)\.size\(\))? > 0( \|\| rtBusy)?|ttFound);", page), "/".join(view)
         assert "/search/searchNoResults.jsp" in page
     assert "if (rtTools) {" in code(read(*BAR))
     page = code(read(*COMPARE))
@@ -269,8 +275,8 @@ def test_13_the_map_of_many_specimens_says_it_once():
     # (later on 22 Dec 2026: the line also says why a map of many specimens is not coloured by species, or reads like
     # the small map's when it is: tests/unit/test_map_mode.py)
     assert "int names = namesMapped(mappedCodes, searchResults);" in action
-    assert "map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities," in action
-    assert "if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);" in action, "the yellow bar still repeats the line"
+    assert "map.setSubtitle(ResultCounts.map(names, ticked, counts, map.getPointsDrawn(), !mapLocalities," in action
+    assert "map.setNote(" not in action, "the yellow bar still repeats the line"
     page = code(read(*MAP))
     assert 'id="map_note"' in page, "no place left for a real warning"
     assert page.index(INCLUDE) < page.index('id="map_summary"') < page.index('id="map_note"')
@@ -308,7 +314,7 @@ def test_15_the_tool_bar_is_on_no_page_that_is_not_a_result_view():
             if "/search/resultTop.jsp" in text or "/search/compareImagesLink.jsp" in text:
                 users.append(os.path.relpath(path, os.path.join(ROOT, "web")).replace(os.sep, "/"))
     assert sorted(users) == sorted(["search/resultTop.jsp", "search/advancedSearchResults-body.jsp", "search/advancedSearchResultsByTaxon-body.jsp",
-                                    "search/compareImages-body.jsp", "search/fieldGuide-body.jsp", "dynamicMap-body.jsp"]), users
+                                    "search/compareImages-body.jsp", "search/fieldGuide-body.jsp", "search/placeRows-body.jsp", "dynamicMap-body.jsp"]), users
     # the map page of a taxon, a place or a specimen and the field guide of a taxon or a place keep their own headings
     page = code(read(*MAP))
     assert page.count(INCLUDE) == 1 and page.index("} else if (isSearch) {") < page.index(INCLUDE) < page.index("} else if (isSpecimen) {")
@@ -359,8 +365,8 @@ def test_19_view_images_keeps_its_controls_on_one_row_with_zoom():
     style = page[page.index("<style>"):page.index("</style>")]
     rule = style[style.index("@media (min-width: 701px) {\n  #ci_controls.ci_one_row"):]
     rule = rule[:rule.index("\n}") + 2]
-    for piece in ("#ci_controls.ci_one_row { gap:8px 10px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
-                  "#ci_controls.ci_one_row button { padding:5px 7px; }", "#ci_controls.ci_one_row #ci_size { width:90px; }"):   # closer still, 23 Dec: "Sorted by name, then code"
+    for piece in ("#ci_controls.ci_one_row { gap:4px 10px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
+                  "#ci_controls.ci_one_row button { padding:5px 7px; }", "#ci_controls.ci_one_row #ci_size { width:80px; }"):   # closer still, 23 Dec: "Sorted by name, then code"
         assert piece in rule, piece
     # set by the script of the pages of rows only, before anything is drawn
     rows = page[page.index("box.classList.add('ci_view');"):page.index("function showShot(c, n)")]

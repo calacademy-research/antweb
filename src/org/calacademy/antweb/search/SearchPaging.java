@@ -41,6 +41,12 @@ public class SearchPaging implements Serializable {
     }
 
     public int getTotal() { return total; }
+
+    /** The specimens of the whole search with an image of the ant (ImageCounts); below 0: not counted (a search of
+     *  one page: its rows say it). */
+    private int imaged = -1;
+    public int getImaged() { return imaged; }
+    public void setImaged(int imaged) { this.imaged = imaged; }
     public int getPage() { return page; }
     public String getSortBy() { return sortBy; }
     public String getSortOrder() { return sortOrder; }

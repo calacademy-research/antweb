@@ -52,14 +52,19 @@
     // images page in the same view (no place-first order there: that is for species pages).
     boolean genusImagedCells = Rank.GENUS.equals(pageRank) && genusRows != null;
     if (genusImagedCells) {
-      imagesColumnTitle = "Species of the genus in this view with at least one image of the ant, from any specimen in AntWeb (labels are not counted).";
-      imagesDefinition = "Sp. imaged: of the species and subspecies of the genus in this view, how many have at least one image of"
+      imagesColumnTitle = "Taxa of the genus in this view with at least one image of the ant, from any specimen in AntWeb (labels are not counted).";
+      imagesDefinition = "Taxa imaged: of the species, subspecies and morphospecies of the genus in this view, how many have at least one image of"
           + " the ant (head, profile, dorsal or another view) from a specimen collected anywhere in AntWeb. Specimen label"
           + " images are not counted. Click the number to see the genus's images.";
       // sorting by Images follows the number shown (most species imaged first; Taxon.sortTaxa sorted by image counts)
       if ("images".equals(orderBy)) {
         final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
         children.sort((a, b) -> Integer.compare(sortRows.imaged(b.getSubfamily(), b.getGenus()), sortRows.imaged(a.getSubfamily(), a.getGenus())));
+      }
+      // the genera without species-level identifications: the column says their specimens, so it sorts by them
+      if ("species".equals(orderBy) && "nospecies".equals(request.getAttribute("heldOnly"))) {
+        final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
+        children.sort((a, b) -> Integer.compare(sortRows.specimensOf(java.util.Collections.singletonList(b)), sortRows.specimensOf(java.util.Collections.singletonList(a))));
       }
       // sorting by Not curated (2026-11-02, 21:21: the heading is a sort link like the others): most first
       if ("notCurated".equals(orderBy)) {
@@ -90,22 +95,26 @@
     // Brian Fisher, 2026-10-28: a species is a valid name or a morphospecies. The Species of a genus row count those only.
     // 2026-11-02: in a place with the views, the Species of a genus row are the species and subspecies of the view.
     if (Rank.GENUS.equals(pageRank) && genusRows != null) {
-      asterixNote = "Species: the species and subspecies of the genus in " + locale + " in this view ("
+      asterixNote = "Taxa: the species, subspecies and morphospecies of the genus in " + locale + " in this view ("
           + StatusSet.choiceLabel(genusRows.choice, "species") + "); a dash when none."
           + (genusRows.showsNotCurated() ? " Not curated: the specimens of the genus collected here (not red-flagged) whose"
               + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus,"
               + " and specimens under names AntCat calls unidentifiable or does not know (unrecognized). Counted once a day (after an upload it catches up the next morning); click the"
               + " number to see those names and their specimens." : "");
-      asterixTitle = "The species and subspecies of the genus in this view";
+      asterixTitle = "The species, subspecies and morphospecies of the genus in this view";
+      if ("nospecies".equals(request.getAttribute("heldOnly"))) {   // the column says Specimens (noSpeciesCellHtml)
+        asterixNote = "Specimens: the specimen records of the genus in " + locale + " (not red-flagged); none has a species-level identification.";
+        asterixTitle = "The specimen records of the genus here";
+      }
     } else if (Rank.SUBFAMILY.equals(pageRank) && subfamilyRows != null) {
       // 2026-11-03 (B77): a subfamily row's Genera are the genus rows of its browse page in this view
       asterixNote = "Genera: the genera of the subfamily in " + locale + " in this view ("
           + StatusSet.choiceLabel(subfamilyRows.choice, "genera") + "), the genus rows its page lists in the same view.";
       asterixTitle = "The genera of the subfamily in this view";
     } else if (Rank.GENUS.equals(pageRank)) {
-      asterixNote = "Numbers marked * count the species and subspecies of the genus in " + locale
-          + " that are valid names or morphospecies; names identified only to genus (\"(indet)\") and names AntCat calls"
-          + " unidentifiable or does not know (unrecognized) are not species.";
+      asterixNote = "Numbers marked * count the taxa of the genus in " + locale
+          + ": valid species and subspecies, and morphospecies; names identified only to genus (\"(indet)\") and names AntCat calls"
+          + " unidentifiable or does not know (unrecognized) are not counted.";
       asterixTitle = asterixNote;   // the * tooltip says what the note under the list says (it said "all statuses")
     }
     // The specimens identified to genus only (species lists), linked to the place's specimen search (as "List all
@@ -128,6 +137,17 @@
   &nbsp; <img src="<%= keyImg %>greenE.png" width="11" height="12" alt=""> endemic
   &nbsp; <img src="<%= keyImg %>redI.png" width="11" height="12" alt=""> introduced
 <% } %>
+<%  // every kind of row can have the yellow ant (isFromSpecimen.jsp); its key only when a row that is shown has it
+    final java.util.Set<String> keyShownOnly = isOnlyShowUnImaged ? unimagedNames : null;
+    if (overview != null && children.stream().anyMatch(c -> c != null && c.getTaxonSet() != null && !c.getTaxonSet().exists()
+        && (keyShownOnly == null || keyShownOnly.contains(c.getTaxonName())))) { %>
+  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
+<% } %>
+<% if (!isMuseum) { %>
+  &nbsp; Source: <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_SPECIMEN) %> specimen
+  &nbsp; <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_CURATED) %> curated
+  &nbsp; <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_LITERATURE) %> literature
+<% } %>
   &nbsp; (a heading sorts the list; click it again to reverse)
 </div>
 <%  // A long list of a taxon's children (browse.do; 2026-12-21: the species list of a large genus is 1,600 rows): a box
@@ -147,7 +167,7 @@
 <br>
 <%-- aw-list-scroll / aw-list: on narrow screens the list scrolls sideways inside this box
      (header and rows together) instead of the whole page; see responsive.css. Plain divs at desktop width. --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<div class="aw-list-scroll aw-say-scroll"><div class="aw-list">
     <div class="sd_data">
 
 	  <%
@@ -209,9 +229,9 @@
                 <div class="list_extras specimens"><font size=2><b><a <%= u %> id="sort-genera" href='<%= sortLink + org.calacademy.antweb.ListSort.params("genera", orderBy, orderDir) %>'>Genera</a><%= org.calacademy.antweb.ListSort.arrow("genera", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
          <% } else if (Rank.GENUS.equals(pageRank)) { %>
              <% if ("species".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'>Species</a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
+                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Taxa" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
              <% if (genusImagedCells && !listOnly) { u = "images".equals(orderBy) ? underline : ""; %>
-                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Sp. imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
+                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Taxa imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
              <% } %>
              <% if (showNotCuratedColumn) { u = "notCurated".equals(orderBy) ? underline : ""; %>
                 <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies, specimens identified only to genus, and unidentifiable or unrecognized names (counted once a day)" id="sort-notCurated" href='<%= sortLink + org.calacademy.antweb.ListSort.params("notCurated", orderBy, orderDir) %>'>Not curated</a><%= org.calacademy.antweb.ListSort.arrow("notCurated", orderBy, orderDir) %></b></font></div>
@@ -296,8 +316,10 @@
         <%@include file="/common/isFromSpecimen.jsp" %> 
 
           <a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= browserParams %>"><%= childDagger %><%= org.calacademy.antweb.util.SciName.html(child.getRank(), child.getPrettyName()) %></a><%= org.calacademy.antweb.ListView.removedMarkHtml(listDisputes, child.getTaxonName()) %>
-        </div> 
-        <div class="list_extras author_date"><%= (new Formatter()).clearNull(child.getAuthorDate()) %></div>
+<% String rowAuthor = new Formatter().clearNull(child.getAuthorDate());   // on a phone under the name, not a column (responsive.css, 27 Dec 2026)
+   if (rowAuthor != null && !rowAuthor.isBlank()) { %>          <span class="phone_author<%= Rank.getRankLevel(pageRank) <= Rank.getRankLevel("species") ? "" : " fewer_icons" %>"><%= rowAuthor %></span>
+<% } %>        </div> 
+        <div class="list_extras author_date"><%= rowAuthor %></div>
     <% if (childTaxonSet.exists()) {         
 
           String childCountStr = null;
@@ -315,8 +337,11 @@
           if (Rank.GENUS.equals(pageRank) && genusRows != null) {
             int viewSpecies = genusRows.species(child.getSubfamily(), child.getGenus());
             subtaxonTotal += viewSpecies - nextSubtaxonCount;
-            childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No species of this genus in this view'>&ndash;</span>"
+            childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No taxon of this genus in this view'>&ndash;</span>"
                 : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(genusRows.choice) + "'><span class='numbers'>" + viewSpecies + "</span></a>";
+            // a genus of a museum without a species-level identification: its specimens, linked (D-725, D-727)
+            String noSpeciesCell = genusRows.noSpeciesCellHtml(child, overview);
+            if (noSpeciesCell != null) childCountStr = noSpeciesCell;
             // A placeholder genus row ("(dorylinae)", All specimen names): its specimens identified only to subfamily here,
             // linked to them, as "Adetomyrma (indet)" on the species list (Brian Fisher, 2026-11-04)
             String subfamilyOnlyCell = genusRows.subfamilyOnlyCellHtml(child, overview);
@@ -367,7 +392,7 @@
          int genusImaged = genusImagedCells ? genusRows.imaged(child.getSubfamily(), child.getGenus()) : -1;
          if (genusImaged >= 0) {
            String gi = org.calacademy.antweb.ImagesAnywhere.speciesImagedCell(genusImaged);
-           imageCountStr = genusImaged == 0 ? gi : "<a title='" + genusImaged + (genusImaged == 1 ? " species" : " species") + " of this genus in this view with an image; click to see the images' href='" + AntwebProps.getDomainApp() + "/images.do?" + child.getBrowserParams()
+           imageCountStr = genusImaged == 0 ? gi : "<a title='" + genusImaged + (genusImaged == 1 ? " taxon" : " taxa") + " of this genus in this view with an image; click to see the images' href='" + AntwebProps.getDomainApp() + "/images.do?" + child.getBrowserParams()
                + "&statusSet=" + Html.url(genusRows.choice) + "'>" + gi + "</a>";
          } else if (imagesCell.startsWith("No ")) {
            imageCountStr = imagesCell;
@@ -413,6 +438,11 @@
          // on the list, so no list numbers; a species row says how many specimens were collected here (linked to them), a
          // genus row its Species, Not curated and species imaged in the view.
          String addedCount = "&ndash;";
+         // the name's specimens in all of AntWeb, as on the list's own rows (it said "-", as if there were none); a name
+         // first uploaded since the last daily update is not counted there yet
+         String addedGlobal = child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0
+             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=all&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
+             : "<span title='Not counted yet for all of AntWeb'>&ndash;</span>";
          String addedOther = "";
          String addedImages = "&ndash;";
          // species rows: the images of the name in AntWeb, as on the list's own rows (Brian Fisher, 2026-11-05: Comoros
@@ -453,12 +483,12 @@
                + "&statusSet=" + Html.url(genusRows.choice) + "'>" + org.calacademy.antweb.ImagesAnywhere.speciesImagedCell(addedImaged) + "</a>";
          }
     %>
-        <% if (displayGlobal) { %><div class="list_extras specimens">&ndash;</div><% } %>
+        <% if (displayGlobal) { %><div class="list_extras specimens"><%= addedGlobal %></div><% } %>
         <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>" title="Not on the list: from specimens collected here"><%= addedCount %></div>
         <% if (showNotCuratedColumn && !genusImagedCells) { %><div class="list_extras other"><%= addedOther %></div><% } %>
         <% if (!listOnly) { %><div class="list_extras images<%= genusImagedCells ? " genus-col" : "" %>"><%= addedImages %></div><% } %>
         <% if (showNotCuratedColumn && genusImagedCells) { %><div class="list_extras other genus-col"><%= addedOther %></div><% } %>
-        <div class="list_extras map"></div>
+        <div class="list_extras map"><% if (child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0) { %><a href="<%= mapLink %>">Map</a><% } %></div>
         <% if (!isMuseum) { %><div class="list_extras source"><%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_SPECIMEN) %></div><% } %>
     <% } %>
     </div>
@@ -487,11 +517,11 @@
        totalNote = "Genera total (administrators only): the Genera column adds up to " + Formatter.commaFormat(subtaxonTotal)
            + " genera; it should equal Genera on the " + locale + " overview page.";
      } else if (Rank.GENUS.equals(pageRank) && genusRows != null) {
-       totalNote = "Species total (administrators only): the Species column adds up to " + Formatter.commaFormat(subtaxonTotal)
-           + " species and subspecies of this view; it should equal the header of the species list in the same view.";
+       totalNote = "Taxa total (administrators only): the Taxa column adds up to " + Formatter.commaFormat(subtaxonTotal)
+           + " taxa of this view; it should equal the header of the species list in the same view.";
      } else if (Rank.GENUS.equals(pageRank)) {
-       totalNote = "Species total (administrators only): the Species column adds up to " + Formatter.commaFormat(subtaxonTotal)
-           + " species and subspecies; it should equal Species / subspecies / morphospecies on the " + locale + " overview page.";
+       totalNote = "Taxa total (administrators only): the Taxa column adds up to " + Formatter.commaFormat(subtaxonTotal)
+           + " taxa; it should equal Taxa on the " + locale + " overview page.";
      } else {
        totalNote = "Specimen total (administrators only): the " + org.calacademy.antweb.util.Html.esc(totalColumn)
            + " column adds up to " + Formatter.commaFormat(subtaxonTotal) + " specimens. This can be lower than Specimens on the "

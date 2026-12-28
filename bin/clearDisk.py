@@ -29,6 +29,13 @@ inDirs = [
 # (DataExtractFiles.java). Links are never followed or deleted.
 SKIP_DIRS = {'web', 'extracts'}
 
+# Never deleted, wherever met: the archived AntCat files, <yyyyMMdd-HH:mm:ss>-worldants.txt, one for every AntCat
+# file AntWeb loaded. They are the record of taxonomic changes and are kept for good (Brian Fisher, 2026-12-24;
+# docs/antcat-archive-retention.md). Their own folder is not in any list of this script; this is a second lock.
+# Test: tests/unit/test_antcat_archive_kept.py.
+def isAntcatArchive(name):
+    return name.lower().endswith('-worldants.txt')
+
 # -------------------------------------------------------------
 
 def walkLogs(directory):
@@ -53,6 +60,7 @@ def walkLogs(directory):
 def findFiles(directory):
     print("\nFinding files in " + directory)
     for dirpath, name in walkLogs(directory):
+        if isAntcatArchive(name): continue
         if isLogOlderThan(name) or isNumberedLogFile(name):
             deleteFile(dirpath, name)
 
@@ -155,6 +163,7 @@ def deletesDownloadFile(folder, name, olderThanADay):
     """folder: 'specimenData' or 'search' (the last part of the folder's path)."""
     import re
     if '/' in name or '\\' in name or '..' in name: return False
+    if isAntcatArchive(name): return False
     if folder == 'specimenData':
         if re.match(VISITOR_FILE, name): return True
         # every .txt of the folder after a day (generated files and cached pages alike), as it was always cleaned

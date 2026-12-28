@@ -13,8 +13,8 @@ import java.util.Set;
  * and not colored by species with a legend"). The switch to one red dot per locality was the number of specimens
  * alone. It is what the map can show clearly:
  *   a colour per species, with the legend, when the species are 2 to MAX_COLOURED_SPECIES and the dots (one per
- *   species at each locality with coordinates) no more than MAX_COLOURED_DOTS;
- *   else one red dot per locality, no legend, and the count line says why (ResultCounts.mapWhy).
+ *   species at each map point) no more than MAX_COLOURED_DOTS;
+ *   else one red dot per map point, no legend, and the count line says why (ResultCounts.mapWhy).
  * The dots come from the rows the search already holds (ResultItem: name, locality, coordinates), so nothing is read
  * per specimen: the map then reads one specimen per dot (Map.setPoints, "code in (...)", at most MAX_COLOURED_DOTS
  * codes by the primary key). Pure: no database, no request. Used by MapResultsAction.getMap. Maps of up to
@@ -39,14 +39,14 @@ public final class MapMode {
     public static final int MAX_COLOURED_DOTS = 5000;
 
     public enum Mode {
-        /** A colour per species and the legend; one dot per species at each locality. */
+        /** A colour per species and the legend; one dot per species at each map point. */
         COLOURED,
-        /** One dot per locality: more species than the legend has colours. */
+        /** One dot per map point: more species than the legend has colours. */
         TOO_MANY_SPECIES,
-        /** One dot per locality: more dots than a coloured map draws. */
+        /** One dot per map point: more dots than a coloured map draws. */
         TOO_MANY_DOTS,
-        /** One dot per locality: one species (or none counted) has nothing to tell apart, and the popup of a
-         *  locality counts its specimens. */
+        /** One dot per map point: one species (or none counted) has nothing to tell apart, and the popup of a
+         *  dot counts its specimens. */
         ONE_SPECIES,
         /** Nothing has coordinates. */
         NO_DOTS;
@@ -70,13 +70,10 @@ public final class MapMode {
 
     /** What a coloured map of some rows would draw. */
     public static final class Dots {
-        /** The dots: distinct pairs of a name and a locality with coordinates. */
+        /** The dots: distinct pairs of a name and a map point. */
         public int dots;
         /** The names that have a dot (what the legend would list). */
         public int names;
-        /** The localities of the specimens, and those of them with coordinates. */
-        public int localities;
-        public int localitiesOnMap;
         /** One specimen code per dot, in the order of the rows; no more than MAX_COLOURED_DOTS are kept. */
         public final List<String> codes = new ArrayList<>();
     }
@@ -87,34 +84,27 @@ public final class MapMode {
     }
 
     /**
-     * The dots of the rows: one per name at each locality (ResultItem.getLocalityKey; a specimen without a locality
-     * stands at its own coordinates). A row has coordinates when neither is 0, as Map.setPoints reads them.
+     * The dots of the rows: one per name at each map point (a distinct pair of coordinates, MapCounts), as Map.setPoints
+     * draws them. A row has coordinates when neither is 0.
      * specimenCodes: the specimens mapped; null for every row. One pass over the rows, no query.
      */
     public static Dots dots(Collection<String> specimenCodes, List<ResultItem> rows) {
         Dots result = new Dots();
         if (rows == null) return result;
         Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
-        Set<String> localities = new HashSet<>(), onMap = new HashSet<>(), pairs = new HashSet<>(), names = new HashSet<>();
+        Set<String> pairs = new HashSet<>(), names = new HashSet<>();
         for (ResultItem item : rows) {
             if (item == null || item.getCode() == null) continue;
             if (counted != null && !counted.contains(item.getCode())) continue;
             float lat = item.getDecimalLatitude(), lon = item.getDecimalLongitude();
-            boolean located = lat != 0.0 && lon != 0.0;
-            String key = item.getLocalityKey();
-            if (key == null) key = "@" + lat + "," + lon;
-            localities.add(key);
-            if (!located) continue;
-            onMap.add(key);
+            if (!org.calacademy.antweb.MapCounts.located(lon, lat)) continue;
             String name = nameOf(item);
-            if (!pairs.add(name + "\t" + key)) continue;
+            if (!pairs.add(name + "\t" + lat + "," + lon)) continue;
             names.add(name);
             if (result.codes.size() < MAX_COLOURED_DOTS) result.codes.add(item.getCode());
         }
         result.dots = pairs.size();
         result.names = names.size();
-        result.localities = localities.size();
-        result.localitiesOnMap = onMap.size();
         return result;
     }
 }

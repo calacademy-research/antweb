@@ -119,7 +119,7 @@ public class ViewImagesFromAllTest extends TestCase {
         return null;
     }
 
-    private static final String WHY = "None of these 2 specimens has images; showing images of the same species from all of AntWeb.";
+    private static final String WHY = "None of these 2 specimens has images; showing images of the same taxa from all of AntWeb.";
 
     /** Nothing imaged in the search: not a dead end. All of AntWeb is shown and pressed, and the line says why. */
     public void testNoImageInTheSearchShowsAntWebsAndSaysWhy() throws Exception {
@@ -175,7 +175,7 @@ public class ViewImagesFromAllTest extends TestCase {
         namesHere.add(new String[] {"mystrium", "mysticum", null, "3", "amblyoponinaemystrium mysticum"});
         namesHere.add(new String[] {"mystrium", "mysticum", "minor", "2", "amblyoponinaemystrium mysticum minor"});
         Map<String, Object> data = data(search().viewImages(1, "0", "search"));
-        assertEquals("2 species with images \u00b7 5 specimens with images", data.get("countLine"));
+        assertEquals("2 taxa with images \u00b7 5 specimens with images", data.get("countLine"));
     }
 
     /** A search without a place has no From, as before. */
@@ -187,12 +187,12 @@ public class ViewImagesFromAllTest extends TestCase {
 
     /** The words, in one place. */
     public void testCountLines() {
-        assertEquals("1 species with images \u00b7 9 specimens with images, from all of AntWeb", ResultCounts.viewImages(1, 9, false, 1, 9, 2, true));
-        assertEquals("1 species with images \u00b7 9 specimens with images", ResultCounts.viewImages(1, 9, false, 1, 9, 2, false));
-        assertEquals(WHY + " 1 species with images \u00b7 9 specimens with images", ResultCounts.viewImagesInstead(2, ResultCounts.viewImages(1, 9, false, 1, 9, 2, false)));
-        assertEquals("The 1 specimen of this search has no images; showing images of the same species from all of AntWeb. x", ResultCounts.viewImagesInstead(1, "x"));
+        assertEquals("1 taxon with images \u00b7 9 specimens with images, from all of AntWeb", ResultCounts.viewImages(1, 9, false, 1, 9, 2, true));
+        assertEquals("1 taxon with images \u00b7 9 specimens with images", ResultCounts.viewImages(1, 9, false, 1, 9, 2, false));
+        assertEquals(WHY + " 1 taxon with images \u00b7 9 specimens with images", ResultCounts.viewImagesInstead(2, ResultCounts.viewImages(1, 9, false, 1, 9, 2, false)));
+        assertEquals("The 1 specimen of this search has no images; showing images of the same taxa from all of AntWeb. x", ResultCounts.viewImagesInstead(1, "x"));
         // All of AntWeb chosen for a search of more names than one query lists: the search's own, and the line says so
-        assertEquals("412 species with images \u00b7 3,000 specimens with images \u00b7 All of AntWeb is not offered for more than 300 species: these are this search's own specimens",
-            ResultCounts.fromCapped("412 species with images \u00b7 3,000 specimens with images", 300));
+        assertEquals("412 taxa with images \u00b7 3,000 specimens with images \u00b7 All of AntWeb is not offered for more than 300 taxa: these are this search's own specimens",
+            ResultCounts.fromCapped("412 taxa with images \u00b7 3,000 specimens with images", 300));
     }
 }

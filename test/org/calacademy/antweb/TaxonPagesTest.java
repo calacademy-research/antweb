@@ -9,6 +9,7 @@ import java.util.Set;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.MapSample;
+import org.calacademy.antweb.Specimen;
 import org.calacademy.antweb.TaxonPages;
 
 /**
@@ -58,13 +59,23 @@ public class TaxonPagesTest extends TestCase {
         assertEquals(2, seen.size());
     }
 
-    public void testMapSentence() {
-        assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them, an even sample (the most it can draw), so empty areas may still have records.",
-            TaxonPages.mapSummary(466130, 5167, 5000, true));
-        assertEquals("1,204 specimens at 310 localities, all on the map.", TaxonPages.mapSummary(1204, 310, 310, false));
-        assertEquals("1,204 specimens at 310 localities. 298 of them have coordinates and are on the map.", TaxonPages.mapSummary(1204, 310, 298, false));
-        assertEquals("1 specimen at 1 locality, on the map.", TaxonPages.mapSummary(1, 1, 1, false));
-        assertEquals("3 specimens at 2 localities. None has coordinates, so there is no map.", TaxonPages.mapSummary(3, 2, 0, false));
+    /** The enlarged map of a genus keeps every species at a locality it draws (Brian Fisher, 24 Dec 2026): the caller
+     *  adds to the item kept for the locality. A locality the sample dropped, or never had, gives null. */
+    public void testTheKeptItemOfALocalityCanBeReadBack() {
+        MapSample<List<String>> sample = new MapSample<>(2);
+        assertNull(sample.item(1f, 1f));
+        for (int i = 1; i <= 6; i++) sample.offer(i, i, new ArrayList<>(java.util.Arrays.asList("first " + i)));
+        int kept = 0;
+        for (int i = 1; i <= 6; i++) {
+            List<String> item = sample.item(i, i);
+            if (item == null) continue;
+            ++kept;
+            assertEquals("first " + i, item.get(0));
+            item.add("second " + i);
+        }
+        assertEquals("two localities are kept, whatever left the sample is gone", 2, kept);
+        for (List<String> item : sample.items()) assertEquals(2, item.size());
+        assertEquals(6, sample.distinct());
     }
 
     public void testMapPointDetailAndLegend() {
@@ -209,6 +220,15 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Dorsal", TaxonPages.shotName("d"));
     }
 
+    /** A genus or subfamily page says whose pictures it shows (2026-12-25). */
+    public void testAGenusPageNamesTheSpeciesAndSpecimenShown() {
+        String html = TaxonPages.shownSpecimenHtml("amblyoponinaemystrium camillae", "casent0123456");
+        assertTrue(html, html.contains("/description.do?taxonName=amblyoponinaemystrium") && html.contains("<i>Mystrium camillae</i></a>, "));
+        assertTrue(html, html.contains("/specimen.do?code=casent0123456\">CASENT0123456</a>"));
+        String without = TaxonPages.shownSpecimenHtml((String) null, "casent0123456");
+        assertTrue(without, without.startsWith("<a href=") && !without.contains("description.do"));
+    }
+
     public void testImagesTabIsPaged() {
         assertEquals(100, TaxonPages.IMAGES_PAGE_SIZE);
         assertEquals(1, TaxonPages.pageCount(0, 100));
@@ -345,5 +365,88 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A b", " ", ""));
         assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A b", "A B", "A b"));
         assertTrue(TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A <b>", "a c", "A <c>").contains("A &lt;c&gt;"));
+    }
+    /** "Type status requires review" (Brian Fisher, 2026-12-24 06:38): a line of its own on a species or subspecies page,
+     *  apart from the type mark, with the number of group C records and a link to a search of exactly them. */
+    public void testTypeStatusRequiresReviewLine() {
+        String html = TaxonPages.typeReviewHtml("https://x.org", "species", "myrmicinae", "mystrium", "rogeri", null, 3);
+        assertTrue(html, html.startsWith("<p id=\"type_review\""));
+        assertTrue(html, html.contains("<b>Type status requires review:</b>"));
+        assertTrue(html, html.contains(">3 type specimen records</a>"));
+        assertTrue(html, html.contains("id=\"type_review_link\" rel=\"nofollow\" href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true"
+            + "&amp;typeCategory=C&amp;redFlagOption=exclude&amp;subfamily=myrmicinae&amp;subfamilySearchType=equals&amp;genus=mystrium&amp;genusSearchType=equals&amp;species=rogeri&amp;speciesSearchType=equals&amp;subspecies=none&amp;subspeciesSearchType=equals&amp;resultRank=specimen&amp;output=list\""));
+        assertTrue(html, html.contains("not counted as a type"));
+        assertFalse("the review line is not the type mark", html.contains("has_type_status_icon"));
+        // one record: singular; a subspecies names its subspecies
+        assertTrue(TaxonPages.typeReviewHtml("", "species", null, "a", "b", null, 1).contains(">1 type specimen record</a>"));
+        String sub = TaxonPages.typeReviewHtml("", "subspecies", null, "camponotus", "hova", "radamae", 2);
+        assertTrue(sub, sub.contains("&amp;subspecies=radamae&amp;subspeciesSearchType=equals&amp;resultRank=specimen"));
+        assertFalse(TaxonPages.typeReviewHtml("", "species", null, "camponotus", "hova", "radamae", 2).contains("subspecies=radamae"));
+        // nothing without such records, above species rank, or without a name
+        assertEquals("", TaxonPages.typeReviewHtml("", "species", null, "a", "b", null, 0));
+        assertEquals("", TaxonPages.typeReviewHtml("", "genus", null, "a", null, null, 5));
+        assertEquals("", TaxonPages.typeReviewHtml("", "species", null, "a", " ", null, 5));
+        // a code name with odd characters is escaped in the address
+        assertTrue(TaxonPages.typeReviewHtml("", "species", null, "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
+    }
+    /** "Type records flagged for review" (Brian Fisher, 2026-12-24 07:21): "show a separate line, 'Type records flagged
+     *  for review', linked to those records. Not counted, no type mark." The red-flagged type specimen records of a
+     *  species or subspecies; the link is a type search of the name that shows only red-flagged specimens. */
+    public void testTypeRecordsFlaggedForReviewLine() {
+        String html = TaxonPages.typeFlaggedHtml("https://x.org", "species", "myrmicinae", "bothriomyrmex", "flavus", null, 6);
+        assertTrue(html, html.startsWith("<p id=\"type_flagged\""));
+        assertTrue(html, html.contains("<b>Type records flagged for review:</b>"));
+        assertTrue(html, html.contains(">6 type specimen records</a>"));
+        assertTrue(html, html.contains("id=\"type_flagged_link\" rel=\"nofollow\" href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true"
+            + "&amp;types=on&amp;redFlagOption=only&amp;subfamily=myrmicinae&amp;subfamilySearchType=equals&amp;genus=bothriomyrmex&amp;genusSearchType=equals&amp;species=flavus&amp;speciesSearchType=equals&amp;subspecies=none&amp;subspeciesSearchType=equals&amp;resultRank=specimen&amp;output=list\""));
+        assertTrue(html, html.contains("(red-flagged; not counted as a type)"));
+        assertFalse("the flagged line is not the type mark", html.contains("has_type_status_icon"));
+        assertFalse("it is not the review line of group C", html.contains("Type status requires review") || html.contains("typeCategory"));
+        assertTrue(TaxonPages.typeFlaggedHtml("", "species", null, "a", "b", null, 1).contains(">1 type specimen record</a>"));
+        String sub = TaxonPages.typeFlaggedHtml("", "subspecies", null, "camponotus", "hova", "radamae", 2);
+        assertTrue(sub, sub.contains("&amp;subspecies=radamae&amp;subspeciesSearchType=equals&amp;resultRank=specimen"));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "species", null, "a", "b", null, 0));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "genus", null, "a", null, null, 5));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "species", null, "a", " ", null, 5));
+        assertTrue(TaxonPages.typeFlaggedHtml("", "species", null, "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
+        // the records behind it: any type designation (A, B or C) that is red-flagged
+        String sql = org.calacademy.antweb.TypeStatus.flaggedSql("specimen");
+        assertTrue(sql, sql.contains("specimen.flag = 'red'") && sql.contains("in ('A', 'B', 'C')"));
+    }
+
+    /** Joe MacGown's 952 hybrids, 26 Dec 2026: his specimen pages said "Note: Not a Valid Taxon Name" in red. */
+    public void testSpecimenPageSaysWhatKindOfNameItHas() {
+        String hybrid = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(
+            TaxonPages.nameKind("indetermined", "myrmicinaesolenopsis invicta_x_richteri", false), "species", "Solenopsis invicta x richteri", "indetermined", null));
+        assertTrue(hybrid, hybrid.contains("Identified as a hybrid of two species. The specimen counts for the genus, not as a species."));
+        // from a specimen itself, as the page has it: its own pretty name is in capitals, and the note missed the hybrid (26 Dec 2026)
+        Specimen specimen = new Specimen();
+        specimen.setRank("specimen");
+        specimen.setSubfamily("myrmicinae");
+        specimen.setGenus("solenopsis");
+        specimen.setSpecies("invicta_x_richteri");
+        specimen.setStatus("indetermined");
+        assertEquals("Solenopsis invicta x richteri", TaxonPages.noteName(specimen));
+        String page = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(
+            TaxonPages.nameKind(specimen), TaxonPages.noteRank(specimen), TaxonPages.noteName(specimen), specimen.getStatus(), null));
+        assertTrue(page, page.contains("Identified as a hybrid of two species."));
+        String indet = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_INDET, "species", "Solenopsis (indet)", "indetermined", null));
+        assertTrue(indet, indet.contains(">Identified to genus only.<"));
+        String morpho = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Forelius mem_sp1", "morphotaxon", null));
+        assertTrue(morpho, morpho.contains("an undescribed species under a working code name"));
+        assertNull(TaxonPages.specimenNameNoteHtml(null));
+    }
+
+    /** A page is named as the button that opens it (the Navigator, 27 Dec 2026): "Maps by species" opened "Map
+     *  Comparison", "Species" opened "Browsing genus ...", "Field guide" a page that did not name its taxon. */
+    public void testPagesAreNamedAsTheirButtons() {
+        assertEquals("Maps by species of genus Mystrium", TaxonPages.mapsByHeading("Species", "genus", "Mystrium"));
+        assertEquals("Maps by genus of subfamily Dorylinae", TaxonPages.mapsByHeading("Genera", "subfamily", "Dorylinae"));
+        assertEquals("Species of genus Mystrium in All AntWeb", TaxonPages.listTitle("genus", "Mystrium", "All AntWeb"));
+        assertEquals("Genera of subfamily Dorylinae in Comoros", TaxonPages.listTitle("subfamily", "Dorylinae", "Comoros"));
+        assertEquals("Specimens of species Mystrium rogeri in All AntWeb", TaxonPages.listTitle("species", "Mystrium rogeri", "All AntWeb"));
+        assertEquals("Specimens of subspecies Ochetellus itoi abbotti", TaxonPages.listTitle("subspecies", "Ochetellus itoi abbotti", null));
+        assertEquals("Field Guide for Species of Genus Mystrium in Comoros - AntWeb", TaxonPages.fieldGuideTitle("for Species of Genus Mystrium  in Comoros"));
+        assertEquals("Field Guide - AntWeb", TaxonPages.fieldGuideTitle(null));
     }
 }

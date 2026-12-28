@@ -416,7 +416,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
         if (Rank.SPECIMEN.equals(getRank())) {
             this.prettyName = getFullName().toUpperCase();
         } else {
-            this.prettyName = new Formatter().capitalizeFirstLetter(getFullName());
+            this.prettyName = org.calacademy.antweb.util.HybridName.shown(new Formatter().capitalizeFirstLetter(getFullName()));
             if (subgenus != null && subgenus.length() > 0) {
                 this.prettyName = new Formatter().capitalizeSubgenus(this.prettyName);
             }
@@ -505,7 +505,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       prettyTaxonName = prettyTaxonName.trim();      
       prettyTaxonName = new Formatter().capitalizeFirstLetter(prettyTaxonName);
       //A.log("taxonName:" + taxonName + " prettyTaxonName:" + prettyTaxonName);
-      return prettyTaxonName;
+      return org.calacademy.antweb.util.HybridName.shown(prettyTaxonName);
     }
 
     // Works for genus and up.
@@ -531,11 +531,18 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       //A.log("getTaxonNameFromPrettyName() prettyName:" + prettyName + " genus:" + genus + " genusName:" + genusName);
 
       if (genus != null) {
-        return genus.getSubfamily() + lowerName;
+        return genus.getSubfamily() + stored(lowerName);
       }
 
       s_log.debug("getTaxonFromPrettyName() not found:" + prettyName);
       return null;
+    }
+
+    /** A name in small letters as it is stored: a hybrid, "solenopsis invicta x richteri", has one word for its epithet (D-700). */
+    public static String stored(String lowerName) {
+      int space = lowerName.indexOf(' ');
+      String hybrid = space < 0 ? null : org.calacademy.antweb.util.HybridName.epithet(lowerName.substring(space + 1));
+      return hybrid == null ? lowerName : lowerName.substring(0, space + 1) + hybrid;
     }
 
     // Works for genus and up.
@@ -582,7 +589,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
 
     public String getPrettySpecies() {
       if (species == null) return "";
-      return species;
+      return org.calacademy.antweb.util.HybridName.shown(species);
     }
 
     public String getPrettySubspecies() {
@@ -897,7 +904,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
 
     public String getSimpleName() {
         // Used in site_nav.jsp.  Useful for species or specimen only.
-        String simpleName = new Formatter().capitalizeFirstLetter(getGenus()) + " " + getSpecies();
+        String simpleName = new Formatter().capitalizeFirstLetter(getGenus()) + " " + getPrettySpecies();
         if (getSubspecies() != null && !"".equals(getSubspecies())) simpleName += " " + getSubspecies();
         return simpleName;
     }
@@ -1497,12 +1504,17 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         if (getChildren() == null) return 0;
         int n = 0;
         for (Taxon child : new ArrayList<>(getChildren())) {   // a copy: the list may change under a reader
-            if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) continue;
-            // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
-            if ((child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
-                || child.hasImage("p") || child.hasImage("h") || child.hasImage("d")) ++n;
+            if (isImagedChild(child)) ++n;
         }
         return n;
+    }
+
+    /** Whether a listed child counts as imaged: an image of the ant, and no red flag on a specimen. */
+    public static boolean isImagedChild(Taxon child) {
+        if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) return false;
+        // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
+        return (child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
+            || child.hasImage("p") || child.hasImage("h") || child.hasImage("d");
     }
 
     public int getUniqueChildImagesCount(String shot, String shot2, String shot3) {
@@ -1918,7 +1930,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         }
     }
 
-    private ArrayList<String> getSpeciesNameSet(Connection connection, Overview overview) {
+    private ArrayList<String> getSpeciesNameSet(Connection connection, Overview overview, String statuses) {
       ArrayList<String> speciesNameSet = new ArrayList<>();
       Statement stmt = null;
       ResultSet rset = null;
@@ -1932,7 +1944,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 		  + getThisWhereClause()
 		  //+ " and taxon.image_count > 0"   // Removed this.  Yes?
 		  + " and taxarank in ('species', 'subspecies')"
-		  + " and status in ('valid', 'morphotaxon', 'indetermined')"   
+		  + " and status in (" + statuses + ")"
           //  Above line added back in. Seems to work. Then this won't show an image: /description.do?species=acuta&genus=aphaenogaster&rank=species
 		  + " order by status desc, taxon_name"
 		  // + " limit 100"  // Dropped. Myrmicinae still seems to perform (10 seconds).
@@ -1969,16 +1981,32 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
     // Should show all the genera and use images from the species. 
     private String getUnpickedDefault(Connection connection, Overview overview, String caste) throws SQLException {
-        String chosenImageCode = null;
-
         if (caste == null) caste = Caste.DEFAULT;
+        // A genus, subfamily or family is shown by a valid species; by a morphospecies only when no valid species has an
+        // image, by a specimen not identified to species only when nothing else has (Brian Fisher, 2026-12-25: "a valid
+        // species not an indet"; "(indet)" sorts first and was taken for Mystrium). So no taxon loses its picture.
+        if (!Rank.SPECIES.equals(getRank()) && !Rank.SUBSPECIES.equals(getRank())) {
+          for (String status : EXAMPLE_STATUSES) {
+            String code = getUnpickedDefault(connection, overview, caste, "'" + status + "'");
+            if (code != null) return code;
+          }
+          return null;
+        }
+        return getUnpickedDefault(connection, overview, caste, "'valid', 'morphotaxon', 'indetermined'");
+    }
+
+    /** The order in which a higher taxon's example specimen is looked for. */
+    static final String[] EXAMPLE_STATUSES = { "valid", "morphotaxon", "indetermined" };
+
+    private String getUnpickedDefault(Connection connection, Overview overview, String caste, String statuses) throws SQLException {
+        String chosenImageCode = null;
         ArrayList<String> speciesNameSet = new ArrayList<>();
 
         // Every kind of place, regions and subregions too (reviews of 21 Dec 2026: their images pages said "0 Genera
         // imaged (out of 143)" and showed a picture only for species with a curator's pick). They were skipped here
         // when one query a name made the page slow enough to be asked for twice; the species of a list are now read
         // in a few queries (unpickedDefaults) and a genus's names in groups (setStrChunks).
-        speciesNameSet = getSpeciesNameSet(connection, overview);
+        speciesNameSet = getSpeciesNameSet(connection, overview, statuses);
 
         // Subfamilies are different.
         if (Rank.SUBFAMILY.equals(getRank())) {
@@ -2251,7 +2279,8 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     }
 
     public static boolean isIndet(String taxonName) {
-        return taxonName.contains("undet") || taxonName.contains("indet");
+        return taxonName.contains("undet") || taxonName.contains("indet")
+            || org.calacademy.antweb.util.HybridName.is(taxonName);   // a hybrid counts for its genus, never as a species (D-700)
     }
     
     public static String getNotMorphoCriteria() {
@@ -2297,6 +2326,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
         if (taxonName == null) return false;
         if (taxonName.contains("(indet)")) return false;  // Indets are not morphos.
+        if (org.calacademy.antweb.util.HybridName.is(taxonName)) return false;
 
         // Single letter species or subspecies.  Morphos like: myrmicinaetetramorium a 
         String work = taxonName;
@@ -2473,7 +2503,10 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     /* Type is a denormalization indicating that there is taxonomic history for this 
     taxon.  It is populated at the end of the upload process in calculateTaxonIsValidNames()   */
     public boolean getIsType() {
-      if ("morphotaxon".equals(getStatus())) return false;
+      // The name's mark (TypeStatus.nameTakesMark; Brian, 2026-12-24 04:43): "A morphospecies name, or an (indet),
+      // never receives one because a specimen under it carries a type designation."
+      // "(indet)" anywhere in the name, as TypeStatus.nameMarkSql looks in the whole taxon_name
+      if (!TypeStatus.nameTakesMark(getStatus(), getSubfamily() + getGenus() + " " + getSpecies() + " " + getSubspecies())) return false;
       //A.log("getIsType() getTaxonName(): " + getTaxonName() + " status:" + getStatus());
       return isType;
     }  
@@ -2724,6 +2757,17 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     public String getTypes() {
         return types;
     }
+    /** Type specimen records of this name in group C (historical or uncertain designation), red-flagged ones left
+     *  out: the species page's line "Type status requires review" (TypeStatus.reviewSql; Species.setTypes fills it). */
+    private int typeReviewCount = 0;
+    public int getTypeReviewCount() { return typeReviewCount; }
+    public void setTypeReviewCount(int typeReviewCount) { this.typeReviewCount = typeReviewCount; }
+    /** Type specimen records of this name (group A, B or C) on red-flagged specimens: the species page's line "Type
+     *  records flagged for review" (TypeStatus.flaggedSql; Species.setTypes fills it). Not counted, no type mark. */
+    private int typeFlaggedCount = 0;
+    public int getTypeFlaggedCount() { return typeFlaggedCount; }
+    public void setTypeFlaggedCount(int typeFlaggedCount) { this.typeFlaggedCount = typeFlaggedCount; }
+
     public void setTypes(String types) {
         this.types = types;
     }
@@ -3198,7 +3242,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         //s_log.warn("getSpecimenDataSummary() types:" + getTypes());
       // an entry without type specimens has no line (it showed an empty "Type specimens:", 2026-12-22)
       if (getTypes() != null && !getTypes().trim().isEmpty() && !"null".equals(getTypes().trim())) {
-        summary += "<p><b>Type specimens: </b>" + getTypes();
+        summary += "<p><b>Type specimen records: </b>" + getTypes();
       }
       
       return summary;

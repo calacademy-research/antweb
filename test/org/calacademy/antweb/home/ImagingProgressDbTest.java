@@ -212,6 +212,14 @@ public class ImagingProgressDbTest extends TestCase {
         assertEquals("casent5 and the red-flagged casent7: still specimens", 2, hb.specimens);
         assertEquals(list(checkRun()), 0, count(checkRun(), true));
 
+        // a name of which a museum has only red-flagged specimens is not one of its names, as on its page (28 Dec 2026)
+        exec(connection, "insert into specimen (code, taxon_name, status, country, museum, family, subfamily, flag) values"
+            + " ('casent8', '" + HB + "', 'valid', 'Kenya', 'NMKE', 'formicidae', '" + PON + "', 'red')");
+        new ImagingProgressDb(connection).fill();
+        assertEquals(1, row(ImagingProgressDb.MUSEUM, "NMKE").total);
+        assertEquals("the count check recounts a museum by the same rule: " + list(checkRun()), 0, count(checkRun(), true));
+        exec(connection, "delete from specimen where code = 'casent8'");
+
         // pheidole a's only photographed specimen (casent1) red-flagged: no valid living name is imaged
         exec(connection, "update specimen set flag = 'red' where code = 'casent1'");
         new ImagingProgressDb(connection).fill();

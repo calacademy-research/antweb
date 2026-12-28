@@ -17,7 +17,7 @@ def test_comoros_and_mayotte_species_table():
     html = r.text
     assert 'id="taxon_table"' in html, "no species table"
     head = html[html.index('id="taxon_table"'):html.index("</thead>")]
-    for col in ("Species", "Specimens", "Imaged", "Types", "Comoros", "Mayotte"):
+    for col in ("Species", "Specimens", "Imaged", "Type specimen records", "Comoros", "Mayotte"):
         assert ">%s</th>" % col in head, col
     # The count line by the one rule of taxonomic counts (Brian Fisher, 23 Dec 2026; ResultCounts.speciesLines): "N
     # species (A named, B morphospecies) · M specimens · I imaged specimens"; a part with zero is left out. "(indet)"
@@ -27,15 +27,16 @@ def test_comoros_and_mayotte_species_table():
     line = re.search(r'<p id="result_count"[^>]*>([^<]*)</p>', html)
     assert line, "no count line"
     assert 'id="tt_summary"' not in html and '<h2 class="display_count">' not in html, "the old heading or its second line is back"
-    head = re.match(r"\s*([\d,]+) species \(([^)]*)\) · ([\d,]+) specimens", line.group(1))
+    head = re.match(r"\s*([\d,]+) tax(?:a|on) \(([^)]*)\) · ([\d,]+) specimens", line.group(1))
     assert head, "the count line does not start with the species and their kinds: " + line.group(1)
     assert " 0 " not in " " + line.group(1), "a part that counts nothing is not left out: " + line.group(1)
     total = int(head.group(1).replace(",", ""))
     specimens = int(head.group(3).replace(",", ""))
     assert "not identified" not in line.group(1), 'the count line counts "(indet)" among the species: ' + line.group(1)
-    m = re.fullmatch(r"(?:([\d,]+) named)?(?:, )?(?:([\d,]+) morphospecies)?", head.group(2))
-    assert m, "the kinds of species are not named and morphospecies alone: " + head.group(2)
-    named, morpho = (int((g or "0").replace(",", "")) for g in m.groups())
+    m = re.fullmatch(r"(?:([\d,]+) species)?(?:, )?(?:([\d,]+) subspecies)?(?:, )?(?:([\d,]+) morphospecies)?", head.group(2))
+    assert m, "the kinds of taxa are not species, subspecies and morphospecies alone: " + head.group(2)
+    of_species, subspecies, morpho = (int((g or "0").replace(",", "")) for g in m.groups())
+    named = of_species + subspecies
     assert total == named + morpho and total > 50, line.group(1)
     assert named > 0 and morpho > 0, line.group(1)
     # the "(indet)" names of Comoros and Mayotte (eye check 19 Dec: they were counted as named species) are not

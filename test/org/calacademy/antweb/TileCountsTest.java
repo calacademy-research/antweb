@@ -45,6 +45,15 @@ public class TileCountsTest extends TestCase {
             ImagesAnywhere.tileCounts(null, 5, 70, null));
     }
 
+    /** A name on the page that is not on the place's list counts the specimens collected there (Tapinoma mg04, Comoros). */
+    public void testANameThatIsNotOnTheList() {
+        assertEquals("14 specimens here · 29 images in AntWeb", ImagesAnywhere.addedTile(14, 29, "here", false));
+        assertEquals("1 specimen here · 3 images in AntWeb", ImagesAnywhere.addedTile(1, 3, "here", false));
+        // not known: left out, never "no specimens here"
+        assertEquals("3 images in AntWeb", ImagesAnywhere.addedTile(-1, 3, "here", false));
+        assertEquals("3 images in AntWeb", ImagesAnywhere.addedTile(0, 3, "here", false));
+    }
+
     public void testThePlainTextForTheTooltip() {
         assertEquals("1 specimen here · 70 images in AntWeb", ImagesAnywhere.tileCountsText("Specimen", 1, 70, "here"));
         assertEquals("70 images in AntWeb", ImagesAnywhere.tileCountsText("Specimens", -1, 70, "here"));

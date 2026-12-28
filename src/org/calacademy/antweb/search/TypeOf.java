@@ -24,6 +24,8 @@ import org.calacademy.antweb.util.TaxonMgr;
  *   2. only when the type status names no name at all ("holotype"): the specimen carries the name, was uploaded under
  *      it (specimen.original_taxon_name), or carries the current valid name of a taxon row of that name. Such a row
  *      may be a type of another protonym now under the same valid name, so the row says "(not stated in type status)".
+ *   3. the name as first described, when AntCat says the name typed is a later combination of it (26 Dec 2026, D-707:
+ *      "Ochetellus itoi" also finds "Syntype of Iridomyrmex itoi Forel, 1900"; describedAs): rules 1 and 2 for that name.
  * A specimen whose type status names another name is never found by 2. Several names (one per line or separated by
  * commas) are each searched. An entry that is not a name (a genus alone) is looked for in the
  * type status after " of " and nowhere else.
@@ -42,7 +44,10 @@ public final class TypeOf {
     // backslash in them ("[.]" for a dot, "[(]" for a bracket). They are matched with 'c' (case sensitive, whatever the
     // column's collation, utf8mb3_general_ci on the servers): the capitals of a name tell an author from an epithet.
     // The words before the name ("Type of", "HOLOTYPE OF") and the connecting terms are read in any case.
-    private static final String PREFIX = "(?i:type of )";
+    // A historical type label names its taxon after the label's words: historical type label (...): “Cotypus” of <name>
+    // The two statements of 2026-12-27 (TypeStatus.REVIEW_TEXT, SERIES_FORM) name it after a colon
+    private static final String STATEMENT = "(?i:type status requires review: |original type series [(]role unresolved[)]: )";
+    private static final String PREFIX = "(?:(?i:type of )|\u201D of |" + STATEMENT + ")";
     private static final String SUBGENUS = "(?: [(][A-Za-z][a-z]+[)])?";
     private static final String TERM;       // a connecting term, AntCat's list (CleanName.CONNECTING_TERMS)
     private static final String PARTICLE;   // a particle of an author's name ("de Andrade"): not an epithet
@@ -68,7 +73,7 @@ public final class TypeOf {
     }
 
     private static final java.util.regex.Pattern EPITHET = java.util.regex.Pattern.compile("^([a-z][a-z-]*)(.*)$");
-    private static final java.util.regex.Pattern TYPE_OF = java.util.regex.Pattern.compile("(?i)type of ");
+    private static final java.util.regex.Pattern TYPE_OF = java.util.regex.Pattern.compile("(?i)type of |\u201D of ");
 
     /**
      * The name a text starts with, as written: a genus, perhaps a subgenus in brackets, then epithets, with connecting
@@ -98,6 +103,16 @@ public final class TypeOf {
      *  "Camponotus maculatus foo"; CleanName, AntCat's rule), without author and year; null when it names none. */
     public static String stated(String typeStatus) {
         if (typeStatus == null) return null;
+        org.calacademy.antweb.TypeStatus.HistoricalLabel label = org.calacademy.antweb.TypeStatus.historicalLabel(typeStatus);
+        if (label != null && !label.name().isEmpty()) {   // the label's own words may hold "type of" too
+            String raw = nameAtStart(label.name());
+            return raw == null ? null : CleanName.clean(raw);
+        }
+        org.calacademy.antweb.TypeStatus.Statement statement = org.calacademy.antweb.TypeStatus.statement(typeStatus);
+        if (statement != null) {
+            String raw = nameAtStart(statement.name());
+            return raw == null ? null : CleanName.clean(raw);
+        }
         java.util.regex.Matcher m = TYPE_OF.matcher(typeStatus);
         while (m.find()) {
             String raw = nameAtStart(typeStatus.substring(m.end()));
@@ -128,6 +143,26 @@ public final class TypeOf {
         return CleanName.clean(raw).toLowerCase(java.util.Locale.ROOT).split(" ");
     }
 
+    /** The original combination AntCat gives for a name ("iridomyrmex itoi" for "ochetellus itoi"), or null (TaxonMgr; the test puts its own). */
+    public static java.util.function.Function<String, String> original = name -> {
+        org.calacademy.antweb.Taxon taxon = TaxonMgr.getTaxonOfName(name);
+        return taxon == null ? null : taxon.getWasOriginalCombination();
+    };
+
+    /** The words of the name as first described when the name is a later combination of it, else null (also for a name
+     *  AntWeb does not have). */
+    static String[] describedAs(String[] name) {
+        String combination = name == null ? null : original.apply(String.join(" ", name));
+        String[] first = combination == null || combination.isBlank() || "null".equals(combination) ? null : nameOf(combination);
+        return first == null || java.util.Arrays.equals(first, name) ? null : first;
+    }
+
+    /** The name as first described ("Iridomyrmex itoi") for a name typed as a later combination ("Ochetellus itoi"), else null. */
+    public static String describedAs(String entry) {
+        String[] first = describedAs(nameOf(entry));
+        return first == null ? null : shown(first);
+    }
+
     private static String shown(String[] name) {
         String s = String.join(" ", name);
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
@@ -149,14 +184,35 @@ public final class TypeOf {
 
     /** The SQL condition of typeOf on the specimen table (alias sp), or null when the field is empty. */
     public static String condition(String typeOf) {
+        return condition(typeOf, null);
+    }
+
+    /** The same with a type category (TypeStatus.category): with D the historical type labels that name it, which are no
+     *  types and are found by no other type search. */
+    public static String condition(String typeOf, String typeCategory) {
         StringBuilder any = new StringBuilder();
         for (String entry : names(typeOf)) {
             String[] n = nameOf(entry);
             if (any.length() > 0) any.append(" or ");
             if (n == null) {
-                any.append("sp.type_status like '% of ").append(GenericSearch.singleQuoted(GenericSearch.likeLiteral(entry))).append("%'");
+                String like = GenericSearch.singleQuoted(GenericSearch.likeLiteral(entry)) + "%'";
+                any.append("(sp.type_status like '% of ").append(like).append(" or sp.type_status like 'type status requires review: ").append(like)
+                   .append(" or sp.type_status like 'original type series (role unresolved): ").append(like).append(")");
                 continue;
             }
+            any.append(ofName(n));
+            String[] first = describedAs(n);   // rule 3
+            if (first != null) any.append(" or ").append(ofName(first));
+        }
+        if (any.length() == 0) return null;
+        boolean labels = org.calacademy.antweb.TypeStatus.category(typeCategory) == org.calacademy.antweb.TypeStatus.Group.LABEL_ONLY;
+        String which = labels ? org.calacademy.antweb.TypeStatus.categorySql("sp", typeCategory) : org.calacademy.antweb.TypeStatus.designationSql("sp");
+        return "(" + which + " and (" + any + "))";   // any type designation (TypeStatus A, B, C)
+    }
+
+    /** Rules 1 and 2 for one name, as SQL. */
+    private static String ofName(String[] n) {
+        StringBuilder any = new StringBuilder();
             // letters and hyphens only (nameOf): nothing to escape, in the pattern or in the literals
             String genus = n[0];
             String sub = String.join(" ", java.util.Arrays.copyOfRange(n, 2, n.length));   // what follows the species
@@ -174,9 +230,7 @@ public final class TypeOf {
                .append("' and t.species = '").append(n[1]).append("' and ").append(tSub)
                .append(" and t.current_valid_name is not null and t.current_valid_name != '')")
                .append(")))");
-        }
-        if (any.length() == 0) return null;
-        return "(sp.type_status is not null and sp.type_status != '' and (" + any + "))";
+        return any.toString();
     }
 
     /**
@@ -246,10 +300,31 @@ public final class TypeOf {
     public static String line(String typeOf) {
         List<String> names = names(typeOf);
         if (names.isEmpty()) return null;
-        if (names.size() == 1) return "Type of " + names.get(0);
+        if (names.size() == 1) {
+            String first = describedAs(names.get(0));
+            return "Type of " + names.get(0) + (first == null ? "" : " (described as " + first + ")");
+        }
         StringBuilder shown = new StringBuilder();
         for (int i = 0; i < names.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(names.get(i));
         if (names.size() > 3) shown.append(", ...");
         return "Type of " + names.size() + " names: " + shown;
+    }
+
+    /** line as HTML, the names in italics. */
+    public static String lineHtml(String typeOf) {
+        List<String> names = names(typeOf);
+        if (names.isEmpty()) return null;
+        if (names.size() == 1) {
+            String first = describedAs(names.get(0));
+            return "Type of " + italic(names.get(0)) + (first == null ? "" : " (described as " + italic(first) + ")");
+        }
+        StringBuilder shown = new StringBuilder();
+        for (int i = 0; i < names.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(italic(names.get(i)));
+        if (names.size() > 3) shown.append(", ...");
+        return "Type of " + names.size() + " names: " + shown;
+    }
+
+    private static String italic(String name) {
+        return "<i>" + org.calacademy.antweb.util.Html.esc(name) + "</i>";
     }
 }

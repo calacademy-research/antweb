@@ -190,7 +190,7 @@ def test_the_table_of_a_species_list_stays_open_to_a_visitor():
         pytest.skip("a few searches at a time for visitors")
     assert r.status_code == 200 and "attachment" in r.headers.get("Content-Disposition", ""), (r.status_code, r.headers)
     table = r.text.splitlines()
-    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Types"], table[0]
+    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Type specimen records"], table[0]
     assert "SpecimenCode" not in table[0]
 
 

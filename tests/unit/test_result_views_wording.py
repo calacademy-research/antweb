@@ -43,20 +43,20 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
     bar = read(*BAR)
     assert "Back to all species of the search" not in bar
     # the number of species of the whole search is not known on a view of the ticked names without a query: no number
-    assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
+    assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all taxa of the search</a>', bar), "no Show all species of the search link"
 
 
-def test_4_the_map_says_localities():
+def test_4_the_map_says_map_points():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert '%s on the map' not in java and "drawn once at each place" not in java
-    assert "One dot per locality, split where species share it." in java
+    assert "One dot per map point, split where species share it." in java
     js = read("web", "maps", "sdk", "drawMap.js")
-    assert '"locality" : "localities"' in js and '"site" : "sites"' not in js
+    assert '"map point" : "map points"' in js and '"site" : "sites"' not in js
 
 
 def test_4b_the_map_heading_says_species_or_names_when_ticked():
-    java = read("src", "org", "calacademy", "antweb", "Map.java")
-    assert "public static String namesLine(int count, boolean ticked, String line)" in java
+    counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
+    assert "static String mapLead(int names, boolean ticked)" in counts
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     # (since 23 Dec 2026 the search's red flag option follows the ticked mark in the call)
     assert '"1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(' in action, "the map of a search does not say whether its names were ticked"
@@ -134,16 +134,16 @@ def test_14_no_source_in_the_status_icon_title():
 def test_15_the_chooser_line():
     page = read(*COMPARE)
     assert "This search has ' + list.length" not in page and "Choose up to" not in page
-    assert "' (counting images from all of AntWeb)'" in page
-    assert "Tick up to ' + max + ' to compare side by side, or view every image of the search.'" in page
+    assert "(fromAll ? ' in all of AntWeb' : '')" in page
+    assert "'Tick up to ' + max + ' taxa to compare side by side." in page
 
 
 def test_a_the_ticked_list_shows_its_rows_ticked():
     page = read(*BY_TAXON)
     assert 'boolean ttTicked = "1".equals(request.getParameter("ticked"));' in page
     assert 'name="chosen" value="<bean:write name="index"/>"<%= ttTicked ? " checked" : "" %>' in page
-    assert "Clear ticks goes back to all species of the search." in page   # what a tick does there, in words that are true
-    assert "Tick species, then use the buttons above to see only those." in page
+    assert "ResultCounts.untickedHint(resultRank)" in page   # what a tick does there, in words that are true
+    assert ": ResultCounts.tickHint(resultRank);" in page   # "Tick species, ..."; "Tick genera, ..." on a list by genus (24 Dec 2026)
     # the ticked view has its own stored ticks (its names differ from the whole search's); with none stored yet its
     # rows stay ticked, and the stored ticks of the whole list are not touched
     assert "var TICKED_VIEW = <%= ttTicked %>;" in page
@@ -152,17 +152,17 @@ def test_a_the_ticked_list_shows_its_rows_ticked():
     assert '"ticked"' in bar[bar.index("var VIEW = ["):bar.index("var SHOWN")] and "var key = tbTicksKey(location.search);" in page
 
 
-def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
+def test_b_the_field_guide_opens_on_every_name_with_a_count_line():
     java = read("src", "org", "calacademy", "antweb", "search", "FieldGuideOptions.java")
-    assert '!"all".equals(fgNames)' in java
+    assert "CompareImages.namesChoice(namesView != null ? namesView : fgNames)" in java   # none: every name (27 Dec 2026, D-715)
     assert "public static String countLine(" in java
     page = read(*GUIDE)
     assert 'id="fg_counts"' in page
     assert page.index('id="fg_counts"') < page.index('id="fg_options"')
     assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
-    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species   Choose All names to see the others."
+    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species", and the switch Names
     # ("of 27 names" until the audit rows of 23 Dec 2026: the number of species of the other views, speciesOfViews)
-    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert 'ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews, taxaOfSearch)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 

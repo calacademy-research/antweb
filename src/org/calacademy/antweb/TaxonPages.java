@@ -31,18 +31,12 @@ public final class TaxonPages {
     }
 
     /**
-     * The line above a taxon's large map. capped: the taxon has more localities with coordinates than the map draws.
-     * "466,130 specimens at 5,167 localities. The map shows 5,000 of them (the most it can draw), so empty areas may
-     * still have records."
+     * The lines above a taxon's large map (MapCounts: "1,404 specimens · 302 unique map points · 17 specimens without
+     * coordinates", "333 recorded localities"). drawn: the map points the map draws; fewer than there are: "... The map
+     * shows 5,000 of the 5,167 map points, an even sample (the most it can draw), so empty areas may still have records."
      */
-    public static String mapSummary(int specimens, int localities, int mapped, boolean capped) {
-        String start = count(specimens, "specimen", "specimens") + " at " + count(localities, "locality", "localities");
-        if (capped) {
-            return start + ". The map shows " + number(mapped) + " of them, an even sample (the most it can draw), so empty areas may still have records.";
-        }
-        if (mapped == 0) return start + ". None has coordinates, so there is no map.";
-        if (mapped >= localities) return start + (localities == 1 ? ", on the map." : ", all on the map.");
-        return start + ". " + number(mapped) + " of them have coordinates and are on the map.";
+    public static String mapSummary(MapCounts counts, int drawn) {
+        return counts.text("", counts.points() == 0 ? "None has coordinates, so there is no map." : MapCounts.cutNote(drawn, counts.points(), true));
     }
 
     private static String clean(String value) {
@@ -171,6 +165,10 @@ public final class TaxonPages {
             return "<div id=\"name_note\" class=\"name_note name_note_morpho\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Morphospecies: an undescribed species under a working code name.</div>";
         }
+        if (NAME_INDET.equals(kind) && prettyName != null && prettyName.matches(".* [a-z]+ x [a-z]+")) {
+            return "<div id=\"name_note\" class=\"name_note name_note_hybrid\" style=\"" + NOTE_PLAIN_STYLE
+                + "\">Specimens identified as hybrids. They count for the genus, not as a species.</div>";
+        }
         if (NAME_INDET.equals(kind)) {
             return "<div id=\"name_note\" class=\"name_note name_note_indet\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Specimens identified to genus only.</div>";
@@ -203,6 +201,31 @@ public final class TaxonPages {
     /** False for code names and indet names: AntCat and Plazi do not have them, so the page does not link there. */
     public static boolean inCatalogues(String kind) {
         return !NAME_MORPHO.equals(kind) && !NAME_INDET.equals(kind);
+    }
+
+    /**
+     * The note of a specimen page: nameNoteHtml's text about one specimen. Until 26 Dec 2026 a specimen page showed a
+     * red "Note: Not a Valid Taxon Name" for a hybrid, an "(indet)" name and a morphospecies alike.
+     */
+    public static String specimenNameNoteHtml(String nameNoteHtml) {
+        if (nameNoteHtml == null) return null;
+        return nameNoteHtml
+            .replace("Specimens identified as hybrids. They count for the genus, not as a species.",
+                     "Identified as a hybrid of two species. The specimen counts for the genus, not as a species.")
+            .replace("Specimens identified to genus only.", "Identified to genus only.");
+    }
+
+    /** The name the note is about, as a page writes it. A specimen's own getPrettyName is in capitals ("SOLENOPSIS
+     *  INVICTA X RICHTERI"), so until 26 Dec 2026 a hybrid's specimen page said "Identified to genus only." */
+    public static String noteName(Taxon taxon) {
+        if (!(taxon instanceof Specimen)) return taxon.getPrettyName();
+        String name = taxon.getTaxonName();
+        return name == null || name.isBlank() ? taxon.getPrettyName() : Taxon.getPrettyTaxonName(name);
+    }
+
+    /** The rank of that name: a specimen's name is a species' or a subspecies'. */
+    public static String noteRank(Taxon taxon) {
+        return taxon instanceof Specimen ? Rank.SPECIES : taxon.getRank();
     }
 
     /** The kind of a taxon's name (nameKind) from the taxon itself. */
@@ -307,6 +330,25 @@ public final class TaxonPages {
         return "Maps by " + (one == null ? "name" : one.toLowerCase(Locale.ROOT));
     }
 
+    /** The heading and browser title of that page, as its button: "Maps by species of genus Mystrium" (27 Dec 2026; it
+     *  was "Map Comparison"). Plain text. */
+    public static String mapsByHeading(String nextRank, String rank, String prettyName) {
+        return mapsByLabel(nextRank) + " of " + rank + " " + prettyName;
+    }
+
+    /** The browser title of the tab Genera, Species or Specimens of a taxon (browse.do), as its link: "Species of genus
+     *  Mystrium in All AntWeb" (27 Dec 2026; it was "Browsing genus Mystrium in All AntWeb"). Plain text. */
+    public static String listTitle(String rank, String prettyName, String place) {
+        String of = Rank.FAMILY.equals(rank) ? "Subfamilies" : Rank.SUBFAMILY.equals(rank) ? "Genera" : Rank.GENUS.equals(rank) ? "Species" : "Specimens";
+        return of + " of " + rank + " " + prettyName + (place == null || place.isBlank() ? "" : " in " + place);
+    }
+
+    /** The browser title of a field guide of a taxon or a place: its heading (FieldGuide.getTitle). Plain text. */
+    public static String fieldGuideTitle(String title) {
+        String t = title == null ? "" : title.replaceAll("\\s+", " ").trim();
+        return "Field Guide" + (t.isEmpty() ? "" : " " + t) + " - AntWeb";
+    }
+
     /**
      * The new comparison (Compare images) offers every species of the taxon to choose from: from genus
      * rank down. A subfamily's page listed thousands (9,635 checkboxes on Myrmicinae); there the genus pages offer it.
@@ -331,6 +373,28 @@ public final class TaxonPages {
         if (images == null) return shots;
         for (String shot : OVERVIEW_SHOTS) if (images.containsKey(shot)) shots.add(shot);
         return shots;
+    }
+
+    /** "Mystrium camillae, CASENT0123456": the species (linked) and specimen (linked) whose shots a page shows; null without one. */
+    public static String shownSpecimenHtml(java.sql.Connection connection, java.util.Map<String, SpecimenImage> images) throws java.sql.SQLException {
+        java.util.List<String> shots = overviewShots(images);
+        if (shots.isEmpty()) return null;
+        String code = images.get(shots.get(0)).getCode();
+        if (code == null) return null;
+        try (java.sql.PreparedStatement stmt = connection.prepareStatement("select taxon_name from specimen where code = ?")) {
+            stmt.setString(1, code);
+            try (java.sql.ResultSet r = stmt.executeQuery()) {
+                return shownSpecimenHtml(r.next() ? r.getString(1) : null, code);
+            }
+        }
+    }
+
+    public static String shownSpecimenHtml(String taxonName, String code) {
+        String app = org.calacademy.antweb.util.AntwebProps.getDomainApp();
+        String specimen = "<a href=\"" + app + "/specimen.do?code=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(code)) + "\">" + org.calacademy.antweb.util.Html.esc(code == null ? "" : code.toUpperCase()) + "</a>";
+        if (taxonName == null || taxonName.isBlank()) return specimen;
+        return "<a href=\"" + app + "/description.do?taxonName=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(taxonName)) + "\">"
+            + org.calacademy.antweb.util.SciName.name(org.calacademy.antweb.util.Html.esc(Taxon.getPrettyTaxonName(taxonName))) + "</a>, " + specimen;
     }
 
     /** "h" -> "Head". */
@@ -498,5 +562,59 @@ public final class TaxonPages {
                 + "&resultRank=specimen&output=list")).append("\">Type specimens of ").append(org.calacademy.antweb.util.Html.esc(shown)).append("</a>");
         }
         return html.append("</p>").toString();
+    }
+    /**
+     * The criteria of a search that finds exactly the records filed under this species or subspecies, as Species.setTypes
+     * counts them (specimen.taxon_name): its subfamily too (a genus of the same name in another subfamily), and for a
+     * species "subspecies=none" (AdvancedSearch: no subspecies; its subspecies have pages and counts of their own).
+     * Test: RedFlagDefaultDbTest.
+     */
+    static String nameCriteria(String rank, String subfamily, String genus, String species, String subspecies) {
+        boolean ssp = "subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty();
+        return (subfamily == null || subfamily.trim().isEmpty() ? ""
+                : "&subfamily=" + org.calacademy.antweb.util.Html.url(subfamily.trim()) + "&subfamilySearchType=equals")
+            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
+            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals"
+            + "&subspecies=" + (ssp ? org.calacademy.antweb.util.Html.url(subspecies.trim()) : "none") + "&subspeciesSearchType=equals";
+    }
+    /**
+     * The line "Type status requires review" of a species or subspecies page (Brian Fisher, 2026-12-24 06:38): the name
+     * has type specimen records whose designation is historical or uncertain (TypeStatus group C: "type" alone,
+     * cotype, "possibly syntype", two kinds in one value, ...). They are kept, shown and searchable but not counted,
+     * and they give the name no type mark, so this line, "clearly different from the type mark", keeps them in sight:
+     * the number of records and a link to a search that lists exactly them. "" when there are none, or above species
+     * rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeReviewHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeCategory=C&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
+        return "<p id=\"type_review\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
+            + "<b>" + TypeStatus.REVIEW_LABEL + ":</b> <a id=\"type_review_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";
+    }
+    /**
+     * The line "Type records flagged for review" of a species or subspecies page (Brian Fisher, 2026-12-24 07:21: "show
+     * a separate line, 'Type records flagged for review', linked to those records. Not counted, no type mark."): the
+     * name has type specimen records on red-flagged specimens. Red-flagged specimens are left out of every count and
+     * give the name no type mark, so a name whose type records are all red-flagged would show no sign of them. The
+     * link is a type search of the name that lists only red-flagged specimens. "" when there are none, or above
+     * species rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeFlaggedHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&types=on&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
+        return "<p id=\"type_flagged\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b00020; background:#fdecea; display:inline-block;\">"
+            + "<b>" + TypeStatus.FLAGGED_LABEL + ":</b> <a id=\"type_flagged_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(red-flagged; not counted as a type)</span></p>";
     }
 }

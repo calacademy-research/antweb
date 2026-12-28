@@ -7,14 +7,15 @@ Runs the real web/maps/sdk/drawMap.js under Node with a small stand-in for Leafl
     in the order of the legend; places of one species are drawn as before;
   - the segments are equal and start at the top; the marker paints them on the canvas with the white outline;
   - the popup of a split dot lists every species there with its colour, name and specimen link;
-  - the legend says "Split dots: localities that species share." only when the map has one, and not where the
-    page's count line says it already ("One dot per locality, split where species share it.");
+  - the legend says "Split dots: map points that species share." only when the map has one, and not where the
+    page's count line says it already ("One dot per map point, split where species share it.");
   - the small maps beside a page (under 300 px) and maps of one species draw no split dot.
 
 Run: python3 tests/unit/test_map_split_dots.py   (also in .github/workflows/tests.yaml; needs node)
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -23,16 +24,16 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 JS = r"""
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const chain = () => { const o = new Proxy(function () {}, { get: (t, k) => (k === "then" ? undefined : (...a) => o), apply: () => o }); return o; };
-let width = 900, legends = [], drawn = [], summary = "";
+let width = 900, height = 0, legends = [], boxes = [], drawn = [], summary = "";
 const element = () => ({ style: {}, appendChild() {}, set textContent(v) {}, id: "", className: "", innerHTML: "" });
 const marker = (ll, style, split) => { const m = { ll, fill: style.fillColor, split: split ? style.splitColours : null, popup: "",
   bindPopup(html) { m.popup = html; return m; }, on() { return m; } }; drawn.push(m); return m; };
 function CircleMarker(ll, style) { return marker(ll, style, true); }
 CircleMarker.prototype._updatePath = function () {};
 CircleMarker.extend = function (props) { function Split(ll, style) { return marker(ll, style, true); } Split.props = props; CircleMarker.last = props; return Split; };
-const control = () => ({ addTo() { if (this.onAdd) legends.push(this.onAdd().innerHTML); return this; } });
+const control = () => ({ addTo() { if (this.onAdd) { const d = this.onAdd(); legends.push(d.innerHTML); boxes.push(d.style.cssText || ""); } return this; } });
 const L = { control, CircleMarker,
-  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width }) }),
+  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width, offsetHeight: height }) }),
   tileLayer: () => chain(), layerGroup: () => ({ addTo() { return this; }, addLayer() {} }),
   featureGroup: () => ({ getBounds: () => null }),
   circleMarker: (ll, style) => marker(ll, style, false) };
@@ -44,12 +45,12 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), sandbox);
 const S = sandbox.antwebMapSplit || {};
 const out = { has: Object.keys(S) };
-function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount) {
-  width = w; legends = []; drawn = [];
+function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount, dotPerName) {
+  width = w; legends = []; boxes = []; drawn = [];
   let error = "";
   if (S) S.note = "";
-  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount); } catch (e) { error = String(e && e.message); }
-  return { error, legend: legends.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
+  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount, dotPerName); } catch (e) { error = String(e && e.message); }
+  return { error, legend: legends.join(""), box: boxes.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
 }
 // rogeri at three places, mysticum at two of them (one given with trailing zeros), voeltzkowi at one of those
 const lats = ["-18.9", "-18.9", "-18.90000", "-13.2", "-13.2", "-25.0"],
@@ -73,6 +74,11 @@ out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium roger
 const many = "abcdefghiyz".split("").map(c => "Mystrium " + c);
 out.taxonOthers = map("taxonOthers", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
   many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)), 3);
+// the enlarged map of a genus (24 Dec 2026): a dot per species at each locality, as the map of a search has, and the
+// server's counts (rogeri has 5 localities: the map is a sample and draws 3 of them)
+const all5 = lats.map(() => "d");
+out.enlarged = map("enlarged", 900, lats, lons, names, codes, all5, "species", ["Mystrium rogeri", "Mystrium mysticum", "Mystrium voeltzkowi"], [5, 2, 1], -1, true);
+out.enlargedApart = map("enlargedApart", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Mystrium mysticum"], ["a", "b"], ["d1", "d2"], "species", ["Mystrium rogeri", "Mystrium mysticum"], [1, 1], -1, true);
 // a page that does not send that number (a stored map): the sum, as before
 out.taxonOthersOld = map("taxonOthersOld", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
   many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)));
@@ -82,9 +88,14 @@ out.taxonOld = map("taxonOld", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium
 out.taxonPhone = map("taxonPhone", 370, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species",
   ["Mystrium rogeri", "Mystrium mysticum"], [3, 2]);
 // the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
-summary = "4 species: 6 specimens at 3 localities. One dot per locality, split where species share it.";
+summary = "4 species: 6 specimens \u00b7 3 unique map points. 6 recorded localities. One dot per map point, split where species share it.";
 out.told = map("told", 900, lats, lons, names, codes);
 summary = "";
+height = 650;
+out.tallMap = map("tallMap", 970, lats, lons, names, codes);
+height = 300;
+out.lowMap = map("lowMap", 970, lats, lons, names, codes);
+height = 0;
 if (S.pieSegments) {
   out.segments = [2, 3, 10].map(n => S.pieSegments(Array.from({ length: n }, (_, i) => "c" + i)).map(s => [s.colour, s.from, s.to]));
   const calls = [];
@@ -153,13 +164,13 @@ def test_split_dot_popup_lists_every_species_there():
 
 def test_legend_line_only_with_a_split_dot():
     r = run()
-    line = "Split dots: localities that species share."
+    line = "Split dots: map points that species share."
     assert line in r["big"]["legend"], r["big"]["legend"]
     assert "Mystrium" in r["apart"]["legend"] and "Split dots" not in r["apart"]["legend"]
-    assert "Split dots: localities that genera share." in r["genus"]["legend"]
+    assert "Split dots: map points that genera share." in r["genus"]["legend"]
 
 
-NEW_SENTENCE = "One dot per locality, split where species share it."
+NEW_SENTENCE = "One dot per map point, split where species share it."
 
 
 def read(*parts):
@@ -186,8 +197,35 @@ def test_legend_does_not_repeat_the_count_line():
     assert not told["error"], told["error"]
     assert any(d["split"] for d in told["dots"]), "the split dots are still drawn"
     assert "Mystrium" in told["legend"] and "Split dots" not in told["legend"], told["legend"]
-    assert "Split dots: localities that species share." in r["big"]["legend"], r["big"]["legend"]
-    assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
+    assert "Split dots: map points that species share." in r["big"]["legend"], r["big"]["legend"]
+    assert "Split dots: map points that genera share." in r["genus"]["legend"], r["genus"]["legend"]
+
+
+def test_legend_says_that_a_shared_locality_counts_for_each_species():
+    """Final review, 24 Dec 2026 (a map of 4 species): the legend's numbers added up to 331 localities for 322 on the
+    map, and nothing said why. A shared locality is one dot and counts for each of its species: the legend says so,
+    with the difference, and the legend's sum less that difference is the number of dots on the map."""
+    r = run()
+    for key in ("big", "told", "genus"):
+        legend = r[key]["legend"]
+        m = re.search(r'class="antweb_map_legend_sum"[^>]*>A shared map point counts for each of its (species|genera): '
+                      r'these numbers add up to (\d+) more than the (\d+) dots? on the map\.<', legend)
+        assert m, (key, legend)
+        total = sum(int(n) for n in re.findall(r"\((\d+) map points?\)", legend))
+        assert total - int(m.group(2)) == int(m.group(3)) == len(r[key]["dots"]), (key, total, m.groups(), len(r[key]["dots"]))
+        assert m.group(1) == ("genera" if key == "genus" else "species")
+    # no shared locality: nothing to explain
+    assert "antweb_map_legend_sum" not in r["apart"]["legend"] and "antweb_map_legend_sum" not in r["taxon"]["legend"]
+
+
+def test_the_legend_is_not_cut_on_a_tall_map():
+    """Production review, 26 Dec 2026: on the enlarged map of Adetomyrma (650 px high) the legend was held at 240 px and
+    its last sentence was cut in the middle ("add up to 35 more than the 98"). It may take half of the map's height;
+    on a low map it keeps to 240 px and scrolls, as before."""
+    r = run()
+    # the legend is closed at first since 27 Dec 2026 (D-721): the limit is on the list that opens
+    for key, high in (("tallMap", 325), ("lowMap", 240), ("big", 240)):
+        assert 'class="antweb_map_legend_list" style="max-height:%dpx;overflow:auto"' % high in r[key]["legend"], (key, r[key]["legend"][:400])
 
 
 def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():
@@ -202,36 +240,57 @@ def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_senten
         legend = r[key]["legend"]
         assert not r[key]["error"], r[key]["error"]
         assert "Mystrium" in legend, legend
-        sentence = "One dot per locality; where several " + noun + " share a locality the dot shows one of them."
+        sentence = "One dot per map point; where several " + noun + " share a map point the dot shows one of them."
         assert sentence not in legend and "the dot shows one of them" not in legend, "the sentence is in the legend box: " + legend
         assert r[key]["note"] == sentence, r[key]["note"]
         assert "Split dots" not in legend, legend
     legend = r["taxon"]["legend"]
-    assert "(3 localities)" in legend and "(2 localities)" in legend, "the legend does not show the server's counts: " + legend
-    assert legend.index("Mystrium rogeri") < legend.index("(3 localities)") < legend.index("Mystrium mysticum") < legend.index("(2 localities)"), legend
-    assert "(1 locality)" in r["taxonGenus"]["legend"], r["taxonGenus"]["legend"]
+    assert "(3 map points)" in legend and "(2 map points)" in legend, "the legend does not show the server's counts: " + legend
+    assert legend.index("Mystrium rogeri") < legend.index("(3 map points)") < legend.index("Mystrium mysticum") < legend.index("(2 map points)"), legend
+    assert "(1 map point)" in r["taxonGenus"]["legend"], r["taxonGenus"]["legend"]
     # no counts sent: no number (never the number of dots), the sentence still out of the box
     old = r["taxonOld"]
-    assert "localities)" not in old["legend"] and "locality)" not in old["legend"] and "the dot shows one of them" not in old["legend"], old["legend"]
-    assert old["note"].startswith("One dot per locality;"), old["note"]
-    assert "(1 locality)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
+    assert "map points)" not in old["legend"] and "map point)" not in old["legend"] and "the dot shows one of them" not in old["legend"], old["legend"]
+    assert old["note"].startswith("One dot per map point;"), old["note"]
+    assert "(1 map point)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
     assert "the dot shows one of them" not in r["apart"]["legend"] and "the dot shows one of them" not in r["big"]["legend"]
     assert r["apart"]["note"] == "" and r["big"]["note"] == "", "the map of a search has the sentence of a taxon's map"
+
+
+def test_the_enlarged_map_of_a_genus_splits_its_dots_as_the_map_of_a_search():
+    """Brian Fisher, 24 Dec 2026 (D-655): "Genus page map: use the same rule as the search map, the split dot." The
+    enlarged map of a genus gets a dot per species at each locality; where species share a locality the dot is split,
+    by the code of the search's map. The legend keeps the server's counts (all localities, also of a map that is an
+    even sample), says what a split dot is, and nothing says that a dot shows one of them."""
+    r = run()
+    big, search = r["enlarged"], r["big"]
+    assert not big["error"], big["error"]
+    assert [(d["ll"], d["fill"], d["split"]) for d in big["dots"]] == [(d["ll"], d["fill"], d["split"]) for d in search["dots"]], big["dots"]
+    legend = big["legend"]
+    assert "(5 map points)" in legend and "(2 map points)" in legend and "(1 map point)" in legend, legend
+    assert "Split dots: map points that species share." in legend, legend
+    assert big["note"] == "", big["note"]
+    # a genus whose species share no locality: no split dot, no line about them, and no sentence that is not true
+    apart = r["enlargedApart"]
+    assert not apart["error"] and len(apart["dots"]) == 2 and not any(d["split"] for d in apart["dots"])
+    assert apart["note"] == "" and "Split dots" not in apart["legend"] and "(1 map point)" in apart["legend"], apart
+    relay = read("web", "maps", "drawGoogleMap.js")
+    assert "dotPerName" in relay, "drawGoogleMap.js does not pass it on"
 
 
 def test_other_species_count_a_shared_locality_once():
     """Brian Fisher, 23 Dec 2026, the audit rows: "Map legend, "other species": count a shared locality once." The
     grey line added up the localities of each name without a colour, so a place two of them share was counted twice
-    ("other species (2) (4 localities)" for 3 places). The server sends the number (Map.LegendCounts.otherLocalities)
+    ("other species (2) (4 map points)" for 3 places). The server sends the number (Map.LegendCounts.otherLocalities)
     and the legend shows it."""
     r = run()
     legend = r["taxonOthers"]["legend"]
     assert not r["taxonOthers"]["error"], r["taxonOthers"]["error"]
     assert "other species (2)" in legend, legend
     tail = legend[legend.index("other species (2)"):]
-    assert "(3 localities)" in tail and "(4 localities)" not in tail, "a shared locality is counted twice: " + tail
+    assert "(3 map points)" in tail and "(4 map points)" not in tail, "a shared locality is counted twice: " + tail
     old = r["taxonOthersOld"]["legend"]
-    assert "(4 localities)" in old[old.index("other species (2)"):], old
+    assert "(4 map points)" in old[old.index("other species (2)"):], old
     java = open(os.path.join(ROOT, "src", "org", "calacademy", "antweb", "Map.java"), encoding="utf-8", errors="replace").read()
     assert "legendCounts.otherLocalities(" in java, "the page is not sent the localities of the other species"
     relay = open(os.path.join(ROOT, "web", "maps", "drawGoogleMap.js"), encoding="utf-8").read()
@@ -245,14 +304,16 @@ def test_legend_is_narrow_and_on_a_phone_closed_behind_its_heading():
     r = run()
     js = read("web", "maps", "sdk", "drawMap.js")
     add = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
-    assert "max-width:260px" in add, "the legend of a wide map has no width limit"
+    assert 'max-width:" + (narrow ? "70vw" : "260px")' in add, "the legend of a wide map has no width limit"
     phone = r["taxonPhone"]["legend"]
     assert not r["taxonPhone"]["error"], r["taxonPhone"]["error"]
     assert phone.startswith("<details") and " open" not in phone[:phone.index(">")], "on a phone the legend is not closed behind its heading: " + phone[:200]
     assert "<summary" in phone and "Legend (2 names)" in phone, phone[:300]
     assert "overflow:auto" in phone and "max-height" in phone, "the open legend does not scroll inside"
-    assert "(3 localities)" in phone
-    assert not r["taxon"]["legend"].startswith("<details"), "the legend of a wide map is closed"
+    assert "(3 map points)" in phone
+    # the same on a wide map since 27 Dec 2026 (Brian Fisher, D-721: "I think it should be toggled off")
+    wide = r["taxon"]["legend"]
+    assert wide.startswith("<details") and " open" not in wide[:wide.index(">")], "the legend of a wide map is open at first"
 
 
 def test_small_maps_one_species_and_places_apart_are_untouched():

@@ -58,7 +58,7 @@ SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
 # element keeps the old wording in data-showing ("Showing 1–200 of 463"), which this reads, as on the prepare pages.
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
 # "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · ..." since 22 Dec 2026 (ResultCounts)
-BY_TAXON = re.compile(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?")
+BY_TAXON = re.compile(r"([\d,]+) tax(?:a|on)(?: \([^)]*\))? · ([\d,]+) specimens?")
 IMAGED_ON_PAGE = re.compile(r'id="result_count"[^>]*data-imaged="(\d+)"')   # the count line's "N of these with images" (22 Dec 2026)
 PENDING = "image counts and coordinates of the API are the specimen table's; after an upload they can be pending"
 
@@ -187,6 +187,11 @@ def _species_key(r):
     return ((r.get("genus") or "").lower(), (r.get("species") or "").lower() or None, sub or None)
 
 
+def is_species(r):
+    name = (r.get("species") or "").strip().lower()
+    return (r.get("status") or "") in ("valid", "morphotaxon") and name != "" and "(indet)" not in name and "(undet)" not in name
+
+
 def by_species(country, genus, s=None):
     html = ns.fetch(search_url(country, genus, "species"), s or new_session())
     m = BY_TAXON.search(ns.text_of(html or ""))
@@ -197,7 +202,7 @@ def by_species(country, genus, s=None):
 
 def test_search_by_species_counts_the_names_of_its_specimens():
     """Row 68: "S Species (from N specimens).": N = the specimen search's N, S = the rows listed = the distinct genus,
-    species and subspecies of the API's records."""
+    species and subspecies of the API's records that are species (valid names and morphospecies)."""
     country, genus, _html, total, api = sample()
     html, species, specimens = by_species(country, genus)
     wrong = []
@@ -206,9 +211,12 @@ def test_search_by_species_counts_the_names_of_its_specimens():
     listed = len(ns.list_rows(html))
     if listed != species:
         wrong.append(f"{species} Species, {listed} rows listed")
-    expected = len({_species_key(r) for r in api.values()})
+    # a name identified only to genus ("(indet)"), a hybrid, an unidentifiable or unrecognized name is no species: the
+    # page lists it apart (the counting rule of 23 Dec 2026, D-NUM-5). On 27 Dec 2026 the sample was Lasius of Romania,
+    # 11 specimens all "Lasius (indet)": the page's 0 species was right
+    expected = len({_species_key(r) for r in api.values() if is_species(r)})
     if species != expected:
-        wrong.append(f"{species} Species, {expected} distinct names in the API's records")
+        wrong.append(f"{species} Species, {expected} distinct species names in the API's records")
     assert not wrong, f"{genus} of {country} {ns.day_note()}:\n" + "\n".join(wrong)
 
 
@@ -573,7 +581,9 @@ def test_subtaxon_total_is_the_sum_of_the_rows_of_every_kind_of_place():
     kind, in the default view (Curated, 2026-11-02); rank subfamily = the header of the genus list in the same view (a
     subfamily row's Genera are its genus rows of the view, B77 fixed 2026-11-03) and <= Genera of the place page (fossil
     subfamilies are in the view Fossil); rank genus = the header of the species list in the same view (a genus row's
-    Species are those of the view); rank species <= Specimens (names not identified to genus are in Specimens only); and
+    Species are those of the view); rank species <= Specimens (names not identified to genus are in Specimens only; not compared for projects,
+    museums and bioregions since 2026-12-24: their Specimens leaves out red-flagged specimens, the rows of their lists
+    count them; the count check recounts Specimens, inv:place.totals.specimens); and
     on browse.do of a genus of the day's country = the sum of its rows, its rows = the genus row's Species (the link keeps
     the view). B76 (fixed 2026-11-03): a row whose parent row is not on the list is under no row of the list; the nightly
     count adds the missing parent rows (ParentRows), so such a row fails, unless its parent is not a counted genus or
@@ -598,7 +608,7 @@ def test_subtaxon_total_is_the_sum_of_the_rows_of_every_kind_of_place():
                 wrong.append(f"{p} rank={rank}: column total {total}, rows add up to {summed}")
             checked.append(f"{p} {rank}")
             if child_rank is None:
-                if total > stats.get("specimens", 0):
+                if p.kind not in ("project", "museum", "bioregion") and total > stats.get("specimens", 0):
                     wrong.append(f"{p} rank=species: column total {total}, place Specimens {stats.get('specimens', 0)} (must be <=)")
                 continue
             if rank == "subfamily" and total > stats.get("genera", 0):

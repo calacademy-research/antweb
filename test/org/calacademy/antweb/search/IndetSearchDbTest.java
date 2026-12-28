@@ -162,8 +162,8 @@ public class IndetSearchDbTest extends TestCase {
             names(results.getSpeciesList()));
         SearchTally tally = SearchTally.of(results.getResults());
         ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
-        assertEquals("4 species (2 named, 2 morphospecies)" + DOT + "220 specimens" + DOT + "14 imaged specimens", lines.first);
-        assertEquals("3 species with images" + DOT + "50 specimens identified only to genus (4 imaged): show them", lines.second());
+        assertEquals("4 taxa (2 species, 2 morphospecies)" + DOT + "220 specimens" + DOT + "14 imaged specimens", lines.first);
+        assertEquals("3 taxa with images" + DOT + "50 specimens identified only to genus (4 imaged): show them", lines.second());
         // the numbers add up: 170 specimens of the four species, 10 of them imaged; 50 "(indet)", 4 imaged
         assertEquals(220, tally.specimens);
         assertEquals(14, tally.imaged);
@@ -195,11 +195,11 @@ public class IndetSearchDbTest extends TestCase {
     public void testIndetIsOutOfOnePerSpeciesAndInAllSpecimens() throws Exception {
         // One per species: the three species with images; "(indet)" is never a row
         CompareImages one = genus("Lioponera").viewImages(1, "1", null);
-        assertEquals("3 species with images, one specimen each", String.valueOf(data(one).get("countLine")));
+        assertEquals("3 taxa with images \u00b7 One specimen per taxon", String.valueOf(data(one).get("countLine")));
         assertEquals(new TreeSet<>(java.util.Arrays.asList("Lioponera longitarsus", "Lioponera mg001", "Lioponera vespula")), new TreeSet<>(rows(one).values()));
         // All specimens: the 14 imaged specimens, the 4 "(indet)" among them; the species with images stay 3
         CompareImages all = genus("Lioponera").viewImages(1, "0", null);
-        assertEquals("3 species with images" + DOT + "14 specimens with images", String.valueOf(data(all).get("countLine")));
+        assertEquals("3 taxa with images" + DOT + "14 specimens with images", String.valueOf(data(all).get("countLine")));
         Map<String, String> rows = rows(all);
         assertEquals(14, rows.size());
         assertEquals(new TreeSet<>(indetA.subList(0, 4)), new TreeSet<>(keysOf(rows, "Lioponera (indet)")));
@@ -219,8 +219,8 @@ public class IndetSearchDbTest extends TestCase {
         Set<String> columns = new TreeSet<>();
         for (Map<String, Object> col : (List<Map<String, Object>>) compare.get("columns")) columns.add(String.valueOf(col.get("name")));
         assertTrue(String.valueOf(columns), columns.contains("Lioponera (indet)"));
-        assertEquals("220 specimens" + DOT + "14 workers with images", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
-        assertEquals("220 specimens" + DOT + "3 species with images, one worker each" + DOT + "1 name not identified to species",
+        assertEquals("220 specimens" + DOT + "14 workers with a head image", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
+        assertEquals("220 specimens" + DOT + "3 taxa with a head image \u00b7 One worker per taxon" + DOT + "1 name not identified to species",
             ((Map<String, String>) compare.get("countLinesOne")).get("h|worker"));
         // Compare images by specimen code: an "(indet)" specimen is shown
         AdvancedSearch byCode = search();
@@ -238,7 +238,7 @@ public class IndetSearchDbTest extends TestCase {
     /** Item 5: a result with only unidentified specimens, some with images. */
     @SuppressWarnings("unchecked")
     public void testAResultWithOnlyIndetSpecimensShowsThemAndSaysSo() throws Exception {
-        String line = "0 species" + DOT + "37 specimens" + DOT + "12 imaged specimens. All 37 are identified only to genus.";
+        String line = "0 taxa" + DOT + "37 specimens" + DOT + "12 imaged specimens. All 37 are identified only to genus.";
         AdvancedSearchResults results = results(genus("Parasyscia"));
         assertEquals(37, results.getResults().size());
         assertTrue("no species", results.getSpeciesList().isEmpty());
@@ -262,8 +262,8 @@ public class IndetSearchDbTest extends TestCase {
         assertEquals(line, ResultCounts.onlyUnidentified(one.getTally().specimens, one.getTally().imaged, one.getTally().unidentifiedRank()));
         // Compare images shows them; its One per species line counts no species
         Map<String, Object> compare = data(genus("Parasyscia").compareImages(1, null, null));
-        assertEquals("37 specimens" + DOT + "12 workers with images", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
-        assertEquals("37 specimens" + DOT + "0 species with images" + DOT + "1 name not identified to species",
+        assertEquals("37 specimens" + DOT + "12 workers with a head image", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
+        assertEquals("37 specimens" + DOT + "0 taxa with a head image" + DOT + "1 name not identified to species",
             ((Map<String, String>) compare.get("countLinesOne")).get("h|worker"));
         assertEquals(0, MapResultsAction.namesMapped(null, results.getResults()));
     }
@@ -279,8 +279,8 @@ public class IndetSearchDbTest extends TestCase {
         assertEquals(new TreeSet<>(java.util.Arrays.asList("ooceraea")), genera);
         SearchTally tally = SearchTally.of(results.getResults());
         ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
-        assertEquals("1 species" + DOT + "7 specimens" + DOT + "3 imaged specimens", lines.first);
-        assertEquals("1 species with images" + DOT + "3 specimens identified to genus or higher (1 imaged): show them" + DOT
+        assertEquals("1 taxon (1 species)" + DOT + "7 specimens" + DOT + "3 imaged specimens", lines.first);
+        assertEquals("1 taxon with images" + DOT + "3 specimens identified to genus or higher (1 imaged): show them" + DOT
             + "2 unidentifiable or unrecognized names (2 specimens, 1 imaged): listed below", lines.second());
         // the numbers add up: 2 of the species + 3 unidentified + 2 of names not recognized = 7
         assertEquals(7, 2 + tally.unidentifiedSpecimens() + tally.notRecognizedSpecimens());
@@ -313,7 +313,7 @@ public class IndetSearchDbTest extends TestCase {
         CompareImages one = collectionC().viewImages(1, "1", null);
         assertEquals(new TreeSet<>(java.util.Arrays.asList("Ooceraea biroi")), new TreeSet<>(rows(one).values()));
         CompareImages view = collectionC().viewImages(1, "0", null);
-        assertEquals("1 species with images" + DOT + "3 specimens with images", String.valueOf(data(view).get("countLine")));
+        assertEquals("1 taxon with images" + DOT + "3 specimens with images", String.valueOf(data(view).get("countLine")));
         assertEquals(3, rows(view).size());
         assertEquals("mixed", view.getTally().unidentifiedRank());
     }

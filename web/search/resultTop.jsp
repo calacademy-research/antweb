@@ -56,9 +56,12 @@
     Object rfCount = request.getAttribute("redFlaggedNotShown");
     String rfQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
     String rfWords = rfCount instanceof Integer ? org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown((Integer) rfCount) : null;
-    if (rfWords != null && rfQuery != null && rfQuery.contains("searchMethod=")) {
+    String rfOutput = request.getParameter("output");
+    if (rfWords != null && rfOutput != null && rfOutput.startsWith("map")) {   // the Map marks them (D-718)
+%><p id="red_flags_not_shown" class="result_red_flags"><%= org.calacademy.antweb.util.Html.esc(org.calacademy.antweb.search.ResultCounts.redFlaggedOnMap((Integer) rfCount)) %></p><%
+    } else if (rfWords != null && rfQuery != null && rfQuery.contains("searchMethod=")) {
         String rfHref = org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.withRedFlagged(rfQuery);
-%><p id="red_flags_not_shown" class="result_red_flags"><%= org.calacademy.antweb.util.Html.esc(rfWords) %> <a id="red_flags_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(rfHref) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink((Integer) rfCount) %></a>.</p><%
+%><p id="red_flags_not_shown" class="result_red_flags"><%= org.calacademy.antweb.util.Html.esc(rfWords) %> <a id="red_flags_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(rfHref) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink((Integer) rfCount) %></a> or <a id="red_flags_only" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.onlyRedFlagged(rfQuery)) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedOnlyLink((Integer) rfCount) %></a>.</p><%
     }
   } %>
 </div>

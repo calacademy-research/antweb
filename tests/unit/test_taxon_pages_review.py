@@ -63,7 +63,7 @@ def run_maps(calls):
 def legend_names(legend_html):
     """The names of a legend, in order, without their tags and site counts."""
     rows = re.findall(r"<div>(.*?)</div>", legend_html)
-    return [re.sub(r"\s*\(\d[\d,]* localit(?:y|ies)\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
+    return [re.sub(r"\s*\(\d[\d,]* map points?\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
 
 
 DOMAIN = "'https://www.antweb.org/'"
@@ -98,7 +98,7 @@ def test_map_popup_shows_locality_country_and_date():
     others = [p for p in r["subfamily"]["popups"] if "specimen.do?name=c1" not in p]
     assert others and not any("Collected" in p or "undefined" in p for p in others + r["old"]["popups"])
     java = read("src/org/calacademy/antweb/Map.java")
-    assert "sp.localityname, sp.country, sp.datecollectedstart" in java, "the map's own query carries the detail"
+    assert "sp.localityname, sp.country, sp.adm1, sp.datecollectedstart" in java, "the map's own query carries the detail"
     assert java.count('getStatement(connection, "Map.setPoints(taxon)")') == 1, "no second query for the popups"
 
 
@@ -189,7 +189,10 @@ def test_name_notes_replace_the_red_not_valid_note():
         assert '<%@ include file="/common/nameNote.jsp" %>' in body, page
         assert body.index("/common/nameNote.jsp") < body.index("/common/taxonomicHierarchy.jsp"), page + ": the note is not at the top"
     flag = read("web/common/flagInclude.jsp")
-    assert "taxon instanceof Specimen && taxon.addNotValidWarning()" in flag, "taxon pages still show the red note"
+    assert "taxon instanceof Specimen && taxon.addNotValidWarning()" in flag, "taxon pages show the note twice"
+    # a specimen page has the same note, not the red one (26 Dec 2026, Joe MacGown's hybrids)
+    assert '<%@ include file="/common/nameNote.jsp" %>' in flag and "color=red>Note</font>: Not a Valid Taxon Name" not in flag
+    assert "TaxonPages.specimenNameNoteHtml(" in note
     overview = read("web/taxonPage-body.jsp")
     assert "<h2>Current Valid Name:</h2>" not in overview, "the current name is in the note at the top"
     assert "sendRedirect" not in note
@@ -239,8 +242,8 @@ def test_tool_names_are_one_set():
     # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
     assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
     assert '? "View images" : "Compare images";' in read("web/search/compareImages-body.jsp")   # the heading, through resultTop.jsp
-    # "Image Search" opens a specimen list, not images: for administrators only
-    assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
+    # "Image Search" listed every specimen, with and without images: removed (Brian Fisher, 26 Dec 2026, D-712)
+    assert ">Image Search<" not in tools
 
 
 def test_old_compare_keeps_the_dagger_and_ventral():
@@ -299,6 +302,10 @@ def test_species_overview_shows_three_shots():
     page = read("web/taxonPage-body.jsp")
     strip = page[page.index('id="overview_shots"'):]
     strip = strip[:strip.index("</div>")]
+    assert "taxon.isSpeciesOrSubspecies() ? TaxonPages.overviewShots" not in page, "a genus or subfamily page shows one head image again (Brian Fisher, 2026-12-25)"
+    assert 'request.getAttribute("overviewSpecimen")' in page, "a genus page no longer names the species and specimen shown"
+    taxon = read("src/org/calacademy/antweb/Taxon.java")
+    assert 'EXAMPLE_STATUSES = { "valid", "morphotaxon", "indetermined" }' in taxon, "a genus is no longer shown by a valid species first"
     assert "TaxonPages.overviewShots(" in page and "object-fit:contain" in strip and "bigPicture.do?name=" in strip
     # the column beside the text has 241 px: the page is 976 px wide, the text takes 735 (antweb.css #overview_data).
     # A strip of 245 px sent the whole column under the text (end-to-end run of 2026-12-21).

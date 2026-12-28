@@ -68,8 +68,9 @@
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "overview", hasMap) %>
         <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
-        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
+        <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
 </div>
+<%@ include file="/common/editToggle.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
 <%  String defaultSpecimenTaxon = (String) session.getAttribute("defaultSpecimenTaxon");
@@ -526,6 +527,7 @@ if (casteValue == null) casteValue = "undefined";
 <%
 if (LoginMgr.isAdmin(request) || LoginMgr.isCurator(request)) { // any curator, whatever the specimen's group (2026-10-24) %>
 
+<div class="aw_edit_only">
 <br>
 <h3>Curator Information: </h3> 
 
@@ -548,6 +550,7 @@ if (LoginMgr.isAdmin(request) || LoginMgr.isCurator(request)) { // any curator, 
 <li><a href='<%= AntwebProps.getDomainApp() %>/uploadReport.do?uploadId=<%= specimen.getUploadId() %>'><%= upload.getLogFileName() %></a></li>
 </ul>
 <% } %>
+</div> <!-- aw_edit_only: Curator Information -->
 <% 
 } 
 %>
@@ -557,6 +560,7 @@ if (LoginMgr.isAdmin(request) || LoginMgr.isCurator(request)) { // any curator, 
 if (LoginMgr.isAdmin(request)) {
  %>
 
+<div class="aw_edit_only">
 <br>
 <h3>Admin Information: </h3> 
 
@@ -618,6 +622,7 @@ if (LoginMgr.isAdmin(request)) {
 </ul>
 <br><br><p>
 <% } %>
+</div> <!-- aw_edit_only: Admin Information -->
 
 <% 
 } 

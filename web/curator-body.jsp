@@ -120,7 +120,7 @@
   <li id="curator-last-upload-group" data-group-id="<%= lastUpload.getGroupId() %>" data-group-gone="true">&nbsp;&nbsp;Group: <%= Html.esc(lastUpload.getGroupName()) %> (group <%= lastUpload.getGroupId() %>, no longer in AntWeb)</li>
 <% } %>
 <% if (lastUpload.getCountedAt() != null) { %>
-  <li id="curator-group-numbers-note">&nbsp;&nbsp;Specimens of the upload's group today (recounted every night and after each upload):</li>
+  <li id="curator-group-numbers-note">&nbsp;&nbsp;Specimens of the upload's group today (recounted every day and after each upload):</li>
 <% } %>
   <li>&nbsp;&nbsp;Specimen: <%= Formatter.commaFormat(lastUpload.getSpecimens()) %></li>
   <li>&nbsp;&nbsp;Ungeoreferenced: <%= Formatter.commaFormat(lastUpload.getUngeoreferenced()) %></li>

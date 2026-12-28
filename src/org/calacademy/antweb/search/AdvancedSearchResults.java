@@ -40,12 +40,37 @@ public class AdvancedSearchResults extends GenericSearchResults
 		setResults();
 	}
 
+	// The genera and subfamilies of the WHOLE search, when it has more specimens than these results hold
+	// (SearchAction.getSpecimenSearchLimit; TaxonTable.Whole.taxa, 24 Dec 2026): the lists by genus and subfamily are
+	// made of these and of the specimens held, so no genus of the search is missing. Never specimens: not in
+	// getResults(), not counted.
+	private java.util.List<ResultItem> taxaOfSearch = new ArrayList<>();
+
+	public void setTaxaOfSearch(java.util.List<ResultItem> taxa) {
+		taxaOfSearch = taxa == null ? new ArrayList<>() : new ArrayList<>(taxa);
+		// the status a row shows: its genus row's (a subfamily that is listed is a valid one)
+		for (ResultItem item : taxaOfSearch) {
+			if (item == null || item.getStatus() != null) continue;
+			boolean isGenus = item.getGenus() != null && !item.getGenus().trim().isEmpty();
+			item.setStatus(isGenus ? genusStatusShown(item) : Status.VALID);
+		}
+	}
+
+	/** The rows the lists by genus and subfamily are read from: the specimens held, then the taxa of the whole
+	 *  search, so that each genus is shown by its own row (its name, its genus row's status). */
+	private java.util.List<ResultItem> rowsForTaxa() {
+		if (taxaOfSearch.isEmpty()) return getResults();
+		java.util.List<ResultItem> rows = new ArrayList<>(getResults());
+		rows.addAll(taxaOfSearch);
+		return rows;
+	}
+
 	public ArrayList<ResultItem> getSubfamilyList() {
 		
 		ArrayList<ResultItem> subfamilyList = new ArrayList<>();
 		HashMap<String, ResultItem> subfamilyHash = new HashMap<>();
 		
-        for (ResultItem thisItem : getResults()) {
+        for (ResultItem thisItem : rowsForTaxa()) {
             String subfamily = thisItem.getSubfamily();
             if (Subfamily.isValidAntSubfamily(subfamily)) {
     			subfamilyHash.put(subfamily, thisItem);
@@ -122,6 +147,41 @@ public class AdvancedSearchResults extends GenericSearchResults
 		return status == null || status.trim().isEmpty() ? Status.UNRECOGNIZED : status;
 	}
 
+	/** The status of a subfamily as AntWeb holds it (its subfamily row); null: AntWeb has no such subfamily. While
+	 *  the names are not loaded (a server starting) every subfamily is taken as valid. */
+	static final java.util.function.Function<String, String> SUBFAMILY_ROWS = subfamily -> {
+		if (!TaxonMgr.isPopulated()) return Status.VALID;
+		Subfamily row = TaxonMgr.getSubfamily(subfamily == null ? "" : subfamily.trim().toLowerCase());
+		return row == null ? null : row.getStatus();
+	};
+
+	private static java.util.function.Function<String, String> subfamilyStatus = SUBFAMILY_ROWS;
+
+	/** Another source of subfamily statuses (tests); null: the names in memory. Returns the one in use before. */
+	public static java.util.function.Function<String, String> setSubfamilyStatus(java.util.function.Function<String, String> source) {
+		java.util.function.Function<String, String> before = subfamilyStatus;
+		subfamilyStatus = source == null ? SUBFAMILY_ROWS : source;
+		return before;
+	}
+
+	/**
+	 * The status whose icon a row of the list shows (Brian Fisher, 24 Dec 2026; definitions D-NAM-1: a valid name is
+	 * one AntCat calls valid, shown by every status icon). A row of a list by genus or by subfamily is one specimen
+	 * of that genus or subfamily, and the icon showed that specimen's status: Camponotus with the red icon of an
+	 * unrecognized species name, Tetramorium with the "M" of a morphospecies. By genus: the genus's own status; by
+	 * subfamily: the subfamily's own; "unrecognized" when AntWeb has no such genus or subfamily. By species: the
+	 * row's own.
+	 */
+	public String rowStatusShown(ResultItem item, String resultRank) {
+		if (item == null) return null;
+		if ("genus".equals(resultRank)) return genusStatusShown(item);
+		if ("subfamily".equals(resultRank)) {
+			String status = subfamilyStatus.apply(item.getSubfamily() == null ? "" : item.getSubfamily().trim().toLowerCase());
+			return status == null || status.trim().isEmpty() ? Status.UNRECOGNIZED : status;
+		}
+		return item.getStatus();
+	}
+
 	/** Every genus name shown apart is unrecognized (the heading and the count line then say "unrecognized"). */
 	public boolean allGeneraApartUnrecognized() {
 		for (ResultItem item : getGenusListApart()) if (!Status.UNRECOGNIZED.equals(genusStatusShown(item))) return false;
@@ -133,7 +193,7 @@ public class AdvancedSearchResults extends GenericSearchResults
 		ArrayList<ResultItem> genusList = new ArrayList<>();
 		HashMap<String, ResultItem> genusHash = new HashMap<>();
 		
-		Iterator<ResultItem> resIter = results.iterator();
+		Iterator<ResultItem> resIter = rowsForTaxa().iterator();
 		
 		ResultItem thisItem;
 		while (resIter.hasNext()) {

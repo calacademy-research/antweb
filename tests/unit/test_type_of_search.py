@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-HINT = "The cleaned protonym: the name as first described, without subgenus, var. or subsp."
+HINT = "The name as first described, or a later combination of it, without subgenus, var. or subsp."
 
 
 def read(rel):
@@ -47,12 +47,15 @@ def test_the_form_carries_the_field_to_the_search():
 def test_rows_of_a_type_search_show_protonym_type_status_and_current_valid_name():
     src = read("web/specimenReport.jsp")
     # decided from the request's own parameters, not the session
-    assert 'TypeOf.isTypeSearch(request.getParameter("types"), request.getParameter("type"), srTypeOf)' in src
+    # 2026-12-24: a Type category (typeCategory=A, B or C) makes the search a type search too
+    assert ('TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(request.getParameter("types"), '
+            'request.getParameter("typeCategory")), request.getParameter("type"), srTypeOf)') in src
     line = src[src.index('class="sd_type_line"'):]
     line = line[:line.index("</div>")]
     assert line.index("Protonym:") < line.index("Type status:") < line.index("Current valid name:")
     assert "Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf, thisChild.getTaxonName()))" in line
-    assert "Html.esc(Utility.notBlankValue(thisChild.getTypeStatus()))" in line, "the full type status, escaped"
+    # the full type status, escaped; a historical type label in two rows (SpecimenShowTest)
+    assert "org.calacademy.antweb.util.SpecimenShow.typeStatusCell(thisChild.getTypeStatus())" in line
     assert "TypeOf.currentValidLink(thisChild.getTaxonName(), thisChild.getStatus())" in line
 
 
@@ -69,6 +72,24 @@ def test_nothing_says_filed_under_or_any_name():
         src = read(rel)
         assert "Filed under" not in src and "filed under" not in src, rel
         assert "anyName" not in src, rel
+
+
+def test_a_red_flagged_type_record_has_no_type_mark_in_its_row():
+    """The red T of a row is the specimen's own mark (Specimen.getIsType: group A or B and not red-flagged; D-TYP-2),
+    never the type status text alone (review of #532)."""
+    src = read("web/specimenReport.jsp")
+    assert src.count("<% if (thisChild.getIsType()) { %><img") == 2
+    assert "TypeStatus.isType(" not in src
+
+
+def test_the_museum_page_lists_types_by_the_shared_rule():
+    """The two type links of a museum page: "Type specimens only", without red-flagged records; not the letters "type"
+    in the type status ("not labelled as type")."""
+    src = read("web/overview-body.jsp")
+    links = [line for line in src.split("\n") if "types at the museum" in line or "type specimen records from the museum" in line]
+    assert len(links) == 2
+    for line in links:
+        assert "&types=on&redFlagOption=exclude&" in line and "&type=type" not in line, line
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

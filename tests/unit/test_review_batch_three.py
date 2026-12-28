@@ -4,7 +4,7 @@
      2 species, of the 14 codes pasted. In the order of your list." (it started "14 codes pasted.").
   b. View images, All specimens: "Sorted by name, then code" (was "... then specimen code", on a second row at 1,280
      px), and the row of controls is made closer so that it stays one row.
-  c. The chooser of Compare images says under its buttons what "View all images in rows" is (it was a tooltip only,
+  c. The chooser of Compare images says under its buttons what to do, once (until 27 Dec 2026 also what "View all images in rows" is,
      which a touch screen never shows).
   d. That button keeps the chooser's From: with All of AntWeb the next page counted "13 species" where the chooser
      said 14.
@@ -36,12 +36,12 @@ def line(search, **report):
 
 def test_a_a_ticked_code_list_starts_with_what_is_shown():
     ticked = "?output=viewImages&specimenCode=a%0Ab&ticked=1"
-    assert line(ticked) == "4 specimens with images \u00b7 2 species, of the 14 codes pasted. In the order of your list.", line(ticked)
-    assert line(ticked, repeated=2) == "4 specimens with images \u00b7 2 species, of the 14 codes pasted \u00b7 2 repeated. In the order of your list."
-    assert line(ticked, noImages=1).startswith("4 specimens with images \u00b7 2 species \u00b7 1 found without images, of the 14 codes pasted.")
+    assert line(ticked) == "4 specimens with images \u00b7 2 taxa, of the 14 codes pasted. In the order of your list.", line(ticked)
+    assert line(ticked, repeated=2) == "4 specimens with images \u00b7 2 taxa, of the 14 codes pasted \u00b7 2 repeated. In the order of your list."
+    assert line(ticked, noImages=1).startswith("4 specimens with images \u00b7 2 taxa \u00b7 1 found without images, of the 14 codes pasted.")
     # without ticks the line is as it was
     plain = line("?output=viewImages&specimenCode=a%0Ab")
-    assert plain == "14 codes pasted. 4 specimens with images \u00b7 2 species. In the order of your list.", plain
+    assert plain == "14 codes pasted. 4 specimens with images \u00b7 2 taxa. In the order of your list.", plain
     assert line("?output=viewImages&unticked=1&specimenCode=a") == plain, "ticked=1 is read as a whole parameter"
 
 
@@ -49,7 +49,7 @@ def test_b_sorted_by_name_then_code_on_one_row():
     row = {"code": "casent0172015", "name": "Mystrium voeltzkowi", "taxonName": "amblyoponinaemystrium voeltzkowi", "url": "description.do?x=1",
            "caste": "worker", "country": "Madagascar", "shots": {"h": [1], "p": [1]}}
     d = {"bySpecimen": True, "fromList": False, "rows": [row, dict(row, code="casent0172016")], "columns": [], "imgRoot": "https://static.example",
-         "app": "https://www.example", "page": 1, "pages": 1, "total": 2, "listed": 2, "countLine": "1 species with images"}
+         "app": "https://www.example", "page": 1, "pages": 1, "total": 2, "listed": 2, "countLine": "1 taxon with images"}
     (all_,), (one,) = play({"data": d}, {"data": dict(d, onePerSpecies=True)})
     assert all_["sorted"] == "Sorted by name, then code", all_["sorted"]
     assert one["sorted"] == "Sorted by name"
@@ -62,25 +62,19 @@ def test_b_sorted_by_name_then_code_on_one_row():
     # longer words add about 62 px; the slider (110 to 90 px), the buttons (8 to 7 px each side) and the gap (12 to
     # 10 px) give back about 38: about 968 px. The words take the room that is left and are cut with "..." (their
     # title says them whole) before they would take a row of their own.
-    for piece in ("#ci_controls.ci_one_row { gap:8px 10px; }", "#ci_controls.ci_one_row button { padding:5px 7px; }",
-                  "#ci_controls.ci_one_row #ci_size { width:90px; }",
-                  "#ci_controls.ci_one_row #ci_sorted { flex:1 1 120px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }"):
+    for piece in ("#ci_controls.ci_one_row { gap:4px 10px; }", "#ci_controls.ci_one_row button { padding:5px 7px; }",
+                  "#ci_controls.ci_one_row #ci_size { width:80px; }",
+                  "#ci_controls.ci_one_row #ci_sorted { flex:1 1 92px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }"):
         assert piece in rule, piece
     assert all_["sortedTitle"] == "Sorted by name, then code", "the whole words on hover, should they be cut"
 
 
-HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to 10."
-
-
-def test_c_the_chooser_says_under_its_buttons_what_view_all_is():
-    (start,), = play({"data": chooser(viewAllLabel="View all images in rows", viewAllHint=HINT, imagesFrom="all")})
-    assert start["viewAll"]["text"] == "View all images in rows"
-    assert start["viewAllHint"] == HINT, start["viewAllHint"]
-    java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
-    assert 'data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);' in java
-    page = read(*PAGE)
-    # after the two buttons, before the box that narrows the list
-    assert page.index("box.appendChild(go);") < page.index("box.appendChild(hint);") < page.index("box.appendChild(filter);")
+def test_c_the_chooser_says_what_to_do_once():
+    """Brian Fisher, 27 Dec 2026: "a question if we need 'in rows' here": the button without it, and no second line."""
+    (start,), = play({"data": chooser(viewAllLabel="View all images (55 specimens)", imagesFrom="all")})
+    assert start["viewAll"]["text"] == "View all images (55 specimens)" and start["viewAllHint"] is None, start["viewAllHint"]
+    assert start["chooserIntro"] == ("Tick up to 10 taxa to compare side by side. The number beside each name: its specimens"
+                                     " with an image of the ant in all of AntWeb (label images do not count)."), start["chooserIntro"]
 
 
 def test_d_view_all_keeps_the_choosers_from():

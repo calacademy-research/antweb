@@ -55,7 +55,7 @@ public class ImageRowMapsTest extends TestCase {
     /** 2026-12-22: Species to Genera kept neither the Shot nor the map. */
     public void testTheLinksBetweenSpeciesAndGeneraKeepTheShotAndTheMap() {
         assertEquals("", ImageRowMaps.keep(null, null));
-        assertEquals("", ImageRowMaps.keep("h", "label"));
+        assertEquals("&imgView=h", ImageRowMaps.keep("h", "label"));
         assertEquals("", ImageRowMaps.keep("zz\"><script>", "x"));
         assertEquals("&imgView=a", ImageRowMaps.keep("a", null));
         assertEquals("&imgView=p", ImageRowMaps.keep(" P ", ""));
@@ -158,6 +158,8 @@ public class ImageRowMapsTest extends TestCase {
             ImageRowMaps.mapTarget("/taxonomicPage.do?rank=genus&countryName=Mayotte&imgView=p&images=true&fourth=map", "specimen"));
         assertEquals("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a&fourth=map",
             ImageRowMaps.mapTarget("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&fourth=specimen", "map"));
+        // Label from another Shot: Shot All, no fourth= (27 Dec 2026)
+        assertEquals("/images.do?rank=genus&genus=a&imgView=a", ImageRowMaps.labelTarget("/images.do?rank=genus&imgView=h&genus=a"));
         assertEquals("only known values", "/x.do?a=1&imgView=a&fourth=map", ImageRowMaps.mapTarget("/x.do?a=1", "zz\"><script>"));
         assertEquals("&imgView=a&fourth=specimen", ImageRowMaps.keep("a", "specimen"));
         assertEquals("&fourth=specimen", ImageRowMaps.keep(null, " Specimen "));
@@ -228,5 +230,57 @@ public class ImageRowMapsTest extends TestCase {
         assertEquals("45.0, -13.01, 45.31, -12.63", ImageRowMaps.placeBox(mayotte));
         assertNull("a bioregion has no stored box", ImageRowMaps.placeBox(new org.calacademy.antweb.geolocale.Bioregion()));
         assertNull(ImageRowMaps.placeBox(null));
+    }
+
+    // ---- 2026-12-27 (Brian Fisher, 2026-12-26): the same choice on a taxon's Images tab (images.do)
+
+    public void testTheRowsOfATaxonsImagesTab() {
+        assertEquals("species", ImageRowMaps.rowsOf("genus"));
+        assertEquals("genus", ImageRowMaps.rowsOf("subfamily"));
+        assertEquals("specimen", ImageRowMaps.rowsOf("species"));
+        assertEquals("specimen", ImageRowMaps.rowsOf("subspecies"));
+        assertNull("the subfamilies of the family have no switch, as on a place", ImageRowMaps.rowsOf("family"));
+        assertNull(ImageRowMaps.rowsOf(null));
+    }
+
+    /** The specimens of a species have the map of the specimen; the map of the species would be the same in every row. */
+    public void testTheFourthImageOfATaxonsImagesTab() {
+        for (String rank : new String[] {"genus", "subfamily"}) {
+            assertEquals("map", ImageRowMaps.shownOnTaxon(rank, "a", "map"));
+            assertEquals("specimen", ImageRowMaps.shownOnTaxon(rank, "a", "specimen"));
+            assertEquals("label", ImageRowMaps.shownOnTaxon(rank, "a", null));
+            assertEquals("Shot Head shows one image a name", "label", ImageRowMaps.shownOnTaxon(rank, "h", "map"));
+        }
+        assertEquals("specimen", ImageRowMaps.shownOnTaxon("species", "a", "specimen"));
+        assertEquals("label", ImageRowMaps.shownOnTaxon("species", "a", "map"));
+        assertEquals("label", ImageRowMaps.shownOnTaxon("family", "a", "specimen"));
+    }
+
+    public void testTheSpecimensOfATaxonInThePlaceOfThePageOrAnywhere() {
+        assertEquals("sp.genus = 'eburopone' and sp.subfamily = 'dorylinae'",
+            ImageRowMaps.taxonCondition("genus", "Dorylinae", "Eburopone", null));
+        assertEquals("sp.genus = 'eburopone' and sp.subfamily = 'dorylinae' and sp.country = 'Madagascar'",
+            ImageRowMaps.taxonCondition("genus", "dorylinae", "eburopone", "sp.country = 'Madagascar'"));
+        assertEquals("sp.subfamily = 'dorylinae'", ImageRowMaps.taxonCondition("subfamily", "dorylinae", null, null));
+        assertEquals("sp.genus = 'eburopone'", ImageRowMaps.taxonCondition("genus", null, "eburopone", null));
+        assertNull("a species' rows are specimens, read by code", ImageRowMaps.taxonCondition("species", "dorylinae", "eburopone", null));
+        assertNull("no name, no query over every specimen", ImageRowMaps.taxonCondition("genus", "dorylinae", " ", "sp.country = 'Madagascar'"));
+        assertNull(ImageRowMaps.taxonCondition("subfamily", "", null, null));
+        String quoted = ImageRowMaps.taxonCondition("genus", null, "x' or '1'='1", null);
+        assertFalse("a quote of the address stays inside the text: " + quoted, quoted.contains("x' or"));
+    }
+
+    public void testTheGridOfTheMaps() {
+        assertEquals(0.01, ImageRowMaps.grid(2), 0);
+        assertEquals(0.1, ImageRowMaps.grid(1), 0);
+        assertEquals(1.0, ImageRowMaps.grid(0), 0);
+    }
+
+    /** Review of #547: the maps of all of AntWeb start one step coarser, so a subfamily costs one query. */
+    public void testTheGridTheMapsOfATaxonStartWith() {
+        assertEquals(2, ImageRowMaps.finestOfTaxon("species", false));
+        assertEquals(1, ImageRowMaps.finestOfTaxon("species", true));
+        assertEquals(1, ImageRowMaps.finestOfTaxon("genus", false));
+        assertEquals(0, ImageRowMaps.finestOfTaxon("genus", true));
     }
 }

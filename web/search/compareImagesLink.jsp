@@ -7,7 +7,7 @@
      the view shown is marked.
      Rows 2 to 4 of the top part every result view shares (web/search/resultTop.jsp, Brian Fisher, 22 Dec 2026): the
      Searched line with Feedback at its right end (search/searchSummary.jsp), the notice of a view narrowed by ticks
-     ("Only the 3 ticked names: A, B, C.  Show all species of the search", ResultCounts.noticeHtml) and the tools.
+     ("Only the 3 ticked names: A, B, C.  Show all taxa of the search", ResultCounts.noticeHtml) and the tools.
      Included by resultTop.jsp only, which gives rtTools (false: a search without results has no tools).
      Tests: tests/unit/test_result_views.py, test_result_top.py, test_compare_images_button.py, ResultViewsTest. --%><%
   {
@@ -18,7 +18,7 @@
     if (ciQuery != null && ciQuery.contains("searchMethod=")) {
         // A view of ticked names (ticked=1, 2026-12-21): its other views stay marked so, and a line says so with a
         // link back to the species list of the whole search (the name criteria it had before the ticks: allName).
-        // The link reads "Show all species of the search" (wording review, 22 Dec 2026): the number of species of
+        // The link reads "Show all taxa of the search" (wording review, 22 Dec 2026): the number of species of
         // the whole search is not known on a view of the ticked names without a query of its own.
         boolean ciTicked = "1".equals(request.getParameter("ticked"));
         String ciAllQuery = ciTicked ? org.calacademy.antweb.search.SearchLinks.allQuery(ciQuery) : null;
@@ -41,15 +41,15 @@
             java.util.List<String> ciTickedNames = org.calacademy.antweb.search.GenericSearch.searchEntries("sp.taxon_name", request.getParameter("name"));
             String ciAllNames = ciTickedNames.size() > org.calacademy.antweb.search.ResultCounts.NOTICE_MAX_NAMES
                 ? " title=\"" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.search.ResultCounts.noticeAll(ciTickedNames)) + "\"" : ""; %>
-<%-- Show all species of the search keeps these names ticked on the whole list (22 Dec 2026: so a fourth can be
+<%-- Show all taxa of the search keeps these names ticked on the whole list (22 Dec 2026: so a fourth can be
      added; after a choice made in Compare images' chooser nothing was ticked there): tbKeepTicks stores them. --%>
-<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" onclick="return tbKeepTicks(this);" data-ticked="<%= org.calacademy.antweb.util.Html.escAttr(new com.google.gson.Gson().toJson(ciTickedNames)) %>" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
+<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" onclick="return tbKeepTicks(this);" data-ticked="<%= org.calacademy.antweb.util.Html.escAttr(new com.google.gson.Gson().toJson(ciTickedNames)) %>" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all taxa of the search</a></p>
 <%      } %>
 <script>
 // The key under which the Species list keeps the ticks of a search (sessionStorage): the search, not the address
 // (2026-12-21): the parameters without the view's own (SearchLinks.VIEW_PARAMS), without those that only say how a
 // view shows things, and without empty ones, sorted. One rule, used by the Species list and by the two ways back
-// to the whole list from a view of ticked names (Show all species of the search, Clear ticks).
+// to the whole list from a view of ticked names (Show all taxa of the search, Clear ticks).
 function tbTicksKey(search) {
   var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
   var SHOWN = ["imagesFrom", "fourth", "imgView"];
@@ -60,7 +60,7 @@ function tbTicksKey(search) {
   parts.sort();
   return "tt_ticks:" + parts.join("&");
 }
-// Show all species of the search: the ticked names stay ticked on the whole list.
+// Show all taxa of the search: the ticked names stay ticked on the whole list.
 function tbKeepTicks(link) {
   try {
     var href = link.getAttribute('href'), at = href.indexOf('?');
@@ -99,14 +99,20 @@ function tbKeepTicks(link) {
 <nav id="results_tool_bar" class="compare_images_bar" aria-label="Tools for these results">
   <span class="tb_group">
     <a id="tb_list" class="tb_button"<%= "list".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen" aria-label="Specimens">Specimens</a>
-    <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places" aria-label="Species list"><span class="tb_full">Species list</span><span class="tb_short" aria-hidden="true">Species</span></a>
-    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per species first; All specimens is one click away" aria-label="View images"><span class="tb_full">View images</span><span class="tb_short" aria-hidden="true">Images</span></a>
+<%  // The button names the list that is shown (final review, 24 Dec 2026: on a list by genus or by subfamily the marked
+    // button still read "Species list"). On those two lists it leads to the list shown; everywhere else to the Species list.
+    String ciListRank = "species".equals(ciCurrent) && ("genus".equals(request.getParameter("resultRank")) || "subfamily".equals(request.getParameter("resultRank"))) ? request.getParameter("resultRank") : "species";
+    String ciListName = org.calacademy.antweb.search.SearchLinks.viewName("species", ciListRank);
+    String ciListShort = "genus".equals(ciListRank) ? "Genera" : "subfamily".equals(ciListRank) ? "Subfamilies" : "Species";
+    String ciListRow = "genus".equals(ciListRank) ? "genus" : "subfamily".equals(ciListRank) ? "subfamily" : "species, subspecies or morphospecies"; %>
+    <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=<%= ciListRank %>&amp;output=list" title="One row per <%= ciListRow %>, with its specimens, images, types and places" aria-label="<%= ciListName %>"><span class="tb_full"><%= ciListName %></span><span class="tb_short" aria-hidden="true"><%= ciListShort %></span></a>
+    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per taxon first; All specimens is one click away" aria-label="View images"><span class="tb_full">View images</span><span class="tb_short" aria-hidden="true">Images</span></a>
     <a id="tb_map" onclick="return tbWithTicked(this);" class="tb_button"<%= "map".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map" aria-label="Map">Map</a>
   </span>
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
-    <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which" aria-label="Compare images"><span class="tb_full">Compare images</span><span class="tb_short" aria-hidden="true">Compare</span></a>
-    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each." aria-label="Field guide"><span class="tb_full">Field guide</span><span class="tb_short" aria-hidden="true">Guide</span></a>
+    <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 taxa side by side; with more, choose which" aria-label="Compare images"><span class="tb_full">Compare images</span><span class="tb_short" aria-hidden="true">Compare</span></a>
+    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the taxa of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each." aria-label="Field guide"><span class="tb_full">Field guide</span><span class="tb_short" aria-hidden="true">Guide</span></a>
 <%      // Download (22 Dec 2026): the SPECIMEN RECORDS of the search on every view, a direct link to the tab-delimited
         // file of this search from its parameters. The species list offers its own table by a small link at the end
         // of its count line ("Download this table", advancedSearchResultsByTaxon-body.jsp); before, Download gave

@@ -14,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.calacademy.antweb.TypeStatus;
 import org.calacademy.antweb.util.GeolocaleMgr;
 
 import java.io.*;
@@ -86,23 +87,37 @@ public class TaxonWorksTransformer extends Transformer {
             Pair.of("TW:Internal:collection_object_id", "taxonworks_co_id"),
     };
 
-    // these are just extra headers that we might use, right now the CSV parser doesn't check for header column presence
-    // in the future, we could perform more strict checking that certain headers exist.
-    private final String[] extraInputHeaders = {
-            "fieldNumber",  // must have 'eventID:' prefix removed
-            "country",
-            "stateProvince",
-            "county",
-            "TW:DataAttribute:CollectionObject:verbatimTypeStatus",
-            "TW:DataAttribute:CollectingEvent:VerbatimCollectionCode",  // maybe will use to validate fieldNumber?
-            "TW:Internal:otu_name",
-            "rank",
-    };
-
     // Darwin Core previousIdentifications (newest first, entries separated by " | ") is
     // stored as is in specimen.previous_determinations. Optional: older exports lack it.
     static final String PREVIOUS_IDENTIFICATIONS_IN = "previousIdentifications";
     static final String PREVIOUS_DETERMINATIONS_OUT = "previousDeterminations";
+
+    static final String NAME_AUTHORSHIP_IN = "scientificNameAuthorship", NAME_AUTHOR_OUT = "NameAuthorYear";
+
+    static final String VERBATIM_TYPE_STATUS_IN = "TW:DataAttribute:CollectionObject:verbatimTypeStatus";
+
+    /**
+     * The export's column of that predicate, whatever its capitals (the name is typed by people in TaxonWorks:
+     * verbatimTypeStatus, VerbatimTypeStatus), or null when the export has none.
+     */
+    static String verbatimTypeStatusColumn(java.util.List<String> headers) {
+        for (String h : headers) if (VERBATIM_TYPE_STATUS_IN.equalsIgnoreCase(h.trim())) return h;
+        return null;
+    }
+
+    /**
+     * The type status of a record: TaxonWorks' typeStatus (its type material). Only when that is empty and
+     * verbatimTypeStatus has exactly one of the agreed forms of a historical type label (TypeStatus.LABEL_FORM and
+     * REVIEW_FORM, 2026-12-26; TaxonWorks has no kind of type material for it), that text as written. A text that says
+     * the status requires review, or that the specimen is of the original type series with its role unresolved, stands
+     * before a filled typeStatus too (TypeStatus.overridesTypeStatus, 2026-12-27, D-717). Every other
+     * verbatimTypeStatus stays unused (D-504).
+     */
+    static String typeStatus(String typeStatus, String verbatimTypeStatus) {
+        if (TypeStatus.overridesTypeStatus(verbatimTypeStatus)) return verbatimTypeStatus.trim();
+        if (StringUtils.isBlank(typeStatus) && TypeStatus.isHistoricalLabel(verbatimTypeStatus)) return verbatimTypeStatus.trim();
+        return typeStatus;
+    }
 
     /** previousIdentifications value as stored: trimmed, blank becomes null. */
     public static String previousDeterminations(String previousIdentifications) {
@@ -124,6 +139,7 @@ public class TaxonWorksTransformer extends Transformer {
                 "ElevationMaxError",
                 "ownedby",
                 "collectioncode",   // taken from fieldNumber, strip 'eventID:' prefix
+                NAME_AUTHOR_OUT,   // from scientificNameAuthorship, when the export has it
                 PREVIOUS_DETERMINATIONS_OUT   // from previousIdentifications, when the export has it
         );
         outputColumnOrder.addAll(generatedOutputColumns);
@@ -178,8 +194,32 @@ public class TaxonWorksTransformer extends Transformer {
         return skippedRecords;
     }
 
+    private final List<String> columnWarnings = new ArrayList<>();
+    private final Map<String, Integer> filledByColumn = new HashMap<>();
+    private final List<String> withoutCode = new ArrayList<>();
+    private boolean requiredColumnMissing = false;
+
+    /** Columns of the last file that are missing, renamed or new (TaxonWorksColumns.check, D-678). */
+    public List<String> getColumnWarnings() {
+        return columnWarnings;
+    }
+
+    /** Column of the last file to the number of records with a value in it (TaxonWorksColumns.news). */
+    public Map<String, Integer> getFilledByColumn() {
+        return filledByColumn;
+    }
+
+    /** The last file lacked a column the conversion cannot do without. */
+    public boolean isRequiredColumnMissing() {
+        return requiredColumnMissing;
+    }
+
     public String transformFile(Path inputFile, Path outputFile) throws AntwebException {
         skippedRecords.clear();
+        columnWarnings.clear();
+        filledByColumn.clear();
+        withoutCode.clear();
+        requiredColumnMissing = false;
 
         String errMsg = null;
 
@@ -200,6 +240,13 @@ public class TaxonWorksTransformer extends Transformer {
             BufferedWriter writer = Files.newBufferedWriter(outputFile);
             CSVParser csvParser = new CSVParser(in, csvInputFormat);
             CSVPrinter csvPrinter = new CSVPrinter(writer, csvOutputFormat)) {
+            List<String> headers = csvParser.getHeaderNames();
+            TaxonWorksColumns.Result columns = TaxonWorksColumns.check(headers);
+            columnWarnings.addAll(columns.warnings);
+            requiredColumnMissing = !columns.missingRequired.isEmpty();
+            // Refused before a record is read, with every missing column named (until 2026-12-24: the first one only).
+            if (requiredColumnMissing) return "The TaxonWorks file cannot be loaded. " + String.join(" ", columnWarnings);
+            int[] filled = new int[headers.size()];
             for (CSVRecord record : csvParser) {
                 c++;
                 if (!record.isConsistent()) {
@@ -210,10 +257,16 @@ public class TaxonWorksTransformer extends Transformer {
                         + csvParser.getHeaderNames().size() + " columns)" + (code.isEmpty() ? "" : " catalogNumber " + code));
                     continue;
                 }
+                for (int i = 0; i < filled.length; i++) if (StringUtils.isNotBlank(record.get(i))) filled[i]++;
                 List<String> transformed = transformLine(record);
                 if (!transformed.isEmpty()) {
                     csvPrinter.printRecord(transformed);
                 }
+            }
+            for (int i = 0; i < filled.length; i++) filledByColumn.put(headers.get(i), filled[i]);
+            if (!withoutCode.isEmpty()) {
+                columnWarnings.add(withoutCode.size() + (withoutCode.size() == 1 ? " record has" : " records have") + " no catalogNumber and cannot be loaded (TaxonWorks collection object "
+                    + String.join(", ", withoutCode.subList(0, Math.min(10, withoutCode.size()))) + (withoutCode.size() > 10 ? ", ..." : "") + ").");
             }
         } catch (AntwebException | RuntimeException e) {
             errMsg = "transformFile() record " + c + ": " + e;
@@ -232,26 +285,12 @@ public class TaxonWorksTransformer extends Transformer {
     }
 
 
-    // These are the must have fields. Ommission would break transformLine().
-    private void passFieldCheck (CSVRecord line) throws AntwebException {
-        String[] fieldArray = {"TW:Internal:otu_name", "TW:DataAttribute:CollectingEvent:Country"
-            , "TW:DataAttribute:CollectingEvent:adm1", "TW:DataAttribute:CollectingEvent:adm2"};
-        // The missing columns, comma separated (the text began with "null" until 2026-10-27).
-        List<String> notMapped = new ArrayList<>();
-        for (String field : fieldArray) {
-            if (!line.isMapped(field)) notMapped.add(field);
-        }
-        if (!notMapped.isEmpty()) throw new AntwebException(String.join(", ", notMapped));
-    }
-
-
     private List<String> transformLine(CSVRecord line) throws AntwebException  {
-
-        passFieldCheck(line);
 
         Map<String, String> row = new HashMap<>();
 
         if (StringUtils.isBlank(line.get("catalogNumber")) || StringUtils.equals(line.get("catalogNumber"), "\"\"")) {
+            withoutCode.add(line.get("TW:Internal:collection_object_id"));   // the record's number in TaxonWorks, to find it there
             return Collections.emptyList();
         }
 
@@ -266,6 +305,15 @@ public class TaxonWorksTransformer extends Transformer {
                 if (!AntwebProps.isDevMode()) throw e;
             }
         }
+
+        // a historical type label stands in verbatimTypeStatus (older exports may lack the column)
+        String verbatimColumn = verbatimTypeStatusColumn(line.getParser().getHeaderNames());
+        if (verbatimColumn != null) {
+            row.put("TypeStatus", typeStatus(row.get("TypeStatus"), line.get(verbatimColumn)));
+        }
+
+        // the author and year of the name, read only for a name of two or more species (SharedNameChoices, D-693)
+        if (line.getParser().getHeaderNames().contains(NAME_AUTHORSHIP_IN)) row.put(NAME_AUTHOR_OUT, line.get(NAME_AUTHORSHIP_IN));
 
         // copy otu_name into SpeciesName (SpeciesName will be blank if there's an OTU value)
         if (StringUtils.isBlank(line.get("specificEpithet")) && StringUtils.isNotBlank(line.get("TW:Internal:otu_name"))) {

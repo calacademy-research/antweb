@@ -1,6 +1,7 @@
-<%-- Body of the API v3.1 documentation (apiV3.1.do): global parameters, licence and image-count notes, each route
-     with its parameters and example links to https://antweb.org/v3.1 (http://localhost/v3.1 in dev mode).
-     Administrators see the admin-only parameters, and the examples get &up=1. Docs: docs/flows/api.md,
+<%-- Body of the API documentation (api.do, apiV3.1.do): global parameters, licence and image-count notes, each route
+     with its parameters and example addresses under https://www.antweb.org/v4 (http://localhost/v4 in dev mode).
+     The examples are shown as addresses, not links: a request needs a key in the X-API-Key header, which a browser
+     link cannot send (2026-12-24, decision D-606; version 4 has no up or log parameter). Docs: docs/flows/api.md,
      docs/numbers.md rows 100 to 118. The page does not know whether v4 is open (one switch in the API's own settings
      file, v4Open in etc/api-db.properties), so its status text and the section #v4 are written to be right in both
      states and point to the live status at /v4/ (2026-11-09). Access and terms of use under #terms (step 6, 2026-11-08), with the link to apiKey.do (register for a free API key). Tests: tests/e2e/test_api.py. --%> 
@@ -8,31 +9,22 @@
 <%@ page import="org.calacademy.antweb.util.*" %>
 
 <% 
-  //String apiDomainApp  = "http://api.antweb.org/v3.1";
-  //String apiDomainApp = "https://10.2.22.30/v3.1";
-  String apiDomainApp = "https://antweb.org/v3.1";
+  String apiDomainApp = "https://www.antweb.org/v4";
   
   if (AntwebProps.isDevMode()) {
-    apiDomainApp = "http://localhost/v3.1";  
+    apiDomainApp = "http://localhost/v4";  
   }
   Login accessLogin = LoginMgr.getAccessLogin(request);
   
-  String appendStr = "";
-  if (LoginMgr.isAdmin(accessLogin)) appendStr = "&up=1";  
-  // A.log("apiV3_1-body.jsp appendStr:" + appendStr);  
-
 %>
     <div class="container" id="api_doc">
         <br><br>
-        <h1>AntWeb API Version 3.1</h1>
+        <h1>AntWeb API</h1>
         <hr>
 <!--        <img src='<%= AntwebProps.getDomainApp() %>/image/yellow-star-md.png' width=15> New version! Specimen API field names have changed. While in beta the api is potentially subject to change.
         <hr> -->
 
 <%
-   if (LoginMgr.isAdmin(accessLogin)) { %>
-        <p><font color=red><b>Admin Note:</font></b> Urls must contain &up=1. Without it a request returns HTTP 503 with a JSON error message. Automatically added if user is logged in as an admin.</p>
-<% }
    if (AntwebProps.isDevMode()) { %>
         <p><b>Dev Note:</b>On dev, the urls will contains localhost:5000 but on the live site, they will seamlessly redirect to the api server. To launch the dev server, go to the antweb/api/v3 directory and invoke: python3.6 api.py</p>
 <% } %>
@@ -74,7 +66,7 @@
         <table class="arguments">
             <tr>
                 <td><b>Limit</b></td>
-                <td>Limit the number of records returned (limit=100). Default and maximum is 500 records per request, for every endpoint and also with ndjson=true; use offset to page through more. A request that asks for more than 500 gets 500, with a notice in the reply's metaData ("limitNotice") and in the X-AntWeb-Limit-Notice header. Requests are limited to 500 records while AntWeb moves to registered API keys. For larger data needs contact antweb@antweb.org.</td>
+                <td>Limit the number of records returned (limit=100). Default and maximum is 500 records per request, for every endpoint and also with ndjson=true; use offset to page through more. A request that asks for more than 500 gets 500, with a notice in the reply's metaData ("limitNotice") and in the X-AntWeb-Limit-Notice header. For larger data needs contact antweb@antweb.org.</td>
             </tr>
             <tr>
                 <td><b>Offset</b></td>
@@ -84,30 +76,20 @@
                 <td><b>Ndjson</b></td>
                 <td>Results will be formatted in ndjson format for use with Elasticsearch (ndjson=true)</td>
             </tr>
-<% if (LoginMgr.isAdmin(accessLogin)) { %>
-            <tr>
-                <td><b>Log</b></td>
-                <td>Admin only - create output in the apache server log at /var/log/httpd/error_log. (log=true)</td>
-            </tr>
-            <tr>
-                <td><b>Up</b></td>
-                <td>Admin only - API is currently down by default: without the up parameter a request returns HTTP 503 with a JSON error message. Include the up parameter to access. (up=1)</td>
-            </tr>            
-<% } %>
         </table>
         <p><b>Parameter names:</b> parameter names are case sensitive. A request with a parameter the function does not know (for example a misspelt name) is answered with HTTP 400 and a JSON message listing the accepted parameters, instead of ignoring it. When a close name exists, the message suggests it ("did you mean").</p>
         <p id="license"><b>Licence</b> (since 2026-10-29): <jsp:include page="/common/licenseStatement.jsp" flush="true"/> Every reply has the HTTP header <code>Link: &lt;https://creativecommons.org/licenses/by/4.0/&gt;; rel="license"</code>, and every JSON reply with data has a top-level <b>license</b> object: <code>{"name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/", "citation": "..."}</code>. ndjson replies and error replies carry the header only.</p>
         <p id="image-counts"><b>Image counts</b> (since 2026-10-27): on AntWeb "Images" means images of the ant (head, profile, dorsal and other views); label images are counted separately. <b>imageCount</b> keeps its meaning (every image file, label images included) so existing programs keep working. <b>antImageCount</b> and <b>labelImageCount</b> are added: on /specimens and /geoSpecimens the specimen's images of the ant and label images; on /taxa the images of the specimens filed under the name (imageCount there also counts the names under it); in the metaData of /images and /taxaImages the images of the ant and label images of the reply. On /geolocales, /bioregions, /geolocaleTaxa and /bioregionTaxa, imageCount is the place's number: every image file of a place (imagedSpecimenCount counts specimens with an image of the ant), and on the lists' rows the images of the ant. Since 2026-11-09 the numbers of a name or a place (not of one specimen) leave out the images of red-flagged specimens.</p>
         <h2 id="v4">Version 4</h2>
         <p><b>Base URL:</b> <a href="https://www.antweb.org/v4/">https://www.antweb.org/v4/</a></p>
-        <p>Version 4 retains the routes, query parameters, and response structure documented for version 3.1, except for the changes listed here. Existing examples on this page use version 3.1; to use version 4, replace <code>/v3.1/</code> with <code>/v4/</code> and apply the field-name changes below. When version 4 opens, version 3.1 data endpoints will return <b>HTTP 410 (Gone)</b>.</p>
+        <p>Version 4 retains the routes, query parameters, and response structure documented for version 3.1, except for the changes listed here. Every example on this page is a version 4 request and needs your key: send the address with the <code>X-API-Key</code> header, as in the <code>curl</code> line below (opened in a browser without a key, it answers HTTP 401).</p>
         <ul>
             <li><b>API key:</b> include your free registered key in the <code>X-API-Key</code> HTTP request header, <b>not</b> in the URL. Requests that include a key in the URL are rejected with <b>HTTP 400 (Bad Request)</b>. <a href="<%= AntwebProps.getSecureDomainApp() %>/apiKey.do">Register for an API key</a>.<br><code>curl -H "X-API-Key: YOUR_KEY" "https://www.antweb.org/v4/specimens?genus=camponotus&amp;limit=5"</code></li>
             <li><b>Field names:</b> <code>specimenCode</code> identifies an individual specimen (formerly <code>code</code> in <code>/taxaImages</code>); <code>collectingEventCode</code> replaces <code>collectionCode</code>; and <code>localityCode</code> is a new field returned by <code>/specimens</code> and <code>/geoSpecimens</code>. The <code>/specimens</code> endpoint also accepts <code>collectingEventCode</code> and <code>localityCode</code> as query filters. <code>collectionCode</code> is no longer accepted: a request that uses it is answered with HTTP 400 and the new name.</li>
-            <li><b>Totals:</b> <code>/specimens</code>, <code>/geoSpecimens</code>, <code>/taxa</code> and <code>/measurements</code> (page with <code>offset</code>) report the number of records that match the query in <code>metaData.total</code> (not only the number in the response), the number of records in the response in <code>metaData.returned</code>, and whether the response reaches the end of the results in <code>metaData.complete</code>. <code>metaData.total</code> is reported on the first page; add <code>total=true</code> to receive it on later pages. A <code>/specimens</code> request without a filter reports no total unless it says <code>total=true</code> (counting every specimen record takes long); <code>metaData.totalNotGiven</code> then says so; <code>total=true</code> without a filter requires an API key. A count that takes longer than 3 seconds (20 seconds with a key) is not reported either, and <code>metaData.totalNotGiven</code> says so; read on with <code>afterCode</code> (with <code>offset</code> on <code>/taxa</code>, <code>/measurements</code> and the <code>distinct</code> lists of <code>/geoSpecimens</code>) until <code>metaData.complete</code> is true. With a key, <code>total=true</code> is counted to the end, except on <code>/measurements</code>, where the 20-second limit stays. Compare the number of records you received with <code>metaData.total</code> to confirm that a download is complete.</li>
+            <li><b>Totals:</b> <code>/specimens</code>, <code>/geoSpecimens</code>, <code>/taxa</code> and <code>/measurements</code> (page with <code>offset</code>) report the number of records that match the query in <code>metaData.total</code> (not only the number in the response), the number of records in the response in <code>metaData.returned</code>, and whether the response reaches the end of the results in <code>metaData.complete</code>. <code>metaData.total</code> is reported on the first page; add <code>total=true</code> to receive it on later pages. A <code>/specimens</code> request without a filter reports no total unless it says <code>total=true</code> (counting every specimen record takes long); <code>metaData.totalNotGiven</code> then says so. A count that takes longer than 20 seconds is not reported either, and <code>metaData.totalNotGiven</code> says so; read on with <code>afterCode</code> (with <code>offset</code> on <code>/taxa</code>, <code>/measurements</code> and the <code>distinct</code> lists of <code>/geoSpecimens</code>) until <code>metaData.complete</code> is true. <code>total=true</code> is counted to the end, except on <code>/measurements</code>, where the 20-second limit stays. Compare the number of records you received with <code>metaData.total</code> to confirm that a download is complete.</li>
             <li><b>Paging with afterCode:</b> on <code>/specimens</code> and <code>/geoSpecimens</code>, <code>afterCode</code> returns the records that follow the given specimen code (records are ordered by specimen code). Each response reports the value for the next request in <code>metaData.nextAfterCode</code>; repeat until <code>metaData.complete</code> is <code>true</code>. Unlike <code>offset</code>, this neither skips nor repeats records when AntWeb is updated between requests. A request that includes both <code>afterCode</code> and <code>offset</code> is rejected with <b>HTTP 400 (Bad Request)</b>.<br><code>curl -H "X-API-Key: YOUR_KEY" "https://www.antweb.org/v4/specimens?country=Madagascar&amp;limit=500&amp;afterCode=CASENT0001234"</code></li>
             <li id="v4-families"><b>Ants only by default:</b> the routes that read specimen records by place, <code>/specimens</code>, <code>/geoSpecimens</code>, <code>/geoSpeciesStats</code>, <code>/distinctTaxa</code> and <code>/measurements</code>, answer from the records of ants unless you ask for more: family Formicidae, and the records with no family given. That holds for the records, for <code>metaData.total</code>, for the name lists (<code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>) and for the counts of <code>/geoSpeciesStats</code>. AntWeb also holds beetles, wasps, spiders and other animals found with ants; add <code>allFamilies=true</code> for the records of every family, or on <code>/specimens</code> name one family (<code>family=vespidae</code>). <code>metaData.families</code> reports which was used: <code>antsOnly</code>, <code>allFamilies</code> or <code>family</code> (with <code>ndjson=true</code>, the header <code>X-AntWeb-Families</code>). An empty <code>/specimens</code> answer for the <code>specimenCode</code> of a specimen of another family says so in <code>metaData.familiesNote</code>. Version 3.1 returned every family. The other routes have no family rule.</li>
-            <li id="v4-names"><b>Lists of names</b> (since 2026-12-24): <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code> return only names identified to their rank: a species list holds no "(indet)" name (morphospecies stay), a genus list no placeholder such as "(myrmicinae)", a subfamily list no "(formicidae)", and none holds a name AntCat calls unidentifiable or unrecognized. <b>Previous behavior:</b> To retain the previous name-selection behavior of each endpoint, add <code>allNames=true</code> to your request. Example: <code>https://www.antweb.org/v4/taxa?taxarank=species&amp;genus=pheidole&amp;allNames=true</code> (<code>allNames=false</code> is the default; the species list of <code>/distinctTaxa</code> never held names not identified to genus). <b>Status filters:</b> Use <code>status=valid</code> for valid names only. This excludes morphospecies. Use <code>status=valid,morphotaxon</code> to include both valid names and recognized morphospecies. Several statuses separated by commas are accepted by <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code>; <code>/specimens</code> takes one status; <code>/geoSpecimens</code> takes no status at all, with or without <code>distinct=</code> (<code>status</code> is an unknown parameter there, HTTP 400). <code>status=indetermined</code>, <code>status=unidentifiable</code> and <code>status=unrecognized</code> return those names. <code>metaData.names</code> reports <code>identified</code> or <code>allNames</code>. <b>Species richness:</b> These endpoints return taxonomic names as recorded in AntWeb. Synonyms are not automatically resolved to their currently accepted names when generating these lists. Filtering by valid status excludes synonyms rather than converting them to their accepted names. Consequently, the number of names returned should not be interpreted directly as species richness. A count can be wrong in both directions: counting all names can overestimate species richness (several names can be one species), and counting valid names only can underestimate it (a locality whose only specimen is filed under an old synonym drops out of a <code>status=valid</code> list, although the accepted species is there). <b>Totals:</b> On <code>/v4/taxa</code> and <code>/v4/geoSpecimens</code> when using <code>distinct=</code>, <code>metaData.total</code> reports the total number of names matching the requested filters across all pages. The other four endpoints report only the number of names in the current response. Specimen records do not change: <code>/specimens</code> and <code>/geoSpecimens</code> return every specimen with the name it has.</li>
+            <li id="v4-names"><b>Lists of names</b> (since 2026-12-24): <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code> return only names identified to their rank: a species list holds no "(indet)" name (morphospecies stay), a genus list no placeholder such as "(myrmicinae)", a subfamily list no "(formicidae)", and none holds a name AntCat calls unidentifiable or unrecognized.<br><b>Previous behavior:</b> To retain the previous name-selection behavior of each endpoint, add <code>allNames=true</code> to your request. Example: <code>https://www.antweb.org/v4/taxa?taxarank=species&amp;genus=pheidole&amp;allNames=true</code> (<code>allNames=false</code> is the default; the species list of <code>/distinctTaxa</code> never held names not identified to genus).<br><b>Status filters:</b> Use <code>status=valid</code> for valid names only. This excludes morphospecies. Use <code>status=valid,morphotaxon</code> to include both valid names and recognized morphospecies. Several statuses separated by commas are accepted by <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code>; <code>/specimens</code> takes one status; <code>/geoSpecimens</code> takes no status at all, with or without <code>distinct=</code> (<code>status</code> is an unknown parameter there, HTTP 400). <code>status=indetermined</code>, <code>status=unidentifiable</code> and <code>status=unrecognized</code> return those names. <code>metaData.names</code> reports <code>identified</code> or <code>allNames</code>.<br><b>Species richness:</b> These endpoints return taxonomic names as recorded in AntWeb. Synonyms are not automatically resolved to their currently accepted names when generating these lists. Filtering by valid status excludes synonyms rather than converting them to their accepted names. Consequently, the number of names returned should not be interpreted directly as species richness. A count can be wrong in both directions: counting all names can overestimate species richness (several names can be one species), and counting valid names only can underestimate it (a locality whose only specimen is filed under an old synonym drops out of a <code>status=valid</code> list, although the accepted species is there).<br><b>Totals:</b> On <code>/v4/taxa</code> and <code>/v4/geoSpecimens</code> when using <code>distinct=</code>, <code>metaData.total</code> reports the total number of names matching the requested filters across all pages. The other four endpoints report only the number of names in the current response. Specimen records do not change: <code>/specimens</code> and <code>/geoSpecimens</code> return every specimen with the name it has.</li>
             <li id="v4-countries"><b>Countries and islands:</b> <code>country</code> returns the specimen records whose country in AntWeb is that country (the whole name, in any case). An oceanic island or archipelago with its own ant fauna is its own country in AntWeb (Hawaii, Galapagos Islands): request it by its own name (<code>country=Hawaii</code>). Its records are never part of its political parent: <code>country=United States</code> returns no records of Hawaii. A record with no country is in no country search.</li>
             <li><b>Status and available routes:</b> the <a href="https://www.antweb.org/v4/">version 4 status endpoint</a> reports the API's current status (<code>"open"</code> or <code>"closed"</code>), available routes, request limits, and field names.</li>
         </ul>
@@ -143,6 +125,8 @@
            <br>&nbsp;&nbsp;<a href="#bioregionTaxa">Bioregion Taxa</a>
 
            <br>&nbsp;&nbsp;<a href="#measurements">Measurements</a>
+
+           <br>&nbsp;&nbsp;<a href="#unimagedGeolocaleTaxa">Unimaged Geolocale Taxa</a>
            
 <br>
 <a name="specimens"></a><br><hr><br>
@@ -209,7 +193,7 @@
             </tr>
             <tr>
                 <td><b>Bbox</b></td>
-                <td>This is a bounded box of decimal coordinates in the format ?bbox=x1,y1,x2,y2</td>
+                <td>A bounding box of decimal coordinates, in the order north,east,south,west: the highest latitude, the highest longitude, the lowest latitude, the lowest longitude (bbox=37.77,-122.46,37.76,-122.47)</td>
             </tr>
             <tr>
                 <td><b>Min Date</b></td>
@@ -282,39 +266,39 @@
         </table>
             <p><b>Examples:</b>
         <p class="link">A query for the specimen with a specien code of casent0922626:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?specimenCode=casent0922626<%= appendStr %>"><%= apiDomainApp %>/specimens?specimenCode=casent0922626</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?specimenCode=casent0922626</code></p>
            
         <p class="link">A query for all specimen of the genus Tetramorium that were identified in the 1970's:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?minDate=1970-01-01&maxDate=1979-12-31&genus=Tetramorium<%= appendStr %>"><%= apiDomainApp %>/specimens?minDate=1970-01-01&maxDate=1979-12-31&genus=Tetramorium</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minDate=1970-01-01&amp;maxDate=1979-12-31&amp;genus=Tetramorium</code></p>
 
         <p class="link">A query for all queens of the genus Tetramorium:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium<%= appendStr %>"><%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&amp;genus=Tetramorium</code></p>
 
         <p class="link">A query for all of the soldier ants of Camponotus:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?caste=worker&subcaste=normal&genus=Camponotus<%= appendStr %>"><%= apiDomainApp %>/specimens?caste=worker&subcaste=normal&genus=Camponotus</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=worker&amp;subcaste=normal&amp;genus=Camponotus</code></p>
         
         <p class="link">A query for all holotypes in the database that have geo data:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?type=holotype&georeferenced=true<%= appendStr %>"><%= apiDomainApp %>/specimens?type=holotype&georeferenced=true</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?type=holotype&amp;georeferenced=true</code></p>
                         
 		<p class="link">A query for all specimen of genus Acanthognathus with a limit of 100 records returned and an offset of 200 records (meaning records 201 &ndash; 300 were returned):
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?genus=acanthognathus&limit=100&offset=200<%= appendStr %>"><%= apiDomainApp %>/specimens?genus=acanthognathus&limit=100&offset=200</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=acanthognathus&amp;limit=100&amp;offset=200</code></p>
             
-        <p class="link">A query for the specimen over 100m elevation, in Australian rainforest, that is a hologype, is georeferenced, and collected in the 1970's:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?minElevation=0&maxElevation=100&country=Australia&habitat=rainforest&type=holotype&georeferenced=true&minDate=1970-01-01&maxDate=1979-12-31<%= appendStr %>"><%= apiDomainApp %>/specimens?minElevation=0&maxElevation=100&country=Australia&habitat=rainforest&type=holotype&georeferenced=true&minDate=1970-01-01&maxDate=1979-12-31</a></p>            
+        <p class="link">A query for the specimens at 0 to 100 m elevation, in Australian rainforest, that are holotypes, are georeferenced and were collected in the 1970's:
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minElevation=0&amp;maxElevation=100&amp;country=Australia&amp;habitat=rainforest&amp;type=holotype&amp;georeferenced=true&amp;minDate=1970-01-01&amp;maxDate=1979-12-31</code></p>            
 
-		<p class="link">A query for the Technomyrmex within the bounding box (w, s, e, n):
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?bbox=37.77,-122.46,37.76,-122.47&genus=Technomyrmex<%= appendStr %>"><%= apiDomainApp %>/specimens?bbox=37.77,-122.46,37.76,-122.47&genus=Technomyrmex</a></p>
+		<p class="link">A query for the Technomyrmex within a bounding box (north,east,south,west):
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?bbox=37.77,-122.46,37.76,-122.47&amp;genus=Technomyrmex</code></p>
 
         <p class="link">A query for some queens of the genus Tetramorium in ndjson format (for use with Elasticsearch):
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium&limit=10&ndjson=true<%= appendStr %>"><%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium&limit=10&ndjson=true</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&amp;genus=Tetramorium&amp;limit=10&amp;ndjson=true</code></p>
 
         <p class="link">A query that returns the queens of the genus Cataulacus that are of species found in Madagascar:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?genus=Cataulacus&caste=queen&geolocaleName=Madagascar<%= appendStr %>"><%= apiDomainApp %>/specimens?genus=Cataulacus&caste=queen&geolocaleName=Madagascar</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=Cataulacus&amp;caste=queen&amp;geolocaleName=Madagascar</code></p>
 
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
         <p class="link"><b>-- Admin Only --</b>
         <p class="link">A query for all non-fossil, valid genera ants in ndjson format (for use with Elasticsearch):
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?family=Formicidae&fossil=false&validGenus=true&limit=500&offset=0&ndjson=true<%= appendStr %>"><%= apiDomainApp %>/specimens?family=Formicidae&fossil=false&validGenus=true&limit=500&offset=0&ndjson=true</a> (500 per request: page with offset)</p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?family=Formicidae&amp;fossil=false&amp;validGenus=true&amp;limit=500&amp;offset=0&amp;ndjson=true</code> (500 per request: page with offset)</p>
 <% } %>
             
 <a name="geoSpecimens"></a><br><hr><br>
@@ -327,7 +311,7 @@
         <table class="arguments">
             <tr>
                 <td><b>Coords</b></td>
-                <td>Return a list of specimens by decimal coordinates. (coords=lat,lon)</td>
+                <td>The centre of the area in decimal coordinates, latitude then longitude (coords=37.77,-122.47). Required.</td>
             </tr>
             <tr>
                 <td><b>Radius</td>
@@ -341,7 +325,7 @@
         <p><b>Examples:</b>
         
         <p class="link">Query for all specimen of genus Technomyrmex found within two kilometers of The California Academy of Sciences:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geoSpecimens?coords=37,%20-122&limit=500&radius=2<%= appendStr %>"><%= apiDomainApp %>/geoSpecimens?coords=37,%20-122&limit=500&radius=2</a></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geoSpecimens?coords=37.77,-122.47&amp;limit=500&amp;radius=2</code></p>
 
 
 <a name="taxa"></a><br><hr><br>
@@ -386,15 +370,19 @@
             </tr>            
             <tr>
                 <td><b>currentValidName</b></td>
-                <td>The names whose current valid name this is: its synonyms, obsolete combinations etc. (&currentValidName=formicinaecamponotus inaequalis)</td>
+                <td>The names whose current valid name this is: its synonyms, obsolete combinations etc. (&amp;currentValidName=formicinaecamponotus inaequalis)</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
             </tr>
         </table>
             <p><b>Examples:</b>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxa?taxonName=myrmicinaecrematogaster modiglianii<%= appendStr %>"><%= apiDomainApp %>/taxa?taxonName=myrmicinaecrematogaster modiglianii</a>                  	
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxa?subfamily=myrmicinae&taxarank=subfamily<%= appendStr %>"><%= apiDomainApp %>/taxa?subfamily=myrmicinae&taxarank=subfamily</a>   	
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxa?genus=camponotus&taxarank=genus<%= appendStr %>"><%= apiDomainApp %>/taxa?genus=camponotus&taxarank=genus</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?taxonName=myrmicinaecrematogaster%20modiglianii</code>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?subfamily=myrmicinae&amp;taxarank=subfamily</code>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?genus=camponotus&amp;taxarank=genus</code>
             <p class="link">This Query will return multiple species from different genera:
-              <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxa?species=aberrans&taxarank=species&status=valid<%= appendStr %>"><%= apiDomainApp %>/taxa?species=aberrans&taxarank=species&status=valid</a>
+              <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?species=aberrans&amp;taxarank=species&amp;status=valid</code>
             </p>          
            
 
@@ -438,12 +426,16 @@
                 <td><b>Status</b></td>
                 <td>Taxon status (&status=[valid, morphotaxon, ...])</td>
             </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
-		<p class="link">Query for 200 genera in the set of all genera:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=20<%= appendStr %>"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=200</a></P>
-		<p class="link">Query for 200 spedies in the set of all valid species:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/distinctTaxa?taxarank=species&status=valid&limit=20<%= appendStr %>"><%= apiDomainApp %>/distinctTaxa?taxarank=species&status=valid&limit=20</a></P>
+		<p class="link">Query for 20 genera in the set of all genera:
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&amp;limit=20</code></P>
+		<p class="link">Query for 20 species in the set of all valid species:
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=species&amp;status=valid&amp;limit=20</code></P>
 
 
 <a name="images"></a><br><hr><br>
@@ -477,8 +469,8 @@
         </table>
             <p><b>Examples:</b>  
             <p class="link">Query for all images uploaded in the last 60 days of shotType p, list only 400:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/images?limit=400&since=60&shotType=p<%= appendStr %>"><%= apiDomainApp %>/images?limit=400&since=60&shotType=p</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/images?shotType=P&shotNumber=11&hasTiff=true<%= appendStr %>"><%= apiDomainApp %>/images?shotType=P&shotNumber=11&hasTiff=true</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?limit=400&amp;since=60&amp;shotType=p</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?shotType=P&amp;shotNumber=11&amp;hasTiff=true</code>
 
             </p>
             
@@ -539,13 +531,13 @@
         </table>
             <p><b>Examples:</b>  
             
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?taxonName=myrmicinaecataulacus oberthueri<%= appendStr %>"><%= apiDomainApp %>/taxaImages?taxonName=myrmicinaecataulacus oberthueri</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?subfamily=Myrmicinae&limit=500<%= appendStr %>"><%= apiDomainApp %>/taxaImages?subfamily=Myrmicinae&limit=500</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?genus=Cataulacus<%= appendStr %>"><%= apiDomainApp %>/taxaImages?genus=Cataulacus&limit=50</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?species=oberthueri<%= appendStr %>"><%= apiDomainApp %>/taxaImages?species=oberthueri&limit=50</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?imageId=22777<%= appendStr %>"><%= apiDomainApp %>/taxaImages?imageId=22777</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?specimenCode=casent0435930<%= appendStr %>"><%= apiDomainApp %>/taxaImages?specimenCode=casent0435930</a>
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/taxaImages?shotType=P&shotNumber=11&hasTiff=true<%= appendStr %>"><%= apiDomainApp %>/taxaImages?shotType=P&shotNumber=11&hasTiff=true</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?taxonName=myrmicinaecataulacus%20oberthueri</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?subfamily=Myrmicinae&amp;limit=500</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?genus=Cataulacus&amp;limit=50</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?species=oberthueri&amp;limit=50</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?imageId=22777</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?specimenCode=casent0435930</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?shotType=P&amp;shotNumber=11&amp;hasTiff=true</code>
             </p>
 
 
@@ -575,16 +567,16 @@
         </table>
             <p><b>Examples:</b>  
             <p class="link">Query for California:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocales?geolocaleName=California&parent=United States<%= appendStr %>"><%= apiDomainApp %>/geolocales?geolocaleName=California&parent=United States</a>                  	
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocales?geolocaleId=392<%= appendStr %>"><%= apiDomainApp %>/geolocales?geolocaleId=392</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?geolocaleName=California&amp;parent=United%20States</code>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?geolocaleId=392</code>
             </p>                  	
 
             <p class="link">Query for all Adm1 of a particular country:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocales?georank=adm1&parent=United States<%= appendStr %>"><%= apiDomainApp %>/geolocales?georank=adm1&parent=United States</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?georank=adm1&amp;parent=United%20States</code>
             </p>                  	
 
             <p class="link">Query for all countries in a given subregion:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocales?parent=Central America&georank=country<%= appendStr %>"><%= apiDomainApp %>/geolocales?parent=Central America&georank=country</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?parent=Central%20America&amp;georank=country</code>
             </p>                  	
         	
 
@@ -611,7 +603,7 @@
             </tr>
             <tr>
                 <td><b>Region</b></td>
-                <td>Query on the region (&region=[Africa, Americas, Asia, Europe, Oceania, Antarctica_region])</td>
+                <td>Query on the region (&amp;region=[Africa, Americas, Asia, Europe, Oceania, Antarctica_region])</td>
             </tr>
             <tr>
                 <td><b>Subregion</b></td>
@@ -649,19 +641,23 @@
                 <td><b>Status</b></td>
                 <td>Query on a particular taxon status (valid, morphotaxon, ...)</td>
             </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
             <p class="link">All valid species in the country of Comoros:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocaleTaxa?taxarank=species&country=Comoros&status=valid<%= appendStr %>"><%= apiDomainApp %>/geolocaleTaxa?taxarank=species&country=Comoros&status=valid</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?taxarank=species&amp;country=Comoros&amp;status=valid</code>   
             </p>
             <p class="link">All countries that contain the species: Crematogaster modiglianii:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&genus=crematogaster&species=modiglianii&georank=country<%= appendStr %>"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&genus=crematogaster&species=modiglianii&georank=country</a>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;genus=crematogaster&amp;species=modiglianii&amp;georank=country</code>                  	
             </p>
             <p class="link">All countries that have species in the Myrmicinae subfamily:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=country<%= appendStr %>"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=country</a>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;taxarank=subfamily&amp;georank=country</code>   	
             </p>      
             <p class="link">All subregions that have species in the Myrmicinae subfamily:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=subregion<%= appendStr %>"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=subregion </a>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;taxarank=subfamily&amp;georank=subregion</code>   	
             </p>              
                        
             </p>   
@@ -689,7 +685,7 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">Counts of all species in the species list of Comoros:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/geoSpeciesStats?geolocaleName=Comoros<%= appendStr %>"><%= apiDomainApp %>/geoSpeciesStats?geolocaleName=Comoros</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geoSpeciesStats?geolocaleName=Comoros</code>   
             </p>                       
             </p>   
 
@@ -710,10 +706,10 @@
         </table>
             <p><b>Examples:</b>  
             <p class="link">Query for Nearctic:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregions?bioregionName=Nearctic<%= appendStr %>"><%= apiDomainApp %>/bioregions?bioregionName=Nearctic</a>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregions?bioregionName=Nearctic</code>                  	
             </p>                  	          	
             <p class="link">Query for all bioregions:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregions?<%= appendStr %>"><%= apiDomainApp %>/bioregions?</a>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregions?limit=20</code>                  	
             </p>                  	          	
 
 
@@ -748,13 +744,21 @@
                 <td><b>Species</b></td>
                 <td>Query on a particular species</td>
             </tr>
+            <tr>
+                <td><b>Status</b></td>
+                <td>Query on a particular taxon status (valid, morphotaxon, ...); several separated by commas</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
             <p class="link">All valid species (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&limit=100<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&limit=100</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&amp;bioregionName=nearctic&amp;status=valid&amp;limit=100</code>   
             </p>                       
             <p class="link">All valid genera (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=genus&bioregionName=nearctic<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=genus&amp;bioregionName=nearctic&amp;status=valid&amp;limit=100</code>   
             </p>                       
             </p>   
 
@@ -810,7 +814,7 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">Reviewed WL measurements of Pheidole in release 1.0:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/measurements?genus=pheidole&trait=WL&release=1.0&status=reviewed<%= appendStr %>"><%= apiDomainApp %>/measurements?genus=pheidole&trait=WL&release=1.0&status=reviewed</a>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/measurements?genus=pheidole&amp;trait=WL&amp;release=1.0&amp;status=reviewed</code>
             </p>
 
 <a name="unimagedGeolocaleTaxa"></a><br><hr><br>
@@ -833,16 +837,24 @@
                 <td><b>byCaste</b></td>
                 <td>Show the castes that are not imaged. (&byCaste=1)</td>
             </tr>
+            <tr>
+                <td><b>Status</b></td>
+                <td>Query on a particular taxon status (valid, morphotaxon, ...); several separated by commas</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for species and subspecies in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1<%= appendStr %>"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1</code>   
             </p>                       
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for subspecies in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&taxarank=subspecies<%= appendStr %>"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&taxarank=subspecies</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1&amp;taxarank=subspecies</code>   
             </p>                       
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for morphotaxa in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&status=morphotaxon<%= appendStr %>"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&status=morphotaxon</a>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1&amp;status=morphotaxon</code>   
             </p>                       
             </p>    
 

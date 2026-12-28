@@ -20,6 +20,14 @@ def main():
     assert "output=viewImages" in src and "output=compareImages" in src
     assert "overview.getSearchCriteria()" in src, "the page's place or project is not kept"
     assert src.index('id="taxon_view_images"') < src.index("getComparison.do?"), "the new tools should come first"
+    # 27 Dec 2026: from the Images page both tools take the page's address along, and the result views link back to it
+    assert src.count("+ tqImagesPage") == 3, "View images, Compare images and the field guide of a genus do not take the Images page along"
+    # 27 Dec 2026: red-flagged specimens stay out of the searches these tools open (D-571), and the field guide of a
+    # genus is that of the search, with the page's names (D-715): it listed every name
+    assert 'tq.append("&redFlagOption=")' in src and src.index('tq.append("&redFlagOption=")') < src.index("String tqBase")
+    assert 'ptSpeciesGuide = tqBase + "&output=fieldGuide" + tqNames' in src
+    top = open(os.path.join(ROOT, "web/search/searchSummary.jsp"), encoding="utf-8").read()
+    assert 'id="back_to_images_page"' in top and "SearchLinks.imagesPage(" in top, "no way back to the Images page"
     print("taxon pages: View images and Compare species beside the old tools")
 
 

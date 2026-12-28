@@ -3,7 +3,7 @@
 site, 22 Dec 2026).
 
 4. On the chooser (more than 10 species with images) the button "View all images (29 specimens)" opened View images
-   with one specimen per species. It now says where it goes, "View all images in rows (29 specimens)", with a hint,
+   with one specimen per species. It now says where it goes, "View all images (29 specimens)", with a hint,
    and opens View images with Show = All specimens (one=0), so the number it names is the number shown.
 6. With Caste = Worker a column whose species has images, but none of a worker, said "no image" (Mystrium mgm09: its
    only imaged specimen is a male). It now says "no worker of 1 imaged specimen"; "no image" is left for a species
@@ -73,7 +73,7 @@ def counts(cols, hash_):
 
 def test_6_no_worker_of_the_imaged_specimens():
     got = counts([WORKERS, MALE_ONLY, MALE_WITH_HEAD], "#view=h&caste=worker")
-    assert got[0] == "2 workers of 3 imaged specimens", got
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
     assert got[1] == "no worker of 1 imaged specimen", got     # it read "no image"
     assert got[2] == "no worker of 3 imaged specimens", got    # a male is shown in its place; it read "no worker image"
 
@@ -94,7 +94,7 @@ def test_6_workers_without_an_image_of_the_view_are_not_denied():
 
 def test_6_caste_all_and_counts_as_before():
     got = counts([WORKERS, MALE_ONLY], "#view=p&caste=all")
-    assert got == ["1 of 3 imaged specimens", "1 imaged specimen"], got
+    assert got == ["1 with a profile image of 3 imaged specimens", "1 imaged specimen"], got
     got = counts([WORKERS, MALE_ONLY], "#view=all&caste=all")
     assert got == ["3 imaged specimens", "1 imaged specimen"], got
 
@@ -116,17 +116,17 @@ def chooser(n=12, **more):
 
 
 def test_4_the_button_says_where_it_goes_and_opens_all_specimens():
-    (start,), = play({"data": chooser(viewAllLabel="View all images in rows (29 specimens)",
-                                      viewAllTitle="One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.")})
+    (start,), = play({"data": chooser(viewAllLabel="View all images (29 specimens)",
+                                      viewAllTitle="Opens View images with every specimen that has an image")})
     b = start["viewAll"]
-    assert b["text"] == "View all images in rows (29 specimens)", b
-    assert b["title"].startswith("One row per specimen, with Zoom"), b
+    assert b["text"] == "View all images (29 specimens)", b
+    assert b["title"].startswith("Opens View images"), b
     assert "output=viewImages" in b["href"] and re.search(r"[?&]one=0(&|$)", b["href"]), b["href"]
 
 
 def test_4_the_words_come_from_result_counts():
     java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
-    assert 'data.put("viewAllLabel", ResultCounts.viewAllInRows(' in java and 'data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE)' in java
+    assert 'data.put("viewAllLabel", ResultCounts.viewAll(' in java and 'data.put("viewAllTitle", ResultCounts.VIEW_ALL_TITLE)' in java
     search = read("src", "org", "calacademy", "antweb", "search", "AdvancedSearch.java")
     # the number in the label is what View images, All specimens, then counts: specimens with any image
     assert "compare.setViewAllSpecimens(" in search
@@ -238,7 +238,7 @@ def test_b_clear_ticks_on_a_ticked_list_goes_back_to_the_whole_list_unticked():
     assert "TICKED_VIEW" in clear and "back_to_all" in clear and "location.href = " in clear, clear
     assert "sessionStorage.setItem(wholeKey(href), '[]')" in clear, "the whole search's ticks are cleared before going there"
     assert '"Tick species to narrow further."' not in page
-    assert "Clear ticks goes back to all species of the search" in page
+    assert "ResultCounts.untickedHint(resultRank)" in page
 
 
 def test_b_show_all_species_keeps_the_ticked_names_ticked():
@@ -332,6 +332,19 @@ def test_3_show_keeps_a_written_from_and_adds_none_of_its_own():
 def test_3_the_all_specimens_tooltip_is_true_under_both_from_choices():
     page = read("web", "search", "compareImages-body.jsp")
     assert 'title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button>' in page
+
+
+def test_a_the_column_line_says_the_view_its_number_counts():
+    """Final review, 24 Dec 2026 (Mystrium): "55 workers of 103 imaged specimens" under View = Head counted the workers
+    with a head image, and said so nowhere. With every view the words stay as they were."""
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=worker")
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=p&caste=worker")
+    assert got[0] == "1 worker with a profile image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=all&caste=worker")
+    assert got[0] == "2 workers of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=all")
+    assert got[0] == "3 imaged specimens", got     # every imaged specimen has a head image: nothing to add
 
 
 if __name__ == "__main__":

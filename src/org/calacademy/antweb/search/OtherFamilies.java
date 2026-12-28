@@ -95,6 +95,15 @@ public final class OtherFamilies {
      * left them for the page (request attribute otherFamiliesSearch).
      */
     public static String html(HttpServletRequest request, ServletContext application, String domainApp) {
+        return html(request, application, domainApp, "");
+    }
+
+    /**
+     * The same, as the page's count line: tail (HTML, the page's Edit search link) follows the sentence inside its
+     * paragraph. The page then does not also say "No specimens match this search." above it (final review, 24 Dec
+     * 2026: the two sentences disagreed; D-568 asks for one sentence).
+     */
+    public static String html(HttpServletRequest request, ServletContext application, String domainApp, String tail) {
         Object o = request.getAttribute("otherFamiliesSearch");
         if (!(o instanceof SearchParameters)) return "";
         SearchParameters p = (SearchParameters) o;
@@ -107,8 +116,9 @@ public final class OtherFamilies {
             int n = count(search);
             if (n <= 0) return "";
             String href = domainApp + "/advancedSearch.do?" + query(request.getQueryString());
-            return "<p id=\"other_families\" style=\"margin:8px 0; font-size:15px;\">" + Html.esc(words(n))
-                + " <a id=\"other_families_link\" rel=\"nofollow\" href=\"" + Html.escAttr(href) + "\">" + Html.esc(linkWords(n)) + "</a>.</p>";
+            return "<p id=\"other_families\" class=\"result_count\" style=\"margin:0; font-size:15px; font-weight:bold;\">" + Html.esc(words(n))
+                + " <a id=\"other_families_link\" rel=\"nofollow\" href=\"" + Html.escAttr(href) + "\">" + Html.esc(linkWords(n)) + "</a>."
+                + (tail == null ? "" : tail) + "</p>";
         } catch (Exception e) {
             s_log.warn("html() e:" + e);
             return "";

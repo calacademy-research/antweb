@@ -778,6 +778,25 @@ public class Geolocale extends LocalityOverview implements SpeciesListable, Coun
           + " where rc.island = 1" + status;
     }
 
+    /**
+     * The specimens of regions and subregions as their pages count them since 2026-12-24 (Brian Fisher: the place page
+     * equals the search, one rule for every kind of place; PlaceSpecimens): one row (k = region or subregion id, code)
+     * for every specimen collected in one of its valid countries, whatever its name or status; the caller keeps ants
+     * that are not red-flagged (PlaceSpecimens.counted). A specimen can come twice (an island and its country in the
+     * same subregion): count distinct codes. rFilter and the two tables as in regionSpecimensSql, which stays the rule
+     * of the LIST rows of a region (the Specimens column of its species list: names on its countries' lists).
+     */
+    public static String regionPlaceSpecimensSql(String rFilter, String byCountry, String byIsland) {
+      String rc = "(" + regionCountriesSql(rFilter) + ")";
+      return "select rc.rid k, s.code code from " + rc + " rc"
+          + " join " + byCountry + " s on s.country = rc.cname"
+          + " where rc.island = 0"
+          + " union all"
+          + " select rc.rid k, s.code code from " + rc + " rc"
+          + " join " + byIsland + " s on s.island_country = rc.cname"
+          + " where rc.island = 1";
+    }
+
     // Images of each taxon on the list (geolocale_taxon.image_count, "N Images" on the place's image
     // pages): since 2026-10-20 only the images of the specimens of this place (before: of all
     // specimens of the name, anywhere), the same specimens as the list's specimen counts (regions and

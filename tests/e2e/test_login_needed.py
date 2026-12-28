@@ -62,7 +62,7 @@ def _visitor(url):
 ])
 def test_a_visitor_opens_a_taxon_field_guide(url):
     r = _visitor(url)
-    assert re.search(r"<title>\s*Field Guide - AntWeb\s*</title>", r.text), f"{url}: not the field guide"
+    assert re.search(r"<title>\s*Field Guide \w[^<]*- AntWeb\s*</title>", r.text), f"{url}: not the field guide"
     assert "mystrium" in r.text.lower()
     assert 'id="visitor_limit_note"' not in r.text, "a small genus is told it was cut"
 
@@ -91,7 +91,7 @@ def test_a_visitor_opens_the_maps_by_species(url):
     if "Simultaneous map comparison limit exceeded" in r.text:
         pytest.skip("two map comparisons at a time for visitors")
     assert classify(r).category == "ok", f"{url}: {classify(r)}"
-    assert "<h2>Map Comparison for " in r.text and 'name="userName"' not in r.text, f"{url}: not the maps page"
+    assert "<h2>Maps by " in r.text and 'name="userName"' not in r.text, f"{url}: not the maps page"
 
 
 def test_a_large_taxon_is_cut_for_a_visitor_and_says_so():

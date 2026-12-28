@@ -14,6 +14,25 @@ public final class SearchLinks {
 
     private SearchLinks() { }
 
+    /** The Images page of a taxon the search was opened from (pageToolLinks.jsp); kept from view to view, so every
+     *  view links back to it (searchSummary.jsp; the Navigator, 27 Dec 2026: there was no way back). */
+    public static final String IMAGES_PAGE = "imagesPage";
+
+    /** The address of an images page of this site without its domain ("images.do?genus=..."), from a page's full
+     *  address or from the parameter; null for anything else, so the link never leaves the site. */
+    public static String imagesPage(String target) {
+        if (target == null || target.length() > 600) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "(?:https?://[A-Za-z0-9.:-]+)?/?(images\\.do\\?[A-Za-z0-9=&%+._~()*,-]+)").matcher(target);
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /** "&imagesPage=..." for a link from an images page, "" from any other page. */
+    public static String imagesPageParam(String target) {
+        String page = imagesPage(target);
+        return page == null ? "" : "&" + IMAGES_PAGE + "=" + java.net.URLEncoder.encode(page, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
      *  The sort (sortBy, sortOrder) is kept, and so is imagesFrom (Compare images and View images share it); one (View
      *  images, "Show: One per species | All specimens", 2026-12-22) is View images' own: the tool bar writes a choice
@@ -25,7 +44,7 @@ public final class SearchLinks {
      *  search said "This search also has: one = 1" and forced the next search to one per species): one, imagesFrom,
      *  fourth, imgView; the field guide's options are left out of every link (without()). */
     static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType",
-        "one", "imagesFrom", "fourth", "imgView");
+        "one", "imagesFrom", "fourth", "imgView", IMAGES_PAGE, CompareImages.NAMES_VIEW, CompareImages.VIEW_CASTE);
 
     /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
     private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");
@@ -92,6 +111,35 @@ public final class SearchLinks {
     }
 
     /**
+     * The same search and view with the red-flagged specimens alone (the line's second link, 27 Dec 2026: "show them"
+     * leads to thousands of specimens without a way to the three): the option "Only red-flagged" of the search form.
+     */
+    public static String onlyRedFlagged(String query) {
+        String rest = without(query, Set.of("redFlagOption", "page"), false);
+        return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY;
+    }
+
+    /**
+     * The same search and view for another name (OldNameNote: the current valid name of an old one): the query without
+     * its names and its page, with the genus, species and subspecies of this name.
+     */
+    public static String withName(String query, String prettyName) {
+        String[] w = prettyName.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+        StringBuilder q = new StringBuilder(without(query, NAME_PARAMS, false));
+        String[] boxes = {"genus", "species", "subspecies"};
+        for (int i = 0; i < w.length && i < boxes.length; i++) {
+            if (q.length() > 0) q.append('&');
+            q.append(boxes[i]).append('=').append(java.net.URLEncoder.encode(w[i], java.nio.charset.StandardCharsets.UTF_8))
+             .append('&').append(boxes[i]).append("SearchType=equals");
+        }
+        return q.toString();
+    }
+
+    /** Every parameter that names a taxon, and the page and ticks that go with the names. */
+    private static final Set<String> NAME_PARAMS = Set.of("name", "searchType", "allName", "allSearchType", "ticked", "chosen", "page",
+        "subfamily", "subfamilySearchType", "genus", "genusSearchType", "species", "speciesSearchType", "subspecies", "subspeciesSearchType");
+
+    /**
      * The same search narrowed to some of its specimens, listed by specimen (the links of the Species list's
      * "Unidentified material" and of "show them", 23 Dec 2026): the query without its view, with the criteria given
      * in place of those it had for the same fields (SearchTally: species equals "(indet)", a genus, a name), and
@@ -122,6 +170,7 @@ public final class SearchLinks {
         if (Output.COMPARE_IMAGES.equals(output)) return "compareImages";
         if (Output.MAP_SPECIMEN.equals(output) || Output.MAP_LOCALITY.equals(output)) return "map";
         if (Output.FIELD_GUIDE.equals(output)) return "fieldGuide";
+        if (Output.isPlaceRows(output)) return output;
         boolean byTaxon = resultRank != null && !resultRank.isEmpty() && !ResultRank.SPECIMEN.equals(resultRank);
         return byTaxon ? "species" : "list";
     }
@@ -137,6 +186,8 @@ public final class SearchLinks {
         if ("compareImages".equals(view)) return "Compare images";
         if ("map".equals(view)) return "Map";
         if ("fieldGuide".equals(view)) return "Field guide";
+        if (Output.LOCALITIES.equals(view)) return "Localities";
+        if (Output.COLLECTIONS.equals(view)) return "Collections";
         if ("species".equals(view)) {
             if ("genus".equals(resultRank)) return "Genus list";
             if ("subfamily".equals(resultRank)) return "Subfamily list";

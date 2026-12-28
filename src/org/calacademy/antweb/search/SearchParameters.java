@@ -63,11 +63,13 @@ public final class SearchParameters extends AdvancedSearchForm {
         types = asForm.getTypes();
         imagesOnly = asForm.getImagesOnly();
         redFlagOption = asForm.getRedFlagOption();
+        coordinates = asForm.getCoordinates();
         country = asForm.getCountry();
         bioregion = asForm.getBioregion();
         adm1 = asForm.getAdm1();
         typeDesignation = asForm.getTypeDesignation();
         typeOf = asForm.getTypeOf();
+        typeCategory = asForm.getTypeCategory();
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
         places = asForm.getPlaces();
@@ -185,12 +187,14 @@ public final class SearchParameters extends AdvancedSearchForm {
         types = null;
         imagesOnly = null;
         redFlagOption = null;
+        coordinates = null;
         project = null;
         geolocaleId = 0;
         country = null;
         adm1 = null;
         typeDesignation = null;
         typeOf = null;
+        typeCategory = null;
         adm2 = null;
         adm2s = null;
         localityName = null;
@@ -301,6 +305,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         + ", adm1=" + adm1
         + ", typeDesignation=" + typeDesignation
         + ", typeOf=" + typeOf
+        + ", typeCategory=" + typeCategory
         + ", adm2=" + adm2
         + ", localityName=" + localityName
         + ", localityCode=" + localityCode

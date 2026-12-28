@@ -70,6 +70,15 @@ public class UtilDataAction extends AntwebAction {
     }
 
 
+    /** The question of the confirmation page in plain words where a place page links to the job; else its name. */
+    static String question(String action, int num, String country) {
+        Geolocale place = num > 0 && country == null ?   // the job goes by the country when the address has one
+             GeolocaleMgr.getGeolocale(num) : null;
+        if (place != null && "genGoogleMapFunction".equals(action)) return "Draw the map of " + place.getName() + " again from today's specimens.";
+        if (place != null && "delGoogleMapFunction".equals(action)) return "Clear the stored map of " + place.getName() + ".";
+        return "Run data job: " + action;
+    }
+
     public ActionForward execute(ActionMapping mapping, ActionForm form,
         HttpServletRequest request, HttpServletResponse response) {
                          
@@ -120,7 +129,7 @@ public class UtilDataAction extends AntwebAction {
         // From a browser, a job runs only by POST (CSRF-checked); a GET link shows a Run button.
         // The Scheduler's own GET calls carry the secureCode and go straight through.
         if (!isScheduler) {
-            ActionForward confirm = PostOnly.confirm(request, mapping, "Run data job: " + action);
+            ActionForward confirm = PostOnly.confirm(request, mapping, question(action, theForm.getNum(), theForm.getParam()));
             if (confirm != null) return confirm;
         }
 
@@ -674,8 +683,10 @@ public class UtilDataAction extends AntwebAction {
                 // Since 2026-10-30 also: the genera and subfamilies rule of 2026-10-30 (CountInvariants.GENERA_RULE_LOG; sets 2 and 3 counted by it).
                 // Since 2026-11-09 also: the adm1 rule of 2026-11-09 (B26 fixed: an adm1 by its country and name; CountInvariants.ADM1_RULE_LOG), and the image numbers above leave out red-flagged specimens (StatisticsDb.RED_FLAG_IMAGES_RULE_LOG).
                 LogMgr.appendLog("compute.log", "  Set 4 done (" + CountInvariants.RULES_LOG + "; " + StatisticsDb.ANT_IMAGES_RULE_LOG
-                    + "; " + CountInvariants.COUNTING_RULES_LOG + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG
+                    + "; " + CountInvariants.COUNTING_RULES_LOG + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG + "; " + CountInvariants.PLACE_SPECIMENS_RULE_LOG
                     + "; " + StatisticsDb.RED_FLAG_IMAGES_RULE_LOG + ")", true);
+                // place pages say that their stored numbers were counted since this server started (PlaceSpecimens, 2026-12-24)
+                org.calacademy.antweb.home.PlaceSpecimens.dailyUpdateCounted();
                 // message += " " + doAction("calcEndemic", form, accessLogin, accessGroup, connection, request, mapping);
                 // message += " " + doAction("calcIntroduced", form, accessLogin, accessGroup, connection, request, mapping);
             }
@@ -1115,7 +1126,9 @@ public class UtilDataAction extends AntwebAction {
               ObjectMapDb objectMapDb = new ObjectMapDb(connection);
               objectMapDb.deleteMap("geolocale_id = " + id);                 
           }
-          message = "Map deleted for geolocale id:" + id;
+          Geolocale place = id > 0 ? GeolocaleMgr.getGeolocale(id) : null;
+          message = place == null ? "Map deleted for geolocale id:" + id
+              : "The stored map of " + Html.esc(place.getName()) + " is cleared. Back to " + place.getTag() + ".";
         }
 
         if (action.contains("genGoogleMapFunction")) {
@@ -1164,8 +1177,7 @@ public class UtilDataAction extends AntwebAction {
               if (map != null) {
                 ObjectMapDb objectMapDb = new ObjectMapDb(connection);     
                 objectMapDb.setGeolocaleMap(geolocale.getId(), map);                     
-                message = "title:" + Html.esc(map.getTitle()) + " subtitle:" + Html.esc(map.getSubtitle()) + " info:" + Html.esc(map.getInfo())
-                    + " googleMapFunction.length:" + (map.getGoogleMapFunction() == null ? 0 : map.getGoogleMapFunction().length());
+                message = "The map of " + Html.esc(geolocale.getName()) + " is drawn again. Back to " + geolocale.getTag() + ".";
               } else {
                 message = "No map made for " + Html.esc(geolocale.getName()) + ".";
               }

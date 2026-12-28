@@ -83,6 +83,8 @@
     <button type="button" class="af_example" data-fill='{"places":"Comoros\nMayotte","output":"speciesList"}'>Species of Comoros and Mayotte</button>
     <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
     <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
+    <%-- the type search finds a type under the name it was described with (Brian 2026-12-26, D-709) --%>
+    <button type="button" class="af_example" id="af_example_synonym" data-fill='{"typeOf":"Iridomyrmex itoi","output":"list"}'>Type specimen of a junior synonym: Iridomyrmex itoi, now Ochetellus glaber</button>
     <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
     <button type="button" class="af_example" id="af_example_codes" data-fill='{"specimenCode":"CASENT0005966\nCASENT0101240\nCASENT0101670\nCASENT0104561\nCASENT0103190","output":"viewImages"}'>Images of five specimens by code</button>
     <button type="button" class="af_example" id="af_example_names" data-fill='{"name":"Mystrium rogeri\nMystrium mysticum\nMystrium camillae\nMystrium voeltzkowi","output":"compareImages"}'>Compare four Mystrium species</button>
@@ -118,8 +120,19 @@
              name they carry today (TypeOf). Several names: separated by commas. --%>
         <div class="af_row"><label for="af_typeof">Type of (protonym)</label>
           <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
-          <span class="af_hint" id="af_typeof_hint">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</span></div>
+          <span class="af_hint" id="af_typeof_hint">The name as first described, or a later combination of it, without subgenus, var. or subsp.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
+        <%-- Type category, 2026-12-24 (Brian Fisher): the categories of a type status as written (TypeStatus),
+             worked out from the text; the third is the species page's "Type status requires review"; the fourth, 2026-12-26 (D-704), is found here only. --%>
+        <div class="af_row"><label for="af_typecategory">Type category</label>
+          <select id="af_typecategory" name="typeCategory" aria-describedby="af_typecategory_hint">
+            <option value="">Any</option>
+            <option value="A">Name-bearing type (holotype, lectotype, neotype, syntype)</option>
+            <option value="B">Other type material (paratype, paralectotype)</option>
+            <option value="C">Type status requires review (historical or uncertain designation)</option>
+            <option value="D">Historical type label &#8212; not type material</option>
+          </select>
+          <span class="af_hint" id="af_typecategory_hint">Counted as type specimen records: name-bearing types and other type material.</span></div>
       </fieldset>
 
       <fieldset>
@@ -337,15 +350,26 @@ function afPrefill(form, search, noteBox) {
                 isIgnoreInsufficientCriteria: 1, collGroupOpen: 1, specGroupOpen: 1, geoGroupOpen: 1, typeGroupOpen: 1,
                 // how a view shows things and the marks of a ticked view are never criteria (22 Dec 2026: "This search
                 // also has: one = 1" forced the next search to one per species)
-                one: 1, imagesFrom: 1, fourth: 1, imgView: 1, fgNames: 1, fgImaged: 1, fgCaste: 1, ticked: 1, allName: 1, allSearchType: 1, ciBack: 1};
+                one: 1, imagesFrom: 1, fourth: 1, imgView: 1, fgNames: 1, fgImaged: 1, fgCaste: 1, ticked: 1, allName: 1, allSearchType: 1, ciBack: 1, imagesPage: 1, namesView: 1, viewCaste: 1};
     var params = new URLSearchParams(search), values = {}, filled = 0, kept = [];
     params.forEach(function (v, k) { if (v !== "" && !(k in values)) values[k] = v; });
+    // a criterion without a field goes along hidden, and the note says it in these words (null: it is not named)
+    function keep(name, v, words) {
+        var hidden = document.createElement("input");
+        hidden.type = "hidden"; hidden.name = name; hidden.value = v; hidden.className = "af_kept";
+        form.appendChild(hidden);
+        if (words !== null) kept.push([name, words]);
+    }
     function baseOf(name) { return name === "searchType" ? "name" : name.replace(/SearchType$/, ""); }
     // a list of codes from the classic form's boxes or a link (one a line) in a one-line field: a text field drops the
     // line breaks (two codes became one), so they become commas, which the search reads as the same list
     var oneLineLists = {collectionCode: 1, localityCode: 1};
     Object.keys(values).forEach(function (name) {
         var v = values[name];
+        // "none" is a criterion here (the link "specimens without coordinates" of a map, D-719), not an empty value
+        if (name === "coordinates" && v === "none") { keep(name, v, "only specimens without coordinates"); return; }
+        // the species itself (the type links of a species page, AdvancedSearch.buildWhere)
+        if (name === "subspecies" && v === "none") { keep(name, v, "the species itself, without its subspecies"); return; }
         if (skip[name] || v === "off" || v === "none" || (name === "statusSet" && v === "all") || (name === "uploadId" && v === "0")) return;
         var isType = name === "searchType" || /SearchType$/.test(name);
         if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
@@ -375,10 +399,7 @@ function afPrefill(form, search, noteBox) {
             return;
         }
         if (el) { el.value = v; if (el.type !== "hidden") filled++; return; }
-        var hidden = document.createElement("input");
-        hidden.type = "hidden"; hidden.name = name; hidden.value = v; hidden.className = "af_kept";
-        form.appendChild(hidden);
-        if (!isType) kept.push([name, v]);
+        keep(name, v, isType ? null : v);
     });
     // a list by species or by genus reopens as that list (a list by subfamily has no choice here: Specimens)
     var rankViews = {species: "speciesList", genus: "genusList"};

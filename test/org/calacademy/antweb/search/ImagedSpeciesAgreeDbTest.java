@@ -188,11 +188,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
         assertEquals(expected(3), chooser);
         // the chooser's line and One per species say where their numbers are counted (production review, 23 Dec 2026)
-        assertEquals("28 specimens \u00b7 13 species with images, from all of AntWeb", chooserLine(null));
+        assertEquals("28 specimens in this search \u00b7 13 taxa with images, from all of AntWeb", chooserLine(null));
         String[] oneAll = new String[1];
         assertEquals("One per species and All specimens, both from all of AntWeb: the same species", rows.keySet(), onePerSpecies("all", oneAll));
-        assertEquals("13 species with images, one specimen each, from all of AntWeb", oneAll[0]);
-        assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals("13 taxa with images, from all of AntWeb \u00b7 One specimen per taxon \u00b7 13 with images from this search", oneAll[0]);
+        assertEquals("13 taxa with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(15, sum(chooser));
     }
 
@@ -205,11 +205,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the chooser and the Imaged column of the Species list (a label image alone is not an image of the ant)", chooser, list);
         String[] one = new String[1];
         assertEquals("One per species shows the names the other views count", chooser.keySet(), onePerSpecies("search", one));
-        assertEquals("13 species with images, one specimen each", one[0]);
+        assertEquals("13 taxa with images \u00b7 One specimen per taxon", one[0]);
         assertEquals(chooser(null).keySet(), onePerSpecies("all", one));
         assertEquals(expected(2), chooser);
-        assertEquals("28 specimens \u00b7 13 species with images", chooserLine("search"));
-        assertEquals("13 species with images \u00b7 14 specimens with images", rowsLine("search"));
+        assertEquals("28 specimens \u00b7 13 taxa with images", chooserLine("search"));
+        assertEquals("13 taxa with images \u00b7 14 specimens with images", rowsLine("search"));
         assertTrue(line[0], line[0].contains(" \u00b7 13 with images"));
     }
 
@@ -232,7 +232,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the Species list", here, speciesList(new String[1]));
         assertEquals("the chooser, all of AntWeb", all, chooser(null));
         assertEquals("the rows page, all of AntWeb", all, rows("all"));
-        assertEquals("15 species with images \u00b7 17 specimens with images", rowsLine("search"));
+        assertEquals("15 taxa with images \u00b7 17 specimens with images", rowsLine("search"));
     }
 
     /**
@@ -326,7 +326,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         for (String from : new String[] {null, "search"}) assertFalse(chooser(from).containsKey("mystrium labelonly"));
         for (String from : new String[] {"all", "search"}) assertFalse(rows(from).containsKey("mystrium labelonly"));
         assertFalse(speciesList(new String[1]).containsKey("mystrium labelonly"));
-        assertTrue(rowsLine("search"), rowsLine("search").startsWith("13 species with images"));
+        assertTrue(rowsLine("search"), rowsLine("search").startsWith("13 taxa with images"));
     }
 
     /** A species of the search imaged only elsewhere counts with All of AntWeb on both pages, and with This search on none. */
@@ -338,7 +338,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(Integer.valueOf(1), chooser.get("mystrium elsewhere"));
         assertEquals(chooser, rows);
         assertEquals(14, chooser.size());
-        assertEquals("14 species with images \u00b7 16 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals("14 taxa with images \u00b7 16 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(expected(2), chooser("search"));
         assertEquals(expected(2), rows("search"));
     }
@@ -357,9 +357,9 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals("the rows page still shows the imaged specimen", Integer.valueOf(1), rows.get("mystrium (indet)"));
             String[] line = new String[1];
             assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(f, line));
-            assertEquals("13 species with images, one specimen each" + (from == null ? ", from all of AntWeb" : ""), line[0]);
-            assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
-            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images" + (from == null ? ", from all of AntWeb" : "")));
+            assertEquals("13 taxa with images" + (from == null ? ", from all of AntWeb" : "") + " \u00b7 One specimen per taxon" + (from == null ? " \u00b7 13 with images from this search" : ""), line[0]);
+            assertTrue(rowsLine(f), rowsLine(f).startsWith("13 taxa with images \u00b7 "));
+            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 taxa with images" + (from == null ? ", from all of AntWeb" : "")));
         }
         // the Species list (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): "(indet)" is not a row of
         // its species; its imaged specimen is in the Unidentified material under them (SearchTally)
@@ -373,5 +373,119 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("Mystrium (indet)", tally.unidentified.get(0).name);
         assertEquals(1, tally.unidentified.get(0).imaged);
         assertEquals(3, tally.unidentified.get(0).specimens);
+    }
+
+    /** One caste of View images (Brian Fisher, 25 Dec 2026, D-699): the caste read in SQL is the one read in Java for
+     *  every form of the field, each button's number is what its page shows, and the castes add up to All. */
+    @SuppressWarnings("unchecked")
+    public void testOneCasteOfViewImages() throws Exception {
+        String[][] castes = {{"sp01a", "Queen", null}, {"sp02a", "queen", "ergatoid"}, {"sp03a", "worker", "Major/Soldier"}, {"sp04a", " male ", ""},
+            {"sp05a", null, null}, {"sp06a", "larva", "major"}, {"eq2", "queen", null}, {"eq5", "queen", null}};
+        for (String[] c : castes) {
+            exec(connection, "update specimen set caste = " + (c[1] == null ? "null" : "'" + c[1] + "'") + ", subcaste = " + (c[2] == null ? "null" : "'" + c[2] + "'") + " where code = '" + c[0] + "'");
+            try (java.sql.Statement st = connection.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery("select " + CompareImages.CASTE_KEY_SQL + " from specimen sp where sp.code = '" + c[0] + "'")) {
+                rs.next();
+                assertEquals(c[0], CompareImages.casteKey(c[1], c[2]), rs.getString(1));
+            }
+        }
+        for (String from : new String[] {null, "all"})
+            for (String one : new String[] {"0", "1"}) {
+                AdvancedSearch every = search();
+                Map<String, Object> all = data(every.viewImages(1, one, from));
+                Map<String, Object> counts = (Map<String, Object>) all.get("casteCounts");
+                String at = "from " + from + ", one " + one + ": " + counts;
+                assertEquals("all", all.get("viewCaste"));
+                assertEquals(at, ((List<Object>) all.get("rows")).size(), ((Number) counts.get("all")).intValue());
+                int sum = 0;
+                for (String caste : CompareImages.CASTE_CHOICES) {
+                    AdvancedSearch search = search();
+                    search.setViewCaste(caste);
+                    Map<String, Object> data = data(search.viewImages(1, one, from));
+                    List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+                    assertEquals(at + " " + caste, ((Number) counts.get(caste)).intValue(), rows.size());
+                    assertEquals("the buttons keep their numbers", counts, data.get("casteCounts"));
+                    for (Map<String, Object> row : rows) assertEquals(at, caste, row.get("caste"));
+                    sum += rows.size();
+                }
+                if ("0".equals(one)) assertEquals(at, ((Number) counts.get("all")).intValue() - 2, sum);   // sp05a, sp06a: no caste, a larva
+            }
+        // eques has a worker and a queen: One per species shows its queen when queens are chosen
+        AdvancedSearch queens = search();
+        queens.setViewCaste("queen");
+        assertEquals("3 taxa with images, from all of AntWeb \u00b7 One queen per taxon", data(queens.viewImages(1, "1", null)).get("countLine"));
+    }
+
+    /** A caste with no images in the search: the page says so; it is not looked for in all of AntWeb (code review, 25 Dec 2026). */
+    public void testACasteWithoutImagesInTheSearch() throws Exception {
+        exec(connection, "update specimen set caste = if(code = 'eq5', 'queen', 'worker')");   // the one queen is of the Comoros
+        for (String from : new String[] {null, "search"}) for (String one : new String[] {"0", "1"}) {
+            if (from == null && "1".equals(one)) continue;   // One per species opens with all of AntWeb
+            AdvancedSearch search = search();
+            search.setViewCaste("queen");
+            Map<String, Object> data = data(search.viewImages(1, one, from));
+            assertEquals("No queen with images.", data.get("countLine"));
+            assertEquals(0, ((List<?>) data.get("rows")).size());
+            assertEquals("the buttons are of this search", 0, ((Number) ((Map<?, ?>) data.get("casteCounts")).get("queen")).intValue());
+        }
+    }
+
+    /** The switch Names: Valid | Curated | All specimen names (Brian Fisher, 27 Dec 2026, D-715: the Images page of
+     *  Eburopone said 17 species, View images and Compare images 32): the number on each button is what its choice
+     *  shows, on both views, from this search and from all of AntWeb; another choice does not change the numbers. */
+    @SuppressWarnings("unchecked")
+    public void testTheNamesSwitch() throws Exception {
+        for (String mg : new String[] {"mg01", "mg02", "mg03"}) {   // morphospecies, imaged; mg01 and mg02 on a curator's list
+            specimen(mg + "a", mg, null, "Madagascar", "h");
+            exec(connection, "update specimen set status = 'morphotaxon' where species = '" + mg + "'");
+        }
+        exec(connection, "insert into geolocale_taxon (geolocale_id, taxon_name, source) values (1, '" + SUB + "mystrium mg01', 'curator')");
+        exec(connection, "insert into project (project_name) values ('someants')");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('someants', '" + SUB + "mystrium mg02', 'speciesList')");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('allantwebants', '" + SUB + "mystrium mg03', 'speciesList')");
+        exec(connection, "update specimen set status = 'indetermined' where species = '(indet)'");
+        // a valid fossil: Valid and Curated are living species, as on every list (D-LST-1); mg03 is on a system list only,
+        // which is no curator's entry (ListView.vettedCondition)
+        specimen("amber1", "succineum", null, "Madagascar", "h");
+        exec(connection, "replace into taxon (taxon_name, taxarank, status, subfamily, genus, species, fossil) values ('" + SUB + "mystrium succineum', 'species', 'valid', '" + SUB + "', 'mystrium', 'succineum', 1)");
+        Map<String, Integer> numbers = new TreeMap<>(Map.of("valid", 13, "curated", 15, "all", 17));
+        for (String from : new String[] {"search", "all"}) for (String choice : new String[] {null, "valid", "curated", "all", "nonsense"}) {
+            String shown = "valid".equals(choice) || "curated".equals(choice) ? choice : "all";
+            for (String one : new String[] {"1", "0", "compare"}) {
+                String at = from + " " + choice + " " + one;
+                AdvancedSearch search = search();
+                search.setNamesView(choice);
+                CompareImages compare = "compare".equals(one) ? search.compareImages(1, from) : search.viewImages(1, one, from);
+                assertEquals(at, numbers, new TreeMap<>(compare.getNamesCounts()));
+                assertEquals(at, shown, compare.getNamesChoice());
+                Map<String, Object> data = data(compare);
+                java.util.Set<String> names = new java.util.TreeSet<>();
+                for (Map<String, Object> row : (List<Map<String, Object>>) data.get("compare".equals(one) ? "chooser" : "rows")) names.add(String.valueOf(row.get("name")));
+                assertEquals(at + " " + names, numbers.get(shown).intValue(), names.size());
+            }
+        }
+        // one caste: the numbers of the names with an image of that caste
+        exec(connection, "update specimen set caste = 'queen' where code in ('mg01a', 'mg03a', 'sp01a')");
+        AdvancedSearch queens = search();
+        queens.setViewCaste("queen");
+        assertEquals(new TreeMap<>(Map.of("valid", 1, "curated", 2, "all", 3)), new TreeMap<>(queens.viewImages(1, "1", "search").getNamesCounts()));
+    }
+
+    /** No switch where it changes nothing (every name is valid), and none on a pasted list of codes. */
+    public void testNoNamesSwitchWhereItChangesNothing() throws Exception {
+        assertNull(search().viewImages(1, "1", "search").getNamesCounts());
+        AdvancedSearch codes = search();
+        codes.setSpecimenCode("sp01a, sp02a");
+        codes.setSpecimenCodeSearchType("equals");
+        codes.setNamesView("valid");
+        assertNull(codes.viewImages(1, null, null).getNamesCounts());
+        // a choice without images: the switch stays, so there is a way back
+        exec(connection, "update specimen set status = 'morphotaxon'");
+        AdvancedSearch none = search();
+        none.setNamesView("valid");
+        CompareImages empty = none.viewImages(1, "1", "search");
+        assertEquals(0, empty.imageCount());
+        assertEquals(Integer.valueOf(0), empty.getNamesCounts().get("valid"));
+        assertEquals(Integer.valueOf(13), empty.getNamesCounts().get("all"));
     }
 }

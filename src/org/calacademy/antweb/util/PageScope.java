@@ -4,10 +4,10 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * What a page is about, read from its own address and never from the HTTP session (2026-12-21): the kind of place
+ * What a page is about, read from its own address and never from the HTTP session (2026-12-21; the shot view also from the cookie thumbs, 2026-12-26): the kind of place
  * its parameters name (placeKind: the order OverviewMgr.findOverview resolves them in; null when the address names
  * no place, and the page is then about All AntWeb or about no place at all), the shot view of the images pages
- * (imgView=h, p, d or a; Head when absent) and their caste (caste=; all castes when absent), the heading of the
+ * (imgView=h, p, d or a; when absent the visitor's last choice from the View menu, else Head) and their caste (caste=; all castes when absent), the heading of the
  * names with no image, which names the caste chosen, and the place parameters to carry through a redirect
  * (placeQuery) or a form (hiddenFields).
  * Until then the place and the caste were kept in the session and the shot view in a cookie, so a second browser
@@ -82,6 +82,23 @@ public final class PageScope {
         return "h";
     }
 
+    /**
+     * The shot view to show: the one the address names (imgView=), else the visitor's own last choice from the View
+     * menu (remembered: the cookie thumbs), else Head. From 2026-12-21 to 2026-12-26 the images pages ignored the
+     * remembered choice, and a visitor who always wants "All" had to choose it on every page (Brian Fisher and a
+     * curator, 26 Dec 2026). A link that names a shot shows that shot to everybody.
+     */
+    public static String shot(String imgView, String remembered) {
+        return namesShot(imgView) ? shot(imgView) : shot(remembered);
+    }
+
+    /** Whether the parameter names one of the four shot views. */
+    public static boolean namesShot(String imgView) {
+        if (imgView == null) return false;
+        String v = imgView.trim().toLowerCase();
+        return "h".equals(v) || "p".equals(v) || "d".equals(v) || "a".equals(v);
+    }
+
     public static String shotName(String shot) {
         String v = shot(shot);
         if ("p".equals(v)) return "Profile";
@@ -97,15 +114,29 @@ public final class PageScope {
     }
 
     /**
-     * "Species with no image in AntWeb (1,482)"; with a caste chosen "Species with no male image in AntWeb (1,482)".
-     * casteDisplay: the caste's display name, or null or "default" for all castes.
+     * "Taxa with no image in AntWeb (1,482)" (species, subspecies and morphospecies, D-732); with a caste chosen "Taxa with no male image in AntWeb (1,482)".
+     * casteDisplay: the caste's display name, or null or "default" for all castes. choice: the view of the list
+     * (noImageWord); taxaCounted: the number counts the taxa alone and the other names are said apart.
      */
-    public static String noImageHeading(String pluralRank, String casteDisplay, int count) {
+    public static String noImageHeading(String pluralRank, String casteDisplay, int count, String choice, boolean taxaCounted) {
         String which = "";
         if (casteDisplay != null && !casteDisplay.trim().isEmpty() && !"default".equalsIgnoreCase(casteDisplay.trim())) {
             which = casteDisplay.trim().toLowerCase() + " ";
         }
-        return pluralRank + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
+        return ("Species".equalsIgnoreCase(pluralRank) ? noImageWord(choice, taxaCounted) : pluralRank) + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
+    }
+
+    /**
+     * The word for the species rows of a view (D-TAX-1): Valid and Fossil hold no morphospecies; Curated, or a page
+     * without views, taxa; All specimen names, Not curated and the lists with views of their own hold names that are no
+     * taxa ("(indet)", unrecognized), so names, unless only the taxa are counted.
+     */
+    static String noImageWord(String choice, boolean taxaCounted) {
+        if (taxaCounted || choice == null) return "Taxa";
+        String view = org.calacademy.antweb.StatusSet.listChoice(choice);
+        if (org.calacademy.antweb.StatusSet.LIST_VALID.equals(view)) return "Valid species and subspecies";
+        if (org.calacademy.antweb.StatusSet.LIST_FOSSIL.equals(view)) return "Fossil species and subspecies";
+        return org.calacademy.antweb.StatusSet.LIST_VETTED.equals(view) ? "Taxa" : "Names";
     }
 
     /**

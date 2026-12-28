@@ -198,7 +198,9 @@ if (size < 1) { %>
     // session list holds every row, of which this page shows listFirst .. limit
     int imagedSpecimenCount = 0;
     int rowIndex = 0;
+    java.util.Set<String> shownStatuses = new java.util.HashSet<>();   // of the rows of this page, for the key of the icons
     for (Taxon t : taxonChildren) {
+      if (rowIndex >= listFirst && rowIndex <= limit && t.getStatus() != null) shownStatuses.add(t.getStatus());
       // imaged: an image of the ant, a label image alone does not count (ImageCounts.isImaged; 23 Dec 2026)
       if (rowIndex >= listFirst && rowIndex <= limit && org.calacademy.antweb.ImageCounts.isImaged(t)) ++imagedSpecimenCount;
       ++rowIndex;
@@ -209,7 +211,9 @@ if (size < 1) { %>
     int countTotal = searchPaging != null ? searchPaging.getTotal() : listSize;
     int countFirst = (searchPaging != null ? numberOffset : listFirst) + 1;
     int countLast = searchPaging != null ? numberOffset + listSize : Math.min(listFirst + SearchPaging.PAGE_SIZE, listSize);
-    String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount);
+    // the search's own number with images when the list has more than one page (24 Dec 2026: "5 of these with
+    // images" was the first 200 rows, where the search had 183)
+    String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount, searchPaging != null ? searchPaging.getImaged() : -1);
     // a search cut at its limit says so at the end of the line (it was "(Search Results truncated due to result set size).")
     if (request.getAttribute("resultTruncatedAt") instanceof Integer) countLine = ResultCounts.truncated(countLine, (Integer) request.getAttribute("resultTruncatedAt"));
     boolean oldToolPage = "map".equals(mode) || "compare".equals(mode);   // the old prepare pages keep their heading
@@ -239,7 +243,26 @@ if (size < 1) { %>
 </div>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
+<%-- What the icons beside the names mean, those on this page only (production review, 26 Dec 2026: the red round icon
+     of a specimen identified only to genus read as a red flag). The words of the species list's key (tt_key).
+     At the left of the line of "Sort by", so that the list starts no lower. --%>
+<% if (!oldToolPage && (shownStatuses.contains(Status.VALID) || shownStatuses.contains(Status.MORPHOTAXON) || shownStatuses.contains(Status.INDETERMINED) || shownStatuses.contains(Status.UNIDENTIFIABLE) || shownStatuses.contains(Status.UNRECOGNIZED))) { %>
+<style>
+/* over the list's header (specimen_list_header has a white background); on a phone the header is wider than the screen */
+#specimen_icon_key { position:relative; z-index:1; float:left; font-size:12px; line-height:1.5; color:#555; margin:5px 12px 0 0; }
+@media (max-width: 700px) { #specimen_icon_key { float:none; margin:4px 0; } }
+</style>
+<p id="specimen_icon_key">Key:<%
+     if (shownStatuses.contains(Status.VALID)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<% }
+     if (shownStatuses.contains(Status.MORPHOTAXON)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies<% }
+     if (shownStatuses.contains(Status.INDETERMINED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species<% }
+     if (shownStatuses.contains(Status.UNIDENTIFIABLE)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/unidentifiable.jpg" width="11" height="12" alt=""> unidentifiable name<% }
+     if (shownStatuses.contains(Status.UNRECOGNIZED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %></p>
+<% } %>
+    <%-- aw-say-scroll: on a phone a line says that the list scrolls sideways (common/responsive.js) --%>
+    <div class="aw-say-scroll">
     <%@include file="/specimenReport.jsp" %> 
+    </div>
 <%@ include file="/search/searchPager.jsp" %>
 <% } %> 
 

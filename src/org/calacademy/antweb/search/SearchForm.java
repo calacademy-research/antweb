@@ -64,6 +64,15 @@ public class SearchForm extends ActionForm {
         this.imagesOnly = imagesOnly;
     }
 
+    // coordinates=none: only specimens without coordinates, the link of the line over a map (MapCounts, D-719)
+    public String coordinates;
+    public String getCoordinates() {
+        return this.coordinates;
+    }
+    public void setCoordinates(String coordinates) {
+        this.coordinates = coordinates;
+    }
+
     public String getRedFlagOption() {
         return this.redFlagOption;
     }
@@ -113,6 +122,7 @@ public class SearchForm extends ActionForm {
         this.taxonName = "";
         this.imagesOnly = null;
         this.redFlagOption = null;
+        this.coordinates = null;
         this.types = null;
         this.project = null;
     }

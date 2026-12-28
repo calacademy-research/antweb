@@ -53,6 +53,7 @@ palette.concat(grey).forEach((a, i, all) => all.slice(i + 1).forEach(b =>
 process.stdout.write(JSON.stringify({ drawn, palette, pairs,
   one: c(["Pheidole ala", "Pheidole ala"]),
   two: c(["Pheidole ala", "Pheidole goavana", "Pheidole ala"]),
+  shared: c(["Pheidole ala", "Pheidole goavana", "Pheidole ala"], "species", ["1,1", "1,1", "1,1"]),
   many: c(many),
   sci: ["Pheidole megacephala", "Pheidole (indet)", "Pheidole mg048", "Pheidole sikorae_group", "Camponotus (Myrmosericus) rufoglaucus", "A <b>"]
     .map(n => sandbox.antwebMapColours.sciNameHtml(n)),
@@ -75,6 +76,8 @@ def test_species_colours():
     two = r["two"]
     assert [l[0] for l in two["legend"]] == ["Pheidole ala", "Pheidole goavana"] and two["legend"][0][2] == 2
     assert two["colour"]["Pheidole ala"] != two["colour"]["Pheidole goavana"]
+    # a name counts each pair of coordinates once: two localities of a species at the same place are one map point (D-NUM-11)
+    assert sorted((l[0], l[2]) for l in r["shared"]["legend"]) == [("Pheidole ala", 1), ("Pheidole goavana", 1)]
     # the rarer species is drawn last, so its dots stay on top (Brian Fisher, 2026-12-14)
     drawn = [d for d in r["drawn"] if not d.startswith("error")]   # the stand-in map cannot fit its bounds
     common, rare = drawn[0], drawn[-1]

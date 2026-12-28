@@ -215,6 +215,32 @@ public abstract class DateUtil {
     return constructDate(dateStr) != null;
   }
 
+  private static final java.util.regex.Pattern DATE_WITH_DAY = java.util.regex.Pattern.compile("^([\\p{L}\\d]+)[^\\p{L}\\d]+([\\p{L}\\d]+)[^\\p{L}\\d]+([\\p{L}\\d]+)[.]?$");
+  private static final java.util.regex.Pattern TIME_OF_DAY = java.util.regex.Pattern.compile("(?:T|\\s+)\\d{1,2}:\\d{2}.*$");
+
+  /**
+   * The year (1850 to this year) that a spreadsheet turns into this date when it reads a year alone as a day number:
+   * 1940 becomes 1905-04-23 (day 0 is 1899-12-30). 0 when no year does, or when the file's text has no day of its own
+   * ("1905", "May 1905", "1905-05-00"): a spreadsheet always writes a full date.
+   */
+  public static int yearReadAsDayNumber(String dateStr, String isoDate) {
+    if (dateStr == null || isoDate == null || !isoDate.startsWith("1905-")) return 0;
+    java.util.regex.Matcher m = DATE_WITH_DAY.matcher(TIME_OF_DAY.matcher(dateStr.trim()).replaceFirst(""));
+    if (!m.matches()) return 0;
+    for (int i = 1; i <= 3; i++) if (m.group(i).matches("0+")) return 0;
+    try {
+      long year = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.of(1899, 12, 30), java.time.LocalDate.parse(isoDate));
+      return year >= 1850 && year <= java.time.Year.now().getValue() ? (int) year : 0;
+    } catch (java.time.format.DateTimeParseException e) {
+      return 0;
+    }
+  }
+
+  /** "1905-04-23" as "23 April 1905". */
+  public static String longDate(String isoDate) {
+    return java.time.LocalDate.parse(isoDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH));
+  }
+
   /**
    * The date dateStr gives in this format, or null. Strict (Brian Fisher, 2026-10-27): the whole value must match,
    * and a month or day out of range is not a date. Before, "19/10/2013" read as month 19 became 2014-07-10, a day

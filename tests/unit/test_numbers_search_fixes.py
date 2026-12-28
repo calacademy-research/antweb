@@ -89,7 +89,8 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
     assert jsp.index('id="taxon_table"') < jsp.index('id="unidentified_material"') < jsp.index('id="names_not_recognized"'), \
         "the sections are not under the list"
     assert "<h2>Unidentified material</h2>" in jsp
-    assert 'request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null' in jsp, \
+    # (24 Dec 2026: a list by genus above the limit reads the tally of the whole search, else the rows held)
+    assert re.search(r'request\.getAttribute\("resultSetPrepared"\) == null\s*\? \(ttWhole != null .*? : SearchTally\.of\(ttSpecimens\)\) : null', jsp, re.S), \
         "the sections show on the Compare or Map preparation too"
     section = jsp[jsp.index('id="unidentified_material"'):jsp.index('id="names_not_recognized"')]
     assert "SearchLinks.narrowed(ttQuery, ttCriteria, false)" in section and "SearchLinks.narrowed(ttQuery, ttCriteria, true)" in section, \

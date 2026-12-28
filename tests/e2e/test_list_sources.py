@@ -173,7 +173,7 @@ def test_views_header_and_about_this_list():
         assert current_view(page) == "all", old
         count, text = ns.header(page)
         # 2026-12-23: "N species · M names identified only to genus · K unidentifiable or unrecognized names"
-        assert re.match(r"^[\d,]+ species( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
+        assert re.match(r"^[\d,]+ (taxa|taxon)( \([^)]*\))?( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
     # the views nest; All specimen names adds the names of every specimen collected here
     numbers = {v: ns.header(ns.get(MOZ_SPECIES + "&statusSet=" + v, s))[0] for v in ("valid", "curated", "all")}
     assert None not in numbers.values() and numbers["valid"] <= numbers["curated"] <= numbers["all"], numbers
@@ -182,7 +182,7 @@ def test_views_header_and_about_this_list():
 
 
 def test_every_kind_of_list_has_the_four_views():
-    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current), and no
+    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current; of a museum All specimen names), and no
     Names from selector."""
     for path in ("/taxonomicPage.do?rank=species&bioregionName=Afrotropical",
                  "/taxonomicPage.do?rank=genus&museumCode=CASC",
@@ -191,7 +191,7 @@ def test_every_kind_of_list_has_the_four_views():
         html = ns.fetch(path, new_session())
         if html is None:
             continue
-        assert current_view(html) == "curated", path
+        assert current_view(html) == ("all" if "museumCode" in path else "curated"), path   # a museum: D-725
         labels = re.findall(r'<a class="view-btn[^"]*" data-status-choice="[^"]+"[^>]*>([^<]*)</a>', html)
         # Fossil only when that list has fossil names (2026-11-02)
         fossil = ns.fetch(path + "&statusSet=fossil", new_session())
@@ -274,9 +274,9 @@ def test_rows_not_on_the_list_open_their_specimens():
 
 def test_placeholder_genus_rows_open_their_specimens():
     """Genus list, All specimen names (Brian Fisher, 2026-11-04): a placeholder row ("(dorylinae)") shows in its Species
-    column "N Specimens", its specimens collected here identified only to subfamily, linked to them; the page it opens
+    column "N Specimens" (since 27 Dec 2026 on a list of their own, genera=higher, linked under the header), its specimens collected here identified only to subfamily, linked to them; the page it opens
     lists the same number. Real genera keep their species number."""
-    html = ns.get("/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=all", new_session())
+    html = ns.get("/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=all&genera=higher", new_session())
     cells = re.findall(r"""<a class='subfamily-only' title='([^']*)' href='([^']*)'><span class='numbers'>([\d,]+)</span> Specimens?</a>""", html)
     if not cells:
         pytest.skip("no placeholder genus rows with specimens on the Madagascar genus list today")
@@ -318,3 +318,20 @@ def test_rows_added_from_specimens_marks_and_images():
             checked += 1
     if not checked:
         pytest.skip("no rows added from specimens on these lists today")
+
+
+def test_a_row_added_from_specimens_has_its_global_number():
+    """Reviewers, 27 Dec 2026: the Global column said "-" for a name that is not on the place's list, beside its
+    specimens collected here. AntWeb has at least the specimens of the place."""
+    html = ns.get("/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=all", new_session())
+    rows = [c for c in re.split(r'<div class="sd_data"', html)[1:] if 'title="Not on the list: from specimens collected here"' in c]
+    if not rows:
+        pytest.skip("no species added from specimens on the list of the Comoros on this server")
+    number = lambda cell: int((re.search(r"[\d,]+", re.sub(r"<[^>]+>", " ", cell)) or ["0"])[0].replace(",", ""))
+    pairs = []
+    for row in rows:
+        cells = re.search(r'<div class="list_extras specimens">(.*?)</div>\s*<div class="list_extras specimens" title="Not on the list[^"]*">(.*?)</div>', row, re.S)
+        assert cells, row[:400]
+        pairs.append((number(cells.group(1)), number(cells.group(2))))
+    # a name of today's upload has no AntWeb-wide number before the next count, so not every row must have one
+    assert sum(1 for world, here in pairs if world >= here > 0) >= 0.9 * len(pairs), pairs[:20]

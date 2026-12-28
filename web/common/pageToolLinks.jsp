@@ -3,8 +3,8 @@
      side (the new tools: an Advanced Search of the taxon in the page's place; Compare from genus rank down), Overview
      of all species / genera (the old Compare Images, getComparison.do), Maps by species / genus (the old
      mapComparison.do; not for species and not for the family), Field guide (fieldGuide.do, genus and subfamily),
-     Download (getSpecimenList.do, when the taxon has a genus; a visitor: a link to the log-in page) and, for administrators on a genus images.do page,
-     Image Search. No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
+     Download (getSpecimenList.do, when the taxon has a genus; a visitor: a link to the log-in page). Image Search,
+     an administrators' button that listed every specimen, was removed on 2026-12-26 (D-712). No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
      docs/guides/downloads.md. --%> <!-- pageToolLinks.jsp -->
 <%
   String coming_from = null;
@@ -31,6 +31,7 @@
    // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
   // Only the place fields Advanced Search has (CompareImages.placeSearch): a region, subregion or museum page shows no
   // link rather than a world-wide search under its name.
+  String ptSpeciesGuide = null;   // the field guide of a genus' species, below
   String tqWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview == null ? null : overview.getSearchCriteria());
   if (Utility.notBlank(taxon.getSubfamily()) && tqWhere != null) {
     StringBuilder tq = new StringBuilder("advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen");
@@ -38,13 +39,26 @@
     if (Utility.notBlank(taxon.getGenus())) tq.append("&genusSearchType=equals&genus=").append(org.calacademy.antweb.util.Html.url(taxon.getGenus()));
     if (Utility.notBlank(taxon.getSpecies())) tq.append("&speciesSearchType=equals&species=").append(org.calacademy.antweb.util.Html.url(taxon.getSpecies()));
     tq.append(tqWhere);
+    // red-flagged specimens stay out of the lists and counts these links lead to (D-571): without the option a search
+    // lists them (27 Dec 2026: the Specimens tab after View images of Eburopone had one the genus page does not count)
+    tq.append("&redFlagOption=").append(org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG);
+    String tqTarget = HttpUtil.getTarget(request);
+    boolean tqTabHasNames = tqTarget != null && (tqTarget.contains("/images.do") || tqTarget.contains("/browse.do")) && !Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank());
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
+    // the caste chosen on this page goes along to View images (D-699)
+    String tqCasteChoice = org.calacademy.antweb.search.CompareImages.casteChoiceOfPage(org.calacademy.antweb.Caste.getCaste(request));
+    // from an Images page its address goes along, so the result has a link back to it (SearchLinks.imagesPage, 27 Dec 2026)
+    String tqImagesPage = org.calacademy.antweb.search.SearchLinks.imagesPageParam(HttpUtil.getTarget(request));
+    // the choice of the page's switch Names goes along (D-715); the Overview and Map tabs have no such switch
+    String tqNames = tqTabHasNames ? org.calacademy.antweb.search.CompareImages.namesParam(taxon.getStatusSetStr()) : "";
+    if (Rank.GENUS.equals(taxon.getRank())) ptSpeciesGuide = tqBase + "&output=fieldGuide" + tqNames + tqImagesPage;
+    String tqCaste = tqCasteChoice == null ? "" : "&" + org.calacademy.antweb.search.CompareImages.VIEW_CASTE + "=" + tqCasteChoice;
 %>
-            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages") %>">View images</a></div>
+            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages" + tqCaste + tqNames + tqImagesPage) %>">View images</a></div>
 <%   // Compare images (the link said "Compare side by side" until 2026-12-21: one name everywhere) lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
      // subfamily listed thousands, 9,635 checkboxes on Myrmicinae). TaxonPages.offersCompareSideBySide.
      if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %>
-            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare images</a></div>
+            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages" + tqNames + tqImagesPage) %>">Compare images</a></div>
 <%   }
    } %>
 <%-- The old tools stay until their replacements do what they did (Brian Fisher 2026-12-18), under names that say what
@@ -77,9 +91,13 @@
       if (taxon.getSpecies() != null) {
         fieldGuideParams += "species=" + taxon.getSpecies()  + "&";
       }
-      String fieldGuideUrl = AntwebProps.getDomainApp() + "/fieldGuide.do";
+      // The species of a genus: the field guide of the search, with the names this page shows and the switch Names, as
+      // View images and Compare images (27 Dec 2026, D-715: fieldGuide.do listed every name whatever the page's
+      // choice). A subfamily keeps fieldGuide.do, its genera; so does a page whose place is no search criterion.
+      String fieldGuideUrl = ptSpeciesGuide != null ? org.calacademy.antweb.util.Html.escAttr(ptSpeciesGuide)
+          : AntwebProps.getDomainApp() + "/fieldGuide.do?" + fieldGuideParams + overview.getParams() + "&rank=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) + coming_from;
 %>
-            <div class="tool_label"><a id="taxon_field_guide" href="<%= fieldGuideUrl %>?<%= fieldGuideParams %><%= overview.getParams() %>&rank=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) %><%= coming_from %>">Field guide</a></div>
+            <div class="tool_label"><a id="taxon_field_guide" href="<%= fieldGuideUrl %>" rel="nofollow">Field guide</a></div>
 <% } %>
 <% if (Utility.notBlank(taxon.getGenus())) { %>
 <%   // The file needs a login (Brian Fisher, 23 Dec 2026; DownloadLogin). A visitor sees Download too: its title says
@@ -99,22 +117,6 @@
             <div class="tool_label"><span id="download_data" title="<%= org.calacademy.antweb.util.Html.escAttr(ptDownloadNote) %>" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
 <%   }
    }
-
-  if (LoginMgr.isAdmin(request)) {
-    //A.log("pageToolLinks.jsp target:" + HttpUtil.getTarget(request));
-    if (Rank.GENUS.equals(taxon.getRank()) && HttpUtil.getTarget(request).contains("images.do")) { 
-      String overviewCriteria = "&" + overview.getSearchCriteria();
-      if (!overviewCriteria.contains("museumCode=") || (!overviewCriteria.contains("project=") || overviewCriteria.contains("project=allantwebants"))) {
-        String imageSearchUrl = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
-          + "&subfamilySearchType=equals&subfamily=" + taxon.getSubfamily() 
-          + "&genusSearchType=equals&genus=" + taxon.getGenus()
-          + "&images=on&resultRank=specimen"
-          + overviewCriteria;
-   %> <div class="tool_label"><a target="_blank" rel="nofollow" href="<%= imageSearchUrl %>">Image Search</a></div> <%
-      }
-      A.log("pageToolLinks.jsp overview:" + overviewCriteria);     
-    }
-  }
 
    } // !ptNoTools
  %>

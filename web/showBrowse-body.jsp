@@ -90,6 +90,7 @@
 </div>
 
 <%@ include file="/common/nameNote.jsp" %>
+<%@ include file="/common/typeReviewNote.jsp" %>
 <%@include file="/common/notRecorded.jsp" %>
 <%@include file="/common/taxonomicHierarchy.jsp" %>  
 <%@include file="/common/taxonSetHeaderNotes.jsp" %>  
@@ -133,6 +134,13 @@ if (childrenList != null) {
    String browseChoice = taxon.isSpeciesOrSubspecies() ? null : taxon.getStatusSetStr();
    displayCount = Html.esc(StatusSet.listHeading(browseChoice, taxon.getChildrenCount(), taxon.getNextRank(),
        Rank.getSingularRank(taxon.getNextRank()), -1, overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)));
+   // species, subspecies and morphospecies said apart (Brian Fisher, 28 Dec 2026, D-732)
+   if ("species".equalsIgnoreCase(taxon.getNextRank()) && taxon.getChildren() != null) {
+     org.calacademy.antweb.home.PlaceNameGroups.Tally kindsOfList = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+     if (kindsOfList.species == taxon.getChildrenCount()) displayCount = Html.esc(StatusSet.withKinds(StatusSet.listHeading(browseChoice, taxon.getChildrenCount(), taxon.getNextRank(),
+         Rank.getSingularRank(taxon.getNextRank()), -1, overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)),
+         kindsOfList.species - kindsOfList.subspecies - kindsOfList.morphospecies, kindsOfList.subspecies, kindsOfList.morphospecies));
+   }
    // A genus in a place in the view Not curated (Brian Fisher, 2026-11-02): the stored breakdown of the genus row's Not
    // curated number ("3,392 specimens not curated: 298 morphospecies (2,820 specimens), 572 identified only to genus"),
    // then the rows listed (BrowseAction, home.PlaceGenusCurationDb).
@@ -143,6 +151,13 @@ if (childrenList != null) {
      org.calacademy.antweb.home.PlaceNameGroups.Tally allNames = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
      displayCount = allNames.html();
      displayCountAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
+   }
+   // the genera of a subfamily in a museum, as the museum's genus list (27 Dec 2026, D-725)
+   org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldGenera = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, browseChoice,
+       taxon.getNextRank(), taxon.getChildren(), (org.calacademy.antweb.ListView.GenusRows) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.GENUS_ROWS));
+   if (heldGenera != null) {
+     displayCount = heldGenera.html(null);
+     displayCountAttrs = " id=\"held-head\" data-rows=\"" + heldGenera.total() + "\"";
    }
    String notCuratedHeader = StatusSet.LIST_NOT_CURATED.equals(browseChoice) ? (String) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.NOT_CURATED_HEADER) : null;
    // 2026-12-23: the rows listed under it are said as what they are ("Listed: 298 species · 1 name identified only to

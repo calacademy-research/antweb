@@ -85,6 +85,8 @@ def test_6_images_header_and_browse_count_any_image_of_the_ant():
         assert "int totalImaged = taxon.getImagedChildrenCount();" in jsp, page
     java = read("src", "org", "calacademy", "antweb", "Taxon.java")
     fn = java[java.index("public int getImagedChildrenCount()"):]
+    assert "isImagedChild(child)" in fn[:fn.index("\n    }\n")]
+    fn = java[java.index("public static boolean isImagedChild("):]
     assert "ImageCounts.of(" in fn[:fn.index("\n    }\n")], "the count does not read the one rule (ImageCounts)"
 
 

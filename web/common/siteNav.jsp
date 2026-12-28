@@ -86,6 +86,8 @@
 			 || (uri.contains("documentation.jsp")) 
 			 || (uri.contains("apiV3_1.jsp"))   // the API documentation: no "Current View: allantwebants" (2026-12-09)
 			 || (uri.contains("releaseNotes.jsp")) 
+			 || (uri.contains("placeRows.jsp"))      // the localities or collections of a search, as its other views (2026-12-27)
+			 || (uri.contains("howAntWebCounts.jsp")) 
 			 || (uri.contains("press.jsp")) 
 			 || (uri.contains("contact.jsp")) 
 			 || (uri.contains("comparison.jsp")) 

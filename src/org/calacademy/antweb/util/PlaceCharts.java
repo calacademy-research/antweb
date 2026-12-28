@@ -53,6 +53,9 @@ public final class PlaceCharts {
     /** The row of the names (or specimens) that have no subfamily, in plain words (reviews of 21 Dec 2026). */
     public static final String NOT_PLACED = "Not placed in a subfamily";
 
+    /** The row of the specimens identified only to family (PlaceSpecimens.FAMILY_ONLY, the label of their slice). */
+    public static final String FAMILY_ONLY = org.calacademy.antweb.home.PlaceSpecimens.FAMILY_ONLY;
+
     /** A label that is no subfamily: blank, "Other", the family, or a placeholder in brackets ("(formicidae)"). */
     static boolean placeholder(String label) {
         String l = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
@@ -112,7 +115,7 @@ public final class PlaceCharts {
                  .append("<span class=\"pc_num\">").append(n(s.value)).append("</span></div>");
                 continue;
             }
-            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label)).append("</a>")
+            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label.replace('_', ' '))).append("</a>")
              .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(s.value, max)).append("%\"></span></span>")
              .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(s.value)).append("</a></div>");
         }
@@ -136,37 +139,54 @@ public final class PlaceCharts {
      * subfamily: those make the row NOT_PLACED, which is no link and carries the specimens of the placeholder slices.
      */
     public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList) {
+        return subfamilies(species, specimens, linkBase, fromList, false);
+    }
+
+    /** museum: the words of a collection, not of a place (D-727: the texts name no view, "a museum page should describe
+     *  the collection"). A chart of the list's stored names is marked data-from-list. */
+    public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList, boolean museum) {
+        String html = subfamiliesChart(species, specimens, linkBase, fromList, museum);
+        return fromList ? html.replaceFirst("class=\"pc_section", "data-from-list=\"1\" class=\"pc_section") : html;
+    }
+
+    private static String subfamiliesChart(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList, boolean museum) {
         if (species == null) species = new ArrayList<>();
-        String listWords = fromList ? "Species and morphospecies on this place's list in its default view"
-            : "Species and morphospecies on this place's list";
+        String listWords = "Species, subspecies and morphospecies " + (museum ? "held by this museum" : "on this place's list");
         if (specimens == null || specimens.isEmpty()) {
-            return bars("Species per subfamily", listWords + ", largest first; a name"
+            return bars("Taxa by subfamily", listWords + ", largest first; a name"
                 + " opens that subfamily here.", species, linkBase);
         }
         if (species.isEmpty() && specimens.isEmpty()) return "";
+        // Brian Fisher, 24 Dec 2026: "Specimens identified only to family: give them their own row in 'specimens by
+        // subfamily', so that the rows add up to the total." The names of the list without a subfamily are the names of
+        // those specimens, so their species number stands in that row (FAMILY_ONLY instead of NOT_PLACED). Any other
+        // specimens without a subfamily of the taxon table ("Other": an old or misspelt subfamily) have the row
+        // NOT_PLACED, whether or not the list has such a name: until then they had no row unless it did, and the
+        // column was short of Specimens (Malagasy 389, CASC 90).
+        boolean familyOnly = false;
+        for (Slice s : specimens) if (FAMILY_ONLY.equals(s.label)) familyOnly = true;
         Map<String, Integer> sp = new LinkedHashMap<>();
-        for (Slice s : species) sp.put(s.label, s.value);
+        for (Slice s : species) sp.put(familyOnly && NOT_PLACED.equals(s.label) ? FAMILY_ONLY : s.label, s.value);
         Map<String, Integer> spec = new HashMap<>();
         List<String> rows = new ArrayList<>(sp.keySet());
         for (Slice s : specimens) {   // specimens sorted largest first
-            if (fromList && placeholder(s.label)) {
-                if (sp.containsKey(NOT_PLACED)) spec.merge(NOT_PLACED, s.value, Integer::sum);
-                continue;
-            }
-            spec.put(s.label, s.value);
-            if (!sp.containsKey(s.label)) rows.add(s.label);
+            String label = !FAMILY_ONLY.equals(s.label) && fromList && placeholder(s.label) ? NOT_PLACED : s.label;
+            spec.merge(label, s.value, Integer::sum);
+            if (!rows.contains(label)) rows.add(label);
         }
         int maxSp = 1;
         for (Slice s : species) maxSp = Math.max(maxSp, s.value);
         int maxSpec = 1;
         for (int v : spec.values()) maxSpec = Math.max(maxSpec, v);
         StringBuilder b = new StringBuilder("<div class=\"pc_bars\"><div class=\"pc_row2 pc_head2\"><span></span>"
-            + "<span class=\"pc_colhead\">Species</span><span class=\"pc_colhead\">Specimens</span></div>");
+            + "<span class=\"pc_colhead\">Taxa</span><span class=\"pc_colhead\">Specimens</span></div>");
         for (String label : rows) {
             String href = Html.escAttr(linkBase + Html.url(label.toLowerCase(Locale.ROOT)));
-            boolean plain = fromList && NOT_PLACED.equals(label);   // no subfamily page to open
-            if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
-            else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
+            boolean plain = (fromList && NOT_PLACED.equals(label)) || FAMILY_ONLY.equals(label);   // no subfamily page to open
+            if (plain && FAMILY_ONLY.equals(label)) b.append("<div class=\"pc_row2\"><span class=\"pc_label\" title=\"")
+                .append(Html.escAttr(org.calacademy.antweb.home.PlaceSpecimens.FAMILY_ONLY_TITLE)).append("\">").append(Html.esc(label)).append("</span>");
+            else if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
+            else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label.replace('_', ' '))).append("</a>");
             Integer a = sp.get(label);
             b.append("<span class=\"pc_cell\">");
             if (a != null && plain) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
@@ -180,8 +200,8 @@ public final class PlaceCharts {
             b.append("</span></div>");
         }
         b.append("</div>");
-        return section("Species and specimens per subfamily", listWords + ", and the"
-            + " specimens in AntWeb from this place, by subfamily, most species first; a name opens that subfamily here.", b.toString())
+        return section("Taxa and specimens by subfamily", listWords + ", and the"
+            + (museum ? " specimens it holds" : " specimens in AntWeb from this place") + ", most taxa first; a name opens that subfamily here.", b.toString())
             .replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");   // the whole width of the charts
     }
 
@@ -243,9 +263,14 @@ public final class PlaceCharts {
 
     /** One progress bar: "label  n of total (p%)". */
     public static String progress(String label, int part, int total) {
+        return progress(label, part, total, null);
+    }
+
+    /** noun: what is counted: "1,219 of 1,354 taxa (90%)"; null: the numbers alone. */
+    public static String progress(String label, int part, int total, String noun) {
         if (total <= 0 || part < 0 || part > total) return "";
         return "<div class=\"pc_progress\"><div class=\"pc_progress_head\"><span>" + Html.esc(label) + "</span><b>"
-            + n(part) + " of " + n(total) + " (" + pct0(part, total) + ")</b></div>"
+            + n(part) + " of " + n(total) + (noun == null ? "" : " " + Html.esc(noun)) + " (" + TaxonWords.percent(part, total) + ")</b></div>"
             + "<span class=\"pc_track pc_track_round\"><span class=\"pc_fill\" style=\"width:" + pct1(part, total)
             + "%;background:" + DONE + "\"></span></span></div>";
     }
@@ -258,12 +283,28 @@ public final class PlaceCharts {
      * placeWord: "country", "museum", ... Empty when not counted.
      */
     public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl) {
-        String bar = progress("Species imaged", imaged, total);
+        return speciesImaged(imaged, total, placeWord, imagesViewUrl, null, -1, -1, null);
+    }
+
+    /** The words of the two measures (Brian Fisher, 28 Dec 2026, D-732): images of the taxon from anywhere, and images of
+     *  specimens from the place or held by the museum. */
+    public static final String COVERAGE_WORLDWIDE = "Image coverage \u2014 worldwide";
+    public static final String COVERAGE_HERE = "Image coverage \u2014 specimens from ";
+
+    /**
+     * here: "China" or "this collection"; hereImaged of hereTotal: the valid species and subspecies with an image of a specimen from there, as
+     * Imaging progress counts them once a day (ImagingProgressDb: imagedHere of total); below 0: not counted for this place, no second bar.
+     */
+    public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl, String here, int hereImaged, int hereTotal, String progressUrl) {
+        String bar = progress(COVERAGE_WORLDWIDE, imaged, total, "taxa");
         if (bar.isEmpty()) return "";
+        String second = here == null || hereImaged < 0 ? "" : progress(COVERAGE_HERE + here, hereImaged, hereTotal, "valid species and subspecies");
         return "<div class=\"pc_section\"><h3 class=\"pc_title\">Imaging progress</h3>" + bar
-            + "<div class=\"pc_note\">Species and morphospecies on this " + Html.esc(placeWord == null ? "place" : placeWord)
-            + "'s list with at least one image of the ant, from any specimen in AntWeb. Label images are not counted."
-            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div></div>";
+            + "<div class=\"pc_note\">Taxa on this " + Html.esc(placeWord == null ? "place" : placeWord)
+            + "'s list represented by specimen images from anywhere in AntWeb. Label images are not counted."
+            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div>"
+            + (second.isEmpty() ? "" : "<div class=\"pc_here\">" + second + "<div class=\"pc_note\">Counted for valid species and subspecies only, once a day: those with an image of a specimen "
+                + ("this collection".equals(here) ? "held by this museum" : "collected here") + (progressUrl == null ? "" : ". More: <a href=\"" + Html.escAttr(progressUrl) + "\">Imaging progress</a>") + ".</div></div>") + "</div>";
     }
 
     /** The style rules of the charts (once per page). */

@@ -48,7 +48,7 @@ S-16). The last section lists only what that rule could not settle.
 - **Definition:** "Every number shown on the site must be validated by a test, so new code cannot undo past progress."
   A new number gets a row in numbers.md with its test.
 - **Settled:** 2026-10-20; numbers.md, opening paragraph.
-- **Shown:** every page and API route that shows a number (numbers.md section 2, 130 kinds).
+- **Shown:** every page and API route that shows a number (numbers.md section 2, 136 kinds).
 - **Shared rule:** `tools/numbers/check_numbers_doc.py` (`tools/numbers/check_numbers_doc.py:1`), run by CI.
 - **Test:** CI step "Every number on the site names its test" in `.github/workflows/tests.yaml`.
 
@@ -87,7 +87,7 @@ S-16). The last section lists only what that rule could not settle.
 
 ### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
 
-Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
+Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-725 (not on museums), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
 
 - **Definition:** GENERAL RULE, site-wide: "a specimen contributes to taxonomic counts up to the finest rank at which
   it has been identified, and no further. Each distinct taxon is counted once."
@@ -97,6 +97,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   | Pheidole megacephala | yes | yes | yes | yes |
   | Pheidole mg001 | yes | yes | yes | yes |
   | Pheidole (indet) | yes | yes | yes | no |
+  | Solenopsis invicta x richteri (a hybrid, D-700) | yes | yes | yes | no |
   | Myrmicinae (indet) | yes | yes | no | no |
   | Formicidae (indet) | yes | no | no | no |
 
@@ -105,7 +106,12 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   ONE EXCEPTION, place pages (the rule of 2026-11-04 stays): "a genus known in a place only from "(indet)" specimens
   is left out of the place page's Genera number and out of the Valid and Curated genus lists. It appears under All
   specimen names. Reason: the default place list is the trusted one, and the number must equal the list it opens.
-  Search results follow the general rule." WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
+  Search results follow the general rule." NOT ON MUSEUMS since 2026-12-27 (D-725): "for museums: it is an uncurated
+  view to what they have"; a museum's Genera and Species count everything it holds, its lists open with All specimen
+  names, and "Genera without species-level identifications" (a morphospecies counts as such an
+  identification, curated or not; "(indet)" and names AntCat does not know do not) says which genera are known there only from such names. Reason: a
+  curator must see from the museum's page that it holds records to study (CASC: Daceton, Orectognathus and three more).
+  WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
   known in a place only from an "(indet)", unidentifiable or unrecognized name: "NO CHANGE to the Valid and Curated
   genus lists. A genus known in a place only from an unidentifiable or unrecognized name stays out of Genera and out
   of both lists, for the same reason as my 4 November rule. Check that it appears under All specimen names."
@@ -116,7 +122,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   a valid species or a curated morphospecies of it from any source (specimen, curated entry, literature or AntCat).
   2. A genus that comes out appears under All specimen names, with its specimens. 3. It comes back by itself at the
   next daily update when the name is corrected or AntCat adds it. 4. The same rule on every kind of list: places,
-  bioregions, museums and projects. The Genera number always equals the list it opens." Nothing is stored against
+  bioregions, museums and projects. The Genera number always equals the list it opens." (Point 4 no longer holds for
+  museums, D-725; their Genera number still equals the list it opens, All specimen names.) Nothing is stored against
   such a genus: the lists and the stored Genera are counted from the statuses of the names at each daily update.
   This was a change of the code, not of the rule: until then the code took an unrecognized name as evidence of its
   genus, and the genus was counted in Genera and listed in Valid and Curated. Not changed, and reported to him the
@@ -194,11 +201,38 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 ### D-NUM-9 Collection events
 
 - **Definition:** habitat, microhabitat and method summaries count collection events; a specimen without a
-  collection code is a collection event of its own.
+  collection code is a collection event of its own. The Collections list of a search has one row for each collection code,
+  whatever its case, and counts the specimens without a code apart. Maps give no number of collections.
 - **Settled:** 2026-10-27 (B72); numbers.md section 3.
-- **Shown:** species pages, field guides.
-- **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`).
-- **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`.
+- **Shown:** species pages, field guides; the Collections list of a search.
+- **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`); the Collections list:
+  `PlaceRows` (`src/org/calacademy/antweb/search/PlaceRows.java:22`).
+- **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`;
+  `junit:MapCountsTest#testLocalitiesAndCollections`.
+
+### D-NUM-11 Unique map points
+
+- **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; an exact 0 or a missing
+  value in either of the two is no coordinates, as on every map before (the code of the maps, not new). Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
+  without coordinates", the last a link to those specimens. The numbers in the legend are map points too. REPLACED
+  (2026-12-27): "localities" for both coordinate pairs (genus maps) and locality codes (search maps).
+- **Settled:** 2026-12-27 (12:12 and 12:19); D-719.
+- **Shown:** over every large map of a search, a taxon, a country, an adm1, a museum or a group; map legends.
+- **Shared rule:** `MapCounts` (`src/org/calacademy/antweb/MapCounts.java:23`).
+- **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
+
+### D-NUM-12 Recorded localities
+
+- **Definition:** a recorded locality is a place as it was recorded: a distinct locality code, whatever its case. A
+  specimen without a code counts by its locality name, whatever its case, within its country and adm1; one with neither has no recorded
+  locality. Localities are never merged: codes with the same name or the same coordinates are different localities.
+  One code used by several institutions, or with several coordinates, is one locality. Codes that AntWeb made from
+  coordinates at upload ("loc...") count like any other. The physical places may be fewer: AntWeb does not judge that.
+- **Settled:** 2026-12-27 (12:12 and 12:19); D-720.
+- **Shown:** the second line over every large map ("333 recorded localities"); the Localities list of a search.
+- **Shared rule:** `MapCounts.localityKey` (`src/org/calacademy/antweb/MapCounts.java:48`); the list: `PlaceRows`
+  (`src/org/calacademy/antweb/search/PlaceRows.java:22`).
+- **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
 
 ### D-NUM-10 Caste
 
@@ -226,16 +260,33 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-SPM-2 Specimens of a place page
 
-- **Definition:** "Ant specimens collected in this country and identified to a species, morphospecies, or
-  unidentified taxon." The number is the sum of the place's list rows, on every kind of place (museums and
-  bioregions "like countries"). Specimens, Imaged specimens and Images of a place "all describe the same set".
-  Region and subregion pages count only specimens collected in their countries. The row is followed by the public
-  link "List all specimens collected in <place>" (every record, under any name).
-- **Settled:** 2026-10-20 (place page statistics specification), 2026-10-28 (decision D4, museums and bioregions);
-  numbers.md "Counting rules".
-- **Shown:** place pages, lists of places, the Specimens chart.
-- **Shared rule:** `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`).
-- **Test:** `inv:place.totals.specimens`.
+Decisions: D-654, D-658 to D-660 (24 Dec 2026: the place page equals the search; one rule for every kind of place; unrecognized
+names; projects; the row for specimens identified only to family) ([decisions.md](decisions.md)).
+
+- **Definition:** the Specimens of a place page are every ant specimen of the place that is not red-flagged, whatever
+  its name: a species, a morphospecies (curated or not), "(indet)", a name identified only to genus or family, a name
+  AntCat calls unidentifiable or does not know. "The place page must equal the search for the same place." Non-ants
+  and red-flagged specimens never count. The same specimens make Imaged specimens, Images and "specimens by
+  subfamily", where the specimens identified only to family have their own row, "so that the rows add up to the
+  total". One rule for every kind of place: country, state or province, island, bioregion, museum; a region or
+  subregion counts the specimens of its countries, each once. A project is not a place: its Specimens are the
+  specimens, collected anywhere, of the species and subspecies on its list, without the red-flagged ones ("take out
+  red-flagged specimens, nothing else").
+  The species, genus and subfamily numbers do not change: they are counted from the place's list (D-NUM-5, D-SP-*),
+  and a specimen of an unrecognized name never makes a species. The Specimens column of a species list keeps the
+  count of each row.
+- **Example:** Mayotte showed 1,696 specimens; a search for Mayotte finds 1,801 (93 specimens of morphospecies no
+  curator listed, 12 "(indet)"). Madagascar: 116,888 on the page, 141,632 in the search (production, 24 Dec 2026).
+- **Replaces:** "Ant specimens collected in this country and identified to a species, morphospecies, or unidentified
+  taxon. The number is the sum of the place's list rows, on every kind of place" (2026-10-20 and 2026-10-28, decision
+  D4): a country's or state's list has rows only for valid names and curated morphospecies, so that sum left the
+  other specimens out, and no list count left out red-flagged specimens.
+- **Settled:** 2026-12-24 (Brian Fisher, 07:05 and 07:21 Pacific).
+- **Shown:** place pages, lists of places, the chart "Taxa and specimens by subfamily" (until 2026-12-28 "Species and specimens per subfamily", D-732), the API's place counts.
+- **Shared rule:** `PlaceSpecimens.counted` (`src/org/calacademy/antweb/home/PlaceSpecimens.java:75`): `counted`, `of`, `count`,
+  `slices`; the images through `PlaceImageCountDb.sources`.
+- **Test:** `junit:PlaceEqualsSearchDbTest`; `inv:place.totals.specimens`; `inv:place.pies`;
+  `tests/e2e/test_place_equals_search.py`; `tests/e2e/test_place_recalc.py`.
 
 ### D-SPM-3 A specimen filed under a junior synonym belongs to the valid species
 
@@ -347,7 +398,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-NAM-7 Fossil
 
-- **Definition:** fossil taxa are not in place totals ("no"); Valid species are living (non-fossil). Fossils have
+- **Definition:** fossil taxa are not in place totals ("no"), except on a museum's page, whose Genera and Species count
+  everything the museum holds and say how many are fossil (D-725, 2026-12-27); Valid species are extant. Fossils have
   their own list (Fossil Ants) and their own view. On Fossil Ants and the AntCat list the fossil names count, and
   those pages never say "living": "fossil ants are fossil: how can you mention living in the same phrase". A genus
   list's Fossil view is "a list of genera with fossil species, not of fossil genera".
@@ -364,14 +416,17 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 - **Definition:** "Genera = valid genera + morphogenera." A genus value with parentheses and a subfamily or family
   name is undetermined, never a genus. Genus names AntCat does not know are not genera; they stay on the lists.
 - **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule".
-- **Shown:** Genera of every place, the subfamily rows' "N Genera", upload groups, the API's genusCount.
+- **Shown:** Genera of every place and, the same number, Bioregion Data of the Statistics page (2026-12-27); a museum's
+  Genera are its living and extinct genera together, the Statistics page says them apart (Valid Extant, Valid Fossil); the subfamily rows' "N Genera", upload groups, the API's genusCount.
 - **Shared rule:** `PlaceTotals.countsAsGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:170`).
 - **Test:** `junit:GeneraRuleDbTest#testJavaAndSqlGenusRulesAgree`.
 
 ### D-NAM-9 Subfamilies
 
-- **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. The placeholder
-  "(formicidae)" and unknown subfamily names stay on the lists but are not counted.
+- **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. Unknown subfamily names
+  stay on the lists but are not counted. The placeholder "(formicidae)" is not counted either; since 2026-12-27 it is
+  no row of the list in All specimen names: the link "Specimens identified only to subfamily or family" under the
+  header opens those specimens (D-LST-14, D-728: "Names are not identified to subfamily or family. Specimens are.").
 - **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule". See [decisions.md](decisions.md), S-3.
 - **Shown:** Subfamilies of every place and the Formicidae row of every list.
 - **Shared rule:** `PlaceTotals.countsAsSubfamily` (`src/org/calacademy/antweb/home/PlaceTotals.java:205`).
@@ -391,10 +446,40 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ## 4. Species and valid species
 
-### D-SP-1 Species (the count "Species / subspecies / morphospecies")
+### D-TAX-1 Taxon, taxa (the words of the counts)
+
+Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
+
+- **Definition:** a taxon is "a taxonomic unit, whether named or not" (ICZN glossary). The working rule of AntWeb's species-level
+  inventories: the taxa counted are the valid species, the valid subspecies and the morphospecies the inventory includes
+  (D-SP-1), each once, and the three are said separately: "26 taxa (9 species, 1 subspecies, 16 morphospecies)". A species and
+  its subspecies can both be in a count. The count describes the inventory; it is not species richness (D-SP-7).
+
+  | Word | Used for |
+  |---|---|
+  | taxa | species, subspecies and morphospecies counted one by one |
+  | species | counts at species rank only; the names of the list and the navigation ("Species"); the numbers of a field guide's own pages, which gives a species and its subspecies one page ("valid species and curated morphospecies") |
+  | One per taxon, Only taxa with images | the switches of View images and the field guide (until 2026-12-28 "One per species", "Only species with images") |
+  | valid species and subspecies | counts of both, without morphospecies (also "N valid species and subspecies without images") |
+  | names | synonyms, combinations, "(indet)", unidentifiable and unrecognized names; rows of All specimen names that hold any of these; a list a visitor pastes |
+  | specimens | specimen records |
+
+- **Settled:** 2026-12-28 05:09 (Brian Fisher; it replaces "names" and "species, subspecies and morphospecies" of 27 December in the count lines).
+- **Shown:** every count line of a search, every species list and Images page, the place pages and their charts,
+  `howAntWebCounts.do`.
+- **Shared rule:** `TaxonWords` (`src/org/calacademy/antweb/util/TaxonWords.java:19`) for the words; the counting is D-SP-1 and D-NUM-5.
+- **Test:** `junit:TaxonWordsTest`; `unit:test_taxon_words.py`.
+
+### D-SP-1 Species (the count "Species, subspecies and morphospecies")
 
 - **Definition:** names of rank species or subspecies with status valid or morphotaxon only, ants, identified to
   genus. Indetermined, unidentifiable and unrecognized names "never count as species".
+  They are said as taxa, with the three kinds (D-TAX-1; until 2026-12-28 the line under the table of every place page said that the number counts
+  names: "Different morphospecies names may refer to the same biological species"). The number is no count of biological species. "We should never inadvertently present a
+  count of names as a measure of species richness" (D-728, all of AntWeb; richness: D-SP-7). A morphospecies is a
+  species-level identification whether or not it is on a curated list. A geographic page documents the known fauna and
+  counts the curated ones only (D-SP-3: codes assigned independently may stand for the same species), so do project
+  pages; a museum page documents the collection and counts all (D-725, D-729).
 - **Settled:** 2026-10-28; numbers.md "Counting rules". See [decisions.md](decisions.md), S-1.
 - **Shown:** place pages, list headers, genus rows' Species, upload groups, the API's speciesCount.
 - **Shared rule:** `PlaceTotals.countsAsSpecies` (`src/org/calacademy/antweb/home/PlaceTotals.java:132`) with
@@ -403,19 +488,20 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-SP-2 Valid species
 
-- **Definition:** "Currently valid, formally named, living (non-fossil) species and subspecies. Excludes
-  morphospecies and unidentified taxa." (the text on every place page).
+- **Definition:** "Currently valid, formally named, extant species and subspecies. Excludes morphospecies and
+  unidentified taxa." (the text on every place page; until 2026-12-27 "living (non-fossil)", the same rule: D-727).
 - **Settled:** 2026-10-20 (place page statistics specification; unchanged 2026-10-28); numbers.md "Counting
   rules", row 23.
-- **Shown:** place pages ("Valid species / subspecies"), lists (view Valid), `statsPage.do`.
+- **Shown:** place pages ("Valid species and subspecies"; on a museum's page and list "Valid extant species and
+  subspecies", because its fossil species are counted apart: D-731), lists (view Valid), `statsPage.do`.
 - **Shared rule:** `PlaceTotals.VALID_CONDITION` (`src/org/calacademy/antweb/home/PlaceTotals.java:378`).
 - **Test:** `inv:place.totals.species`; `junit:StatusChoiceTest`.
 
 ### D-SP-3 The species lines of a place page, and their order
 
 - **Definition:** "We want valid species first - that is the rule for all lists, after that is with morpho - like in
-  all the lists." First "Valid species / subspecies" (the rows of the list's view Valid), then
-  "Species / subspecies / morphospecies" (the rows of the list's default view, Curated). The same lines, order and
+  all the lists." First "Valid species and subspecies" (the rows of the list's view Valid), then
+  "Taxa: species, subspecies and morphospecies" (until 2026-12-28 "Species, subspecies and morphospecies", D-732; the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
   links on every place page.
 - **Settled:** 2026-11-11; numbers.md "The rule of the place page's list numbers". The order of the groups of a
   place page is of 2026-10-20: Taxonomic diversity; Endemism and introduced species; Specimen holdings; Image
@@ -433,7 +519,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   that place only; un-curating it everywhere is an admin action. Any curator may curate and may edit any place's
   list; every change is recorded with the curator and the date.
 - **Settled:** 2026-11-02; list design rules "Curated morphospecies"; numbers.md "Views of lists".
-- **Shown:** the Curated view of every list; "Species / subspecies / morphospecies" of place pages.
+- **Shown:** the Curated view of every list; the row "Taxa: species, subspecies and morphospecies" of place pages (D-732).
 - **Shared rule:** `ListView.vettedCondition` (`src/org/calacademy/antweb/ListView.java:104`) with
   `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`).
 - **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`.
@@ -542,11 +628,14 @@ section 1). Label images still show on the specimen page and in View images when
 
 - **Definition:** a species is imaged when a specimen filed under it has an image of the ant, anywhere in AntWeb;
   label images never count. On the home page: valid living ant species imaged, with its share of valid living
-  species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M",
-  the names of the place's list in its default view (valid names and curated morphospecies), not specimens imaged.
+  species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M"
+  (the bar's words until 2026-12-28), the taxa of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
+  and morphospecies it holds, D-725), not specimens imaged. Since 2026-12-28 (D-732) the bar says "Image coverage — worldwide", and a second one
+  "Image coverage — specimens from China" (a museum: "specimens from this collection") the valid species and subspecies with an image of a specimen
+  from there, as Imaging progress counts them ("Imaged from here"), of the valid species and subspecies.
 - **Settled:** 2026-10-21 (Q6), 2026-11-06 (home page), 2026-12-11 (place pages count species); numbers.md row 3;
   data-model.md `place_view_name`.
-- **Shown:** home page, `statsPage.do`, genus rows' "N species imaged", the images view's header, place charts.
+- **Shown:** home page, `statsPage.do`, genus rows' "Taxa imaged", the images view's header, place charts.
 - **Shared rule:** `StatisticsDb.LIVING_SPECIES_IMAGED_SQL` (`src/org/calacademy/antweb/home/StatisticsDb.java:581`)
   for the home page; for any set of names `StatisticsDb.antImagedNames`
   (`src/org/calacademy/antweb/home/StatisticsDb.java:391`; a place page reads it through `antImagedNamesKept`).
@@ -583,7 +672,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Definition:** where one specimen stands for a species, it is the curator's pick, else the specimen AntWeb
   suggests, labelled "suggested". The suggested worker by default; the suggested major only when the caste selector
   selects major. Compare images shows picked images first, then types. View images opens with one specimen per
-  species: "which I think is what most people want to see first, and then give the option for all specimens".
+  taxon ("One per taxon" since 2026-12-28, D-732, before "One per species"): "which I think is what most people want to see first, and then give the option for all specimens".
 - **Settled:** 2026-12-12 (picked before types), 2026-12-14 and 2026-12-15 (suggested), 2026-12-22 (View images
   default); data-model.md; flows/search.md.
 - **Shown:** species pages, place image lists, Compare images, View images, field guides.
@@ -740,11 +829,12 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-PL-7 Museum
 
-- **Definition:** a museum's specimens are those with its `specimen.museum`; its Specimens are the sum of its list
-  rows, like countries (D-SPM-2). The collaborating institutions are the museums listed (D-NUM-8).
-- **Settled:** 2026-10-28 (D4), 2026-10-27 (B73); numbers.md.
+- **Definition:** a museum's specimens are those with its `specimen.museum`; its Specimens are its ant specimens that
+  are not red-flagged, whatever their name, as for every kind of place (D-SPM-2, 2026-12-24; from 2026-10-28 until
+  then the sum of its list rows). The collaborating institutions are the museums listed (D-NUM-8).
+- **Settled:** 2026-12-24 (D-SPM-2), 2026-10-27 (B73); numbers.md.
 - **Shown:** `museum.do`, `museums.do`.
-- **Shared rule:** `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`).
+- **Shared rule:** `PlaceSpecimens.counted` (`src/org/calacademy/antweb/home/PlaceSpecimens.java:75`).
 - **Test:** `inv:place.totals.specimens`.
 
 ## 10. Types and type status
@@ -759,17 +849,87 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Shared rule:** `TypeOf` (`src/org/calacademy/antweb/search/TypeOf.java:179`).
 - **Test:** `junit:TypeOfSearchTest`.
 
+### D-TYP-2 Type specimen record (the type mark, the Types number)
+
+- **Definition:** the specimen and the name are separate. **The specimen record** carries the type mark and counts
+  as a type when its type status value is in group A (name-bearing types: holotype, lectotype, neotype, syntype) or
+  group B (other type material: paratype, paralectotype) and it is not red-flagged (D-NUM-6), whatever its current
+  identification: valid name, synonym, morphospecies or identified only to genus. **Group C** (historical or
+  uncertain designations: cotype, "type" alone, allotype, topotype, homotype, hypotype, plesiotype, neoparatype,
+  lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
+  mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
+  kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  "original type series (role unresolved): <name>" (since 2026-12-27, D-717) is group B: type material of a name
+  with a designated lectotype, where nobody knows which specimen is the lectotype; not name-bearing. "type status
+  requires review: <name>" (D-717) is group C: under review, and its labels have no type word. For CAS both, and every
+  text that says the status requires review, stand before the type status that TaxonWorks gives as well.
+  A type label whose status is unresolved is group C too, in the form 'historical type label (requires review):
+  “label words” of <name>' (the name may be missing). **Group D** (historical type label, not type material; since
+  2026-12-26, D-704) is a specimen with a type label that is confirmed not to be type material: 'historical type label
+  (not type material): “label words” of <name>', and the wording before it, 'type of <name> (historical type label; not
+  type material)' (D-664). It is not counted, not under "requires review", not found by a type search, and has a Type
+  category of its own in search. Both forms are shown in two rows, Type status and Historical type label (D-705); for
+  CAS they come from TaxonWorks' verbatimTypeStatus when typeStatus is empty.
+  "Type/Syntype" is A for now, on the review list. A repeat of one kind ("Paratype, Paratype") is not mixed;
+  "paratype, DNA voucher" stays in B; clear misspellings (lecotype, holotpye, holoype) go to their word. **Not a
+  type status at all** (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same
+  nest series") is no designation; such records go on a data cleaning list per owner group. **The category** (A, B,
+  C or D; shown as "name-bearing type", "other type material", "historical or uncertain designation", "historical type
+  label — not type material") is worked out
+  from the original text by one shared rule everywhere on AntWeb and is never stored; the original text is always
+  shown as written, misspellings included. The current name of the specimen is no part of the rule, and neither is
+  whether AntCat has the name in the text: a type whose name does not match an AntCat name keeps its status and its
+  group, counts, and is reported apart as "not yet linked to an AntCat name". **The name**: a species name carries
+  the type mark when a counted type specimen record is filed under it; a morphospecies name, a name identified only
+  to genus or an "(indet)" never does. Until the "Type of" relationship exists (decisions D-619, D-631), the type of
+  a junior synonym marks the name the specimen is filed under, not the synonym. Records with a type designation
+  under a morphospecies or "(indet)" name go on a review list of their own, never the red flag. **Lines on the species
+  page**: a name with group C records shows "Type status requires review: N type specimen records", linked to those
+  records (D-641); a name whose type specimen records are all red-flagged shows "Type records flagged for review",
+  linked to them, not counted and without the mark (D-657). The counting rule was approved on 2026-12-24 after
+  Brian Fisher had seen the vocabulary and the totals (D-639); the merge is set for 25 December 2026 (D-651); until
+  then master still counts every type status that is not empty.
+- **Settled:** 2026-12-24 04:43, 05:05 and 05:12, Brian Fisher (decisions D-615, D-616, D-620 to D-627, D-630; they
+  replace D-603; approved by D-639, with D-640, D-641, D-651, D-657): "Only the specimen receives the type mark."; "Groups A, B and C are approved."; "One shared rule
+  works the category out from the original text everywhere on AntWeb."
+- **Shown:** the type mark of specimen pages and lists, the search's Types column and type counts (A and B); the
+  search's "Type specimens only" filter and the type search find A, B and C; the type mark of a species in a list.
+- **Shared rule:** no shared rule yet on master: copies at `Specimen.getIsType`, `TaxonDb.crawlForType` and the
+  search's type status conditions. The one rule is TypeStatus.java (the groups and their labels, the specimen's
+  mark, the name's mark, each in a Java and an SQL form), on branch fix/types-one-rule, held; this entry gets its
+  file and line when that pull request is merged.
+- **Test:** TypeStatusTest (the groups on example values from production, mixed values, the specimen's mark in each
+  situation, a red-flagged type) and TypeNameMarkTest (the name's mark in each situation), on the same branch;
+  no test yet on master.
+
+### D-TYP-3 "Type specimen records": the word for a number of types
+
+- **Definition:** AntWeb counts specimen records, not individuals. Where a number of types could be read as
+  individuals, the wording is "type specimen records". One ant can be several records (a pin, its head, its
+  genitalia), and one pin can hold several individuals; part records never count as individuals. Four separate
+  measures are kept apart, for the roadmap of 2027: type specimen records; individual type specimens; names
+  with name-bearing type material; names whose name-bearing type is adequately imaged (decisions D-631, D-650).
+- **Settled:** 2026-12-24 05:05, Brian Fisher (decisions D-626, D-640): "AntWeb counts specimen records. Say \"type specimen
+  records\" where a number could be read as individuals."
+- **Shown:** the tooltip of the Types column of a search's species list (branch fix/types-one-rule, held). Still to
+  word: "Type specimens:" on taxon pages, "List of type specimens from the museum", the "Has type specimens" icon
+  title. "N with type specimens" in the count lines counts
+  taxa (the word since 2026-12-28, D-732; until then "species"), not specimens, and stays.
+- **Shared rule:** no shared rule yet: a wording, applied page by page.
+- **Test:** no test yet.
+
 ## 11. Lists and their columns
 
 ### D-LST-1 The four views of a list
 
 - **Definition:** every list has the same four views, on every kind of place and every rank: **Valid** (the names
-  AntCat calls valid, extant), **Curated** (the default: Valid plus the curated morphospecies), **All specimen
+  AntCat calls valid, extant), **Curated** (the default, except on museums: Valid plus the curated morphospecies), **All specimen
   names** (Curated plus every other name of a specimen collected there), **Fossil** (valid fossil names; shown only
   when the list has fossil names). Shown as buttons, not a menu. The header count always follows the chosen view
   ("89 Valid genera", "95 Genera (valid and curated)"; a species list in All specimen names: D-LST-13). The same
-  default, Curated, on places, bioregions, museums
-  and projects. A genus known in the place only from an "(indet)", unidentifiable or unrecognized name appears only
+  default, Curated, on places, bioregions
+  and projects. A museum's lists open with All specimen names (D-725, 2026-12-27; until then "the same default,
+  Curated, on places, bioregions, museums and projects": a museum's list is not curated, it says what the museum holds). A genus known in the place only from an "(indet)", unidentifiable or unrecognized name appears only
   under All specimen names, on every kind of list (D-NUM-5, the exception as widened 2026-12-23; the genus list's
   header there: D-LST-14); a genus known only from fossils only in
   Fossil. A link to a name that is not on the list opens it in All specimen names.
@@ -785,22 +945,23 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-2 The Images column of a list
 
-- **Definition:** a genus row shows "N species imaged": "of the species of the genus in the view, how many have at
+- **Definition:** a genus row shows, in the column "Taxa imaged" (until 2026-12-28 "Sp. imaged", "N species imaged"; D-732), "of the species of the genus in the view, how many have at
   least one image of the ant (labels never count)"; the link opens the genus's images page. A species row shows the
   images of the ant (D-IMG-2) of the name in all of AntWeb (D-IMG-7), "N Images" or "No Images", never a dash:
   "we will go crazy if we are not consistent". See [decisions.md](decisions.md), S-14.
 - **Settled:** 2026-10-27, 2026-10-28, 2026-11-02 (18:40, "N species imaged"), 2026-11-05 (rows added from
   specimens); list design rules "Images column"; numbers.md rows 41, 44.
-- **Shown:** every list with an Images column; the images view's header ("N Valid species imaged (out of M valid
-  species)").
+- **Shown:** every list with an Images column; the images view's header ("17 of 28 taxa have images (61%), valid and curated"; Valid: "40 of 98 valid species and
+  subspecies have images (41%)"; until 2026-12-28 "N Valid species imaged (out of M valid species)", D-732).
 - **Shared rule:** `StatisticsDb.ANT_IMAGES_OF_SPECIMEN` (`src/org/calacademy/antweb/home/StatisticsDb.java:371`);
   the header: `StatusSet.imagedHeading` (`src/org/calacademy/antweb/StatusSet.java:621`).
 - **Test:** `inv:list.images`; `e2e:test_numbers_images.py::test_images_page_child_counts_equal_the_list_rows`.
 
 ### D-LST-3 Genus rows and the source of a row
 
-- **Definition:** one line per row; columns Taxon name, Author date, Species (count, or a dash), Not curated
-  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Species column. "A genus stays on a place's list only with a
+- **Definition:** one line per row; columns Taxon name, Author date, Taxa (count, or a dash; headed "Species" until 2026-12-28, D-732), Not curated
+  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Taxa column (since 2026-12-27 only on the
+  list of its own that the header links, "Specimens identified only to subfamily or family": D-LST-14). "A genus stays on a place's list only with a
   species row of that genus or a specimen of it there." In the views Valid and Curated a genus row is shown when the
   genus has species in the view, or is a valid genus with a valid name or a morphospecies on the list or collected
   there, or has a list entry of its own that is not from specimens (a curator or the literature records the genus).
@@ -820,25 +981,33 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-4 The tools of a result, and Compare images
 
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
-  map, download). Compare images is for a few species: "only when the results have fewer than 10 species" (the
-  record of 2026-12-18; the page compares up to 10 and offers a choice above that). View images and Compare images
-  are different tools. A tool with a different function is not removed until its replacement is live.
-- **Settled:** 2026-12-18; flows/search.md; project record of that day.
+  map, download). Compare images takes up to 10 species, 10 included; above 10 it offers the chooser (decision
+  D-609, 2026-12-24, which replaces "only when the results have fewer than 10 species" of 2026-12-18). View images
+  and Compare images are different tools. A tool with a different function is not removed until its replacement is
+  live.
+- **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
+  with the number of taxa (on the first two: with images) on each button; they open with the choice of the page they were opened
+  from, and with All specimen names from a search (decision D-715, 2026-12-27).
+- **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
 - **Shared rule:** `web/search/compareImagesLink.jsp` (`web/search/compareImagesLink.jsp:1`) for the tool bar;
-  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`).
-- **Test:** `junit:CompareImagesTest`; `e2e:test_compare_images.py`.
+  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`); the switch Names:
+  `CompareImages.namesSql` and `namesCounts`, `AdvancedSearch.curatedNames`, `web/search/namesSwitch.jsp`.
+- **Test:** `junit:CompareImagesTest`; `junit:ImagedSpeciesAgreeDbTest#testTheNamesSwitch`; `e2e:test_compare_images.py`;
+  `e2e:test_names_switch.py`.
 
 ### D-LST-5 Maps of a search
 
-- **Definition:** a map that plots localities, not species, stays one colour (red). A map of a few names is coloured
+- **Definition:** a map with one dot per map point, not per species, stays one colour (red). A map of a few names is coloured
   by species with a legend ("why are all the dots red and not colored by species with a legend"). The bold line over
-  the map leads with its number of names ("the number of names should also be listed in bold").
-- **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line);
-  flows/search.md.
+  the map leads with its number of taxa ("26 taxa", since 2026-12-28, D-732; until then "names" or "species": "the
+  number of names should also be listed in bold"), then the numbers of
+  D-NUM-11 and D-NUM-12. Localities at one map point share a dot, whose popup names them.
+- **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line),
+  2026-12-27 (one dot per map point, D-719); flows/search.md.
 - **Shown:** the Map view of a search; large taxon maps.
-- **Shared rule:** `MapMode` (`src/org/calacademy/antweb/search/MapMode.java:29`) and `Map.namesLine`
-  (`src/org/calacademy/antweb/Map.java:894`).
+- **Shared rule:** `MapMode` (`src/org/calacademy/antweb/search/MapMode.java:29`) and `ResultCounts.map`
+  (`src/org/calacademy/antweb/search/ResultCounts.java:1`).
 - **Test:** `unit:test_map_mode.py`; `junit:ResultViewsTest`.
 
 ### D-LST-6 Search values
@@ -864,17 +1033,17 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-8 "Species" in the count lines of a search
 
 - **Definition:** the result views of a search follow the general rule of taxonomic counts (D-NUM-5): the species
-  counted are the distinct names of the search's specimens that are identified to species, named species and
-  morphospecies. "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
-  or unrecognized are never among them. Count line, for example: "4 species (2 named, 2 morphospecies) · 220
-  specimens · 14 imaged specimens" and "3 species with images · 50 specimens identified only to genus (4 imaged):
+  counted are the distinct names of the search's specimens that are identified to species: species, subspecies and
+  morphospecies, said as "26 taxa (9 species, 1 subspecies, 16 morphospecies)" since 2026-12-28 (D-732, D-TAX-1; before: "4 species (2 named, 2 morphospecies)" and "3 species with images"). "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
+  or unrecognized are never among them. Count line, for example: "4 taxa (2 species, 2 morphospecies) · 220
+  specimens · 14 imaged specimens" and "3 taxa with images · 50 specimens identified only to genus (4 imaged):
   show them". "Say "identified to genus or higher" when the ranks are mixed. Leave the part out when there are
   none." Species list: "below the species, visually separate, a section "Unidentified material" with each "(indet)"
   name, its specimens and its imaged specimens, all clickable. It is never in the species count. The same for
   specimens identified only to subfamily or family." "A result with only unidentified specimens says, for example,
-  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." The specimens and images
+  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." (since 2026-12-28 these lines say "0 taxa", D-732; Brian's words of 23 December are quoted) The specimens and images
   are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
-  line so the numbers add up". "N species with images" of a search counts the same species (those with an imaged
+  line so the numbers add up". "N taxa with images" of a search counts the same taxa (those with an imaged
   specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
   REPLACED (2026-12-23, see [decisions.md](decisions.md), S-16): the wording of 2026-12-22 that counted "(indet)" names among the
   species of a search, "27 species (10 named, 16 morphospecies, 1 not identified)", after the "Species /
@@ -946,15 +1115,16 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-13 The header of All specimen names
 
-- **Definition:** "All specimen names: the header counts species only, then says what else is listed, for example
-  "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The parts must add up
-  to the rows shown." Species are valid names and morphospecies (D-NUM-5); a name identified only to genus is
-  "(indet)" (D-NAM-4); unidentifiable and unrecognized names are "not "(indet)" and not species". A part is left
-  out when there is none; species are always said ("0 species · 3 names identified only to genus"); when names
-  identified only to subfamily or family are listed too the part says "identified to genus or higher". The header
-  of every other view, and of genus and subfamily lists, is unchanged (D-LST-1). Non-ants are on no place list
-  (D-NUM-5 "ants only" on place pages, 2026-10-21), so they are in none of the parts.
-- **Settled:** 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
+- **Definition:** "120 taxa (110 species, 2 subspecies, 8 morphospecies) · 2 unidentifiable or unrecognized names" (D-732; until 2026-12-28 "120 species, subspecies and morphospecies", D-729) and, linked under the header, "57 specimen
+  records identified only to genus" (Brian Fisher, 27 Dec 2026, D-728: "Move specimens identified only to genus to a
+  separate link below the header. Include the number of specimen records in that link"; "Names are not identified to
+  subfamily or family. Specimens are."). The rows "(indet)" are on the list the link opens, not on the species list; the
+  header's parts add up to the rows shown. Species are valid names and morphospecies (D-NUM-5), curated or not. A part is
+  left out when there is none; species are always said. On a genus's page (`browse.do`) the "(indet)" row stays and the
+  header says "specimens identified only to genus" without a number. Non-ants are on no place list (D-NUM-5). Until
+  2026-12-27: "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The counting
+  rule is the same.
+- **Settled:** 2026-12-27 (16:14 and 16:19, D-728 and D-729). Before: 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
   my yes"). Until then "N Species (all specimen names)", N every row, "(indet)", unidentifiable and unrecognized
   names counted as species.
 - **Shown:** the species list of a place, museum, bioregion, project or All AntWeb in the view All specimen names
@@ -972,9 +1142,14 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-14 The genus header of All specimen names
 
-Decisions: D-590 ([decisions.md](decisions.md)).
+Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
-- **Definition:** "the genus list's All specimen names header counts genera only, then says what else is listed. A
+- **Definition:** Of every place, museum and project (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
+  identifications"; the placeholder rows are not on the list: "Specimens identified only to subfamily or family" is a link
+  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). A genus without a species-level identification is one of the genera, not
+  added to them. On a museum's page the first number is the page's Genera (D-725); on a country, adm1, region, bioregion
+  or project it can be more than the page's Genera, which is the number of the Curated list (D-NUM-5).
+  REPLACED (2026-12-27), the words of 2026-12-23: "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
   opens", D-NUM-5). Then, each part left out when there is none: the genera known only from names not identified to
@@ -982,22 +1157,20 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   names: the exception of D-NUM-5), the names identified only to subfamily or family (the placeholder rows), the
   unidentifiable or unrecognized genus names, the morphogenera not curated, and any other row as "other names", for
   example "89 genera · 2 genera known only from names not identified to species or not recognized · 3 names
-  identified only to subfamily or family". The parts add up to the rows shown. The same header on the genera of a
-  subfamily in a place. The headers of Valid, Curated and Fossil are unchanged (D-LST-1).
-- **Settled:** 2026-12-23 (15:45, Brian Fisher: "Same pull request ... Class 2, and this is my yes"). Until then "N
+  identified only to subfamily or family". The parts add up to the rows shown." (end of the replaced words)
+  The same header on the genera of a subfamily in a place. The headers of Valid, Curated and Fossil are unchanged (D-LST-1).
+- **Settled:** 2026-12-27 (15:35 and 16:00, D-725 and D-727). Before: 2026-12-23 (15:45, Brian Fisher: "Same pull request ... Class 2, and this is my yes"). Until then "N
   Genera (all specimen names)", N every row, placeholders and such genera counted. The words of the parts after
   "genera" were chosen to match D-LST-13 and reported to him the same day.
 - **Shown:** the genus list of a place, museum, bioregion, project or All AntWeb in the view All specimen names
   (`taxonomicPage.do`), and the genera of a subfamily there in the same view (`browse.do`).
-- **Shared rule:** from the change of 2026-12-23 (15:45, the pull request after 524): the class PlaceNameGroups of
-  the home package (genusGroup, GenusTally, genusTally: what a genus row is and the header's words), which asks the
-  rows of the place's Curated list as the list page builds them (TaxaPage.curatedGenusNames) and the place rule
-  `PlaceTotals.isIdentifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:313`).
-- **Test:** from the same change: PlaceNameGroupsTest (the words and what a row is), PlaceUnresolvedNamesDbTest
-  (on a country, a museum, a bioregion and a project the parts add up to the rows and the genera are the Curated
-  list and the stored Genera; a placeholder is never a genus) and the browser test
-  test_genus_list_headers_all_specimen_names_counts_genera_only_and_its_parts_add_up; on master: no test yet
-  (the views' headers in general: `e2e:test_status_choice.py`).
+- **Shared rule:** the class PlaceNameGroups of the home package (HeldTally, heldTally: what a genus or subfamily row
+  is and the header's words; withoutPlaceholders), which asks `ListView.countsWhatIsHeld` where it holds,
+  PlaceTotals.isCountedGenus, and the place rule `PlaceTotals.isIdentifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:313`).
+- **Test:** PlaceNameGroupsTest (the words and what a row is), PlaceViewTotalDbTest (a museum's stored Genera are the
+  header's), PlaceUnresolvedNamesDbTest (the rows of a country, a museum, a bioregion and a project; a placeholder is
+  never a genus), `e2e:test_status_choice.py::test_a_museum_shows_what_it_holds` and the browser test
+  test_genus_list_headers_all_specimen_names_counts_genera_only_and_its_parts_add_up.
 
 ## 12. Also settled
 
@@ -1008,7 +1181,7 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   is lowered over time. One answer per species at a locality covers all its specimens there, whatever the upload
   group.
 - **Settled:** 2026-12-17; data-model.md (outlier tables); project record of that day.
-- **Shown:** the outliers pages (curators and admins).
+- **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718).
 - **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`).
 - **Test:** `junit:OutlierRulesTest`.
 
@@ -1023,8 +1196,9 @@ Decisions: D-590 ([decisions.md](decisions.md)).
 ### D-OTH-3 Words on pages
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
-  for one thing in the result views ("localities", not points or places).
-- **Settled:** 2026-11-07 (daily update), 2026-12-22 (wording of the result views); "AntWeb": project record,
+  for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
+  (D-NUM-11, D-NUM-12); not "points", "places" or "sites" for either.
+- **Settled:** 2026-11-07 (daily update), 2026-12-22 (wording of the result views), 2026-12-27 (map points and recorded localities); "AntWeb": project record,
   December 2026; flows/nightly.md; flows/search.md.
 - **Shown:** every public page and email.
 - **Shared rule:** no shared rule yet: the texts are in the pages; the result views' count lines are in
@@ -1044,6 +1218,23 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   `SpecimenUploadParse` (`src/org/calacademy/antweb/upload/SpecimenUploadParse.java:1623`).
 - **Test:** `junit:GenusConceptRuleTest`.
 
+### D-OTH-5 The upload line of a specimen: who sees which columns
+
+- **Definition:** any curator can open the upload line behind a specimen, for any group. The owning group and
+  administrators see every column and the raw text of the line. A curator of another group sees only the columns
+  AntWeb uses: a column counts as used when the upload reads it into a specimen field and the public specimen page
+  prints that field. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
+  by", dataGeneralizations) and the raw text are left out, with one sentence saying so. DNANotes is shown: the
+  public specimen page prints it. Whole upload files, their downloads and the upload lists are own group only,
+  administrators all. Upload reports stay public.
+- **Settled:** 2026-12-24 04:15, 05:12 and 05:26, Brian Fisher (decisions D-610, D-634, D-635, D-637; D-080, D-156,
+  D-554): "a curator of another group sees only the columns AntWeb uses."
+- **Shown:** `logMgr.do` (the specimen page's "Upload File Line", the line links of an upload report).
+- **Shared rule:** no shared rule yet on master: `UploadFileAction.mayReadLine` decides who may open a line. The
+  column rule is UploadLineColumns.java, on branch fix/upload-line-columns-by-group; this entry gets its file and
+  line when that pull request is merged.
+- **Test:** UploadLineColumnsTest on the same branch; no test yet on master.
+
 ## Not settled by the notes
 
 Only what the notes and the later-wins rule do not settle. Read: the place page statistics specification
@@ -1051,11 +1242,9 @@ Only what the notes and the later-wins rule do not settle. Read: the place page 
 definitions (2026-12-23), numbers.md and the flows. The session notes of October and November were not read one by
 one.
 
-1. **Type specimen (the Types number).** The search, its "Type specimens only" filter and the Types column of the
-   species list count a specimen whose type status is not empty; `Specimen.getIsType` (the type mark of lists)
-   also requires that its name is not a morphospecies. Recommendation: one rule, type status not empty, because a
-   type search never filters by the status of the name (2026-12-21) and every protonym has a type.
-2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
+1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decisions D-615, D-616 and D-620 to D-627,
+   which replace D-603): D-TYP-2 and D-TYP-3. It stays in this list only so its number is not reused.
+2. **Which species "N taxa with images" of a search counts (until 2026-12-28 "N species with images").** SETTLED 2026-12-23 (Brian Fisher): the species of
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
    images chooser. It stays in this list only so its number is not reused.
