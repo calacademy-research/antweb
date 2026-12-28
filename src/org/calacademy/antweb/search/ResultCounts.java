@@ -109,8 +109,8 @@ public final class ResultCounts {
     }
 
     /**
-     * Species list: "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images ·
-     * 10 with type specimens". The kinds are said when the species are not all named; a list by genus or subfamily
+     * Species list: "26 taxa (10 species, 16 morphospecies) · 1 name not identified to species · 4,565 specimens ·
+     * 13 with images · 10 with type specimens". a list by genus or subfamily
      * has none ("5 genera · 1,204 specimens"). A view of ticked names (ticked) has the same form: "3 species · 463
      * specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
      * with an imaged specimen, with a type specimen.
@@ -120,16 +120,11 @@ public final class ResultCounts {
         List<String> parts = new ArrayList<>();
         // (ticked: until 22 Dec 2026 a view of ticked names left the species out; a visitor missed them: one form)
         if (taxa > 0) {
-            String head = n(taxa) + " " + rankNoun(rank, taxa);
             boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
-            if (species) {
-                List<String> kinds = new ArrayList<>();
-                String three = TaxonWords.kinds(taxa - subspecies - morpho - indet, subspecies, morpho);
-                if (!three.isEmpty()) kinds.add(three);
-                if (indet > 0) kinds.add(n(indet) + " not identified");
-                head += " (" + String.join(", ", kinds) + ")";
-            }
-            parts.add(head);
+            // "(indet)" names are rows of a list, never among its taxa (D-TAX-1, D-LST-8)
+            int counted = species ? taxa - indet : taxa;
+            if (counted > 0) parts.add(species ? TaxonWords.taxa(counted - subspecies - morpho, subspecies, morpho) : n(counted) + " " + rankNoun(rank, counted));
+            if (species && indet > 0) parts.add(count(indet, "name", "names") + " not identified to species");
         }
         if (specimens > 0) parts.add(count(specimens, "specimen", "specimens"));
         // a list by genus or subfamily names its rows: "34 genera with images" ("34 with images" had no noun, 24 Dec 2026)
@@ -698,7 +693,7 @@ public final class ResultCounts {
      * species", with the same number as the other views."; it said "of 27 names", though the names of a guide are
      * the species of its search since "(indet)" left them). speciesOfSearch: the species of the search as the
      * Species list and the Map count them (each name once, a subspecies under its own name:
-     * AdvancedSearch.countSpeciesNamesOfSearch); the guide gives a species and its subspecies one page, so its own
+     * AdvancedSearch.countTaxaOfSearch); the guide gives a species and its subspecies one page, so its own
      * number (all) can be smaller. 0 or less: not read, the guide's own number.
      */
     public static String fieldGuide(int all, int named, int kept, String names, boolean imagedOnly, int speciesOfSearch) {
@@ -728,7 +723,7 @@ public final class ResultCounts {
         return imagedOnly && kept > 0 && kept < named ? "Switch off " + FieldGuideOptions.IMAGED_LABEL + " to see the others." : null;
     }
 
-    /** "27 species: " or, of ticked names, "3 names: " / "1 name: "; nothing counted: "". */
+    /** "26 taxa · ", before the numbers of the map, ticked names or not; nothing counted: "". */
     static String mapLead(int names, boolean ticked) {
         if (names <= 0) return "";
         return TaxonWords.taxa(names) + DOT;   // "26 taxa · 4,565 specimens · 362 unique map points" (D-732)

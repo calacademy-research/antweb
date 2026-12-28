@@ -230,7 +230,7 @@ def test_11_the_help_is_closed_behind_tips():
     assert "<summary>Tips</summary>" in tips, "no Tips disclosure"
     assert " open" not in tips[:tips.index(">")], "Tips opens by itself"
     # Compare images' paragraph, unchanged, and the place of the sentence on where the images come from
-    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
+    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next taxon or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
     assert "Then type specimens.</p>" in tips and '<p id="ci_from_line" class="ci_help" hidden></p>' in tips
     assert page.index('id="ci_controls"') < page.index('id="ci_tips"') < page.index('<div id="compare_images" tabindex="0">')
     # View images' paragraph is written into it by the script, unchanged

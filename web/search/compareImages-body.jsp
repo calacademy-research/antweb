@@ -222,7 +222,7 @@
      if (request.getAttribute("resultEmptyFromAll") != null) {
        String ciAllFrom = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
        ciAllFrom = ciAllFrom == null ? "" : ciAllFrom.replaceAll("(^|&)(imagesFrom|page)=[^&]*", ""); %>
-<p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these species from all of AntWeb</a></p>
+<p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these taxa from all of AntWeb</a></p>
 <%   }
      // One caste chosen that has no images here (an address kept or changed by hand): the way back to every caste
      if (request.getAttribute("resultEmptyAllCastes") != null) {
@@ -289,7 +289,7 @@
      images' paragraph in place of this one, and the sentence on where the images come from. --%>
 <details id="ci_tips" class="result_tips">
 <summary>Tips</summary>
-<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next taxon or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. The specimens picked to stand for each taxon come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
 <p id="ci_from_line" class="ci_help" hidden></p>
 </details>
 </div>
@@ -304,7 +304,7 @@
   <button type="button" id="ci_close">Close</button>
   <img alt="">
   <div class="ci_caption"></div>
-  <div class="ci_keys">Arrow keys: left and right change species, up and down change specimen. Esc closes.</div>
+  <div class="ci_keys">Arrow keys: left and right change taxon, up and down change specimen. Esc closes.</div>
 </div>
 
 <script id="compare_images_data" type="application/json"><%= compareImagesJson %></script>

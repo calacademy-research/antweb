@@ -229,7 +229,7 @@
                 <div class="list_extras specimens"><font size=2><b><a <%= u %> id="sort-genera" href='<%= sortLink + org.calacademy.antweb.ListSort.params("genera", orderBy, orderDir) %>'>Genera</a><%= org.calacademy.antweb.ListSort.arrow("genera", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
          <% } else if (Rank.GENUS.equals(pageRank)) { %>
              <% if ("species".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : Rank.GENUS.equals(pageRank) ? "Taxa" : "Species" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
+                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Taxa" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
              <% if (genusImagedCells && !listOnly) { u = "images".equals(orderBy) ? underline : ""; %>
                 <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Taxa imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
              <% } %>
@@ -441,7 +441,7 @@
          // the name's specimens in all of AntWeb, as on the list's own rows (it said "-", as if there were none); a name
          // first uploaded since the last daily update is not counted there yet
          String addedGlobal = child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0
-             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + browserParams + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
+             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
              : "<span title='Not counted yet for all of AntWeb'>&ndash;</span>";
          String addedOther = "";
          String addedImages = "&ndash;";
@@ -517,11 +517,11 @@
        totalNote = "Genera total (administrators only): the Genera column adds up to " + Formatter.commaFormat(subtaxonTotal)
            + " genera; it should equal Genera on the " + locale + " overview page.";
      } else if (Rank.GENUS.equals(pageRank) && genusRows != null) {
-       totalNote = "Species total (administrators only): the Species column adds up to " + Formatter.commaFormat(subtaxonTotal)
-           + " species and subspecies of this view; it should equal the header of the species list in the same view.";
+       totalNote = "Taxa total (administrators only): the Taxa column adds up to " + Formatter.commaFormat(subtaxonTotal)
+           + " taxa of this view; it should equal the header of the species list in the same view.";
      } else if (Rank.GENUS.equals(pageRank)) {
-       totalNote = "Species total (administrators only): the Species column adds up to " + Formatter.commaFormat(subtaxonTotal)
-           + " species and subspecies; it should equal Species, subspecies and morphospecies on the " + locale + " overview page.";
+       totalNote = "Taxa total (administrators only): the Taxa column adds up to " + Formatter.commaFormat(subtaxonTotal)
+           + " taxa; it should equal Taxa on the " + locale + " overview page.";
      } else {
        totalNote = "Specimen total (administrators only): the " + org.calacademy.antweb.util.Html.esc(totalColumn)
            + " column adds up to " + Formatter.commaFormat(subtaxonTotal) + " specimens. This can be lower than Specimens on the "

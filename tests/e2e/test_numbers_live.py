@@ -107,7 +107,7 @@ def test_list_headers_equal_place_numbers():
 def test_unimaged_header_is_within_the_list():
     stats = place_stats()
     html = _get(f"/taxonomicPage.do?rank=species&{WHERE}&statusSet=valid&isImaged=false")
-    m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
+    m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
     if not m:
         # no unimaged species: the header falls back to the list size (B21)
         n, text = header(html)

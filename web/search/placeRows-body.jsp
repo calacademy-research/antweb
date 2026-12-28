@@ -33,7 +33,7 @@ table.pr .pr_n { text-align: right; white-space: nowrap; }
 table.pr .pr_at { white-space: nowrap; }
 </style>
 <div class="result_count_row"><p id="place_rows_line" class="result_count"><%= Html.esc(prLine) %></p>
-<span class="result_count_end"><a id="place_rows_other" rel="nofollow" href="<%= Html.escAttr(prPath + "?" + SearchLinks.baseQuery(prQuery) + "&resultRank=specimen&output=" + (byCollection ? Output.LOCALITIES : Output.COLLECTIONS)) %>"><%= byCollection ? "View localities" : "View collections" %></a> &nbsp; <a href="<%= Html.escAttr(prApp + "/mapCounts.do") %>">How are these counted?</a></span></div>
+<span class="result_count_end"><a id="place_rows_other" rel="nofollow" href="<%= Html.escAttr(prPath + "?" + SearchLinks.baseQuery(prQuery) + "&resultRank=specimen&output=" + (byCollection ? Output.LOCALITIES : Output.COLLECTIONS)) %>"><%= byCollection ? "View localities" : "View collections" %></a> &nbsp; <a href="<%= Html.escAttr(prApp + "/howAntWebCounts.do#map") %>">How are these counted?</a></span></div>
 <%@ include file="/search/searchPager.jsp" %>
 <div class="aw-say-scroll"><table class="pr" id="place_rows">
 <thead><tr><%= byCollection ? "<th>Collection code</th><th>Date collected</th>" : "<th>Locality code</th>" %><th>Locality</th><th>Country</th><th>Adm1</th><th>Coordinates</th><%= byCollection ? "" : "<th class=\"pr_n\">Collections</th>" %><th class="pr_n">Specimens</th></tr></thead>

@@ -49,6 +49,8 @@ def test_list_and_place_page(kind):
     assert_ok(r, path)
     t = title(r)
     assert t.startswith(TITLE_START[kind]) and t.lower().endswith("antweb"), f"{path}: title {t!r}"
+    if kind == "adm1":   # "Diana, Madagascar - AntWeb" (D-732)
+        assert re.match(r"[^,]+(, [^,]+)*, [^,]+ - AntWeb$", t.strip()), f"{path}: title {t!r}"
     assert 'id="place-stats"' in r.text, f"{path}: no statistics table"
     lists = [p for p in links(r.text, "taxonomicPage") if params(p).get("rank") in ("subfamily", "genus", "species")]
     ranks = {params(p)["rank"] for p in lists}

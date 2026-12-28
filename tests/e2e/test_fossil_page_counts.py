@@ -35,7 +35,7 @@ OLD_VIEW = "Valid (with fossils)"
 RANK = {"subfamilies": "subfamily", "genera": "genus", "species": "species", "valid": "species"}
 VIEW = {"subfamilies": "curated", "genera": "curated", "species": "curated", "valid": "valid"}
 NAMES = {"subfamilies": "Subfamilies", "genera": "Genera", "valid": "Valid species and subspecies",
-         "species": "Species, subspecies and morphospecies"}
+         "species": "Taxa: species, subspecies and morphospecies"}
 NOT_SAID = ("living", "extant", "non-fossil", "extinct", "all specimen names")
 SELECTOR = ["Valid", "Curated", "Valid extant", "Valid fossil"]
 CHOICE = re.compile(r'<a class="view-btn[^"]*" data-status-choice="([^"]*)"[^>]*>(.*?)</a>', re.S)
@@ -95,7 +95,7 @@ def test_lines_are_those_of_every_place_page(project):
         headers[stat] = text
     # the headers in the words of every list
     if "valid" in headers:
-        assert re.match(r"[\d,]+ Valid species and subspecies (: [^(]+)?( \(of [\d,]+ taxa, valid and curated\))$", headers["valid"]), headers["valid"]
+        assert re.match(r"[\d,]+ Valid species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa, valid and curated\)$", headers["valid"]), headers["valid"]
     if "species" in headers:
         assert re.match(r"[\d,]+ (taxa|taxon)( \([^)]*\))?, valid and curated$", headers["species"]), headers["species"]
     for stat in ("genera", "subfamilies"):

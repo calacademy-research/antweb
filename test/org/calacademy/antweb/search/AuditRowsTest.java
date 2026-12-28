@@ -161,27 +161,27 @@ public class AuditRowsTest extends TestCase {
 
     public void testTheFieldGuideSaysOfNSpeciesWithTheNumberOfTheOtherViews() {
         // Names: Valid (the default): the species of the search, as the Species list and the Map count them
-        assertEquals("10 valid species and subspecies of 26 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 26));
-        assertEquals("1 valid species and subspecies of 2 taxa", ResultCounts.fieldGuide(2, 1, 1, "valid", false, 2));
-        assertEquals("10 valid species and subspecies of 26 taxa" + DOT + "6 with images", ResultCounts.fieldGuide(26, 10, 6, "valid", true, 26));
-        assertEquals("0 valid species and subspecies of 15 taxa", ResultCounts.fieldGuide(15, 0, 0, "valid", false, 15));
+        assertEquals("10 valid species of 26 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 26));
+        assertEquals("1 valid species of 2 taxa", ResultCounts.fieldGuide(2, 1, 1, "valid", false, 2));
+        assertEquals("10 valid species of 26 taxa" + DOT + "6 with images", ResultCounts.fieldGuide(26, 10, 6, "valid", true, 26));
+        assertEquals("0 valid species of 15 taxa", ResultCounts.fieldGuide(15, 0, 0, "valid", false, 15));
         // a species and its subspecies have one page in the guide and are two names on the Species list: the line
         // says the number of the other views
-        assertEquals("10 valid species and subspecies of 27 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 27));
+        assertEquals("10 valid species of 27 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 27));
         assertEquals("27 taxa", ResultCounts.fieldGuide(26, 26, 26, null, false, 27));
         assertEquals("27 taxa" + DOT + "13 with images", ResultCounts.fieldGuide(26, 26, 13, null, true, 27));
         // every species is valid: nothing to add
-        assertEquals("15 valid species and subspecies", ResultCounts.fieldGuide(15, 15, 15, "valid", false, 15));
+        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, "valid", false, 15));
         // without that number (not read): the guide's own
-        assertEquals("10 valid species and subspecies of 26 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false));
+        assertEquals("10 valid species of 26 taxa", ResultCounts.fieldGuide(26, 10, 10, "valid", false));
         assertFalse(ResultCounts.fieldGuide(26, 10, 10, "valid", false).contains("names"));
         assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false, 0));
         // the yellow bars say species too
-        assertEquals("The field guide shows the first 200 valid species and subspecies by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             org.calacademy.antweb.search.FieldGuideOptions.note(1104, 2087, "valid", false, 200));
-        assertEquals("None of the 15 taxa of this search is among the valid species and subspecies with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
+        assertEquals("None of the 15 species and morphospecies of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
             org.calacademy.antweb.search.FieldGuideOptions.note(0, 15, "valid", true, 200));
-        assertEquals("The 1 taxon of this search is not among the valid species and subspecies. Choose All specimen names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, "valid", false, 200));
+        assertEquals("The 1 species of this search is not among the valid species. Choose All specimen names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, "valid", false, 200));
     }
 
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and

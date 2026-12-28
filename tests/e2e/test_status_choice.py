@@ -355,12 +355,13 @@ def test_a_museum_shows_what_it_holds():
     assert stats["genera"] == ns.header_counts(html), (stats, text)
     # D-731: "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species" add up to Species
     assert "Valid extant species and subspecies" in page
-    said = re.search(r"([\d,]+) valid extant species and subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-    assert said, "the museum's page does not say what its species are"
-    assert ns.n(said.group(1)) == stats["valid"], (said.group(0), stats)
-    assert sum(ns.n(x) for x in said.groups() if x) == stats["species"], (said.group(0), stats)
+    said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+    assert said, "the museum's page does not say what its taxa are"
+    fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4))
+    assert sum(int(said.group(i)) for i in (1, 2, 3)) == stats["species"], (said.group(0), stats)
+    assert int(said.group(1)) + int(said.group(2)) - (ns.n(fossils.group(1)) if fossils else 0) == stats["valid"], (said.group(0), stats)
     valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
-    assert re.match(r"[\d,]+ Valid extant species and subspecies \(of [\d,]+ names held\)$", valid), valid
+    assert re.match(r"[\d,]+ Valid extant species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa held\)$", valid), valid
     assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
 
 
@@ -399,9 +400,10 @@ def test_the_numbers_of_every_museum_are_those_of_its_lists():
         shown = {k: stats.get(k, 0) for k in found}
         if found != shown:
             wrong.append(f"{p.name}: page {shown}, lists {found}")
-        said = re.search(r"([\d,]+) valid extant species (?:and|or) subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-        parts = [ns.n(x) for x in said.groups() if x] if said else []
-        if not parts or sum(parts) != stats["species"] or parts[0] != stats.get("valid", 0):
+        said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+        parts = [int(x) for x in said.groups()[:3]] if said else []
+        fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4)) if said else None
+        if not parts or sum(parts) != stats["species"] or parts[0] + parts[1] - (ns.n(fossils.group(1)) if fossils else 0) != stats.get("valid", 0):
             wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
     assert not wrong, "\n".join(wrong)
     if not looked_at:

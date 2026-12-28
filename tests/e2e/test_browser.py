@@ -4395,7 +4395,7 @@ def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_species")
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3
-        assert re.match(r"3 taxa \(3 species\)|3 taxa", page.locator(".result_count_row .result_count").first.inner_text().strip()), "D: the ticked list does not count its species"
+        assert re.match(r"3 taxa", page.locator(".result_count_row .result_count").first.inner_text().strip()), "D: the ticked list does not count its species"
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_compare_images")
         page.wait_for_selector("#compare_images .ci_column")
@@ -5584,7 +5584,7 @@ def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list
             _goto(page, search + "&output=fieldGuide&namesView=valid")
             line = _indet_text(page, "#fg_counts")
             assert "names" not in line.split("Choose")[0], line
-            m = re.match(r"[\d,]+ valid species and subspecies( of ([\d,]+) tax(?:a|on))?", line)
+            m = re.match(r"[\d,]+ valid species( of ([\d,]+) tax(?:a|on))?", line)
             assert m, line
             if m.group(2):
                 assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
@@ -5738,7 +5738,7 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         _goto(page, search + "&output=mapSpecimen")
         page.wait_for_timeout(SETTLE_MS)
         line = page.locator("#map_summary").inner_text()
-        if re.match(r"[\d,]+ species", line):   # a search with no coordinates has no such line
+        if re.match(r"[\d,]+ tax(?:a|on)", line):   # a search with no coordinates has no such line
             assert _first_number(line, r"^([\d,]+) tax(?:a|on)") == species, f"Map: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
         line = page.locator("#fg_counts").inner_text()
@@ -5838,7 +5838,7 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
 # tools/localsite/place-names-fixture.sql; a server has its own.
 ALL_NAMES_LIST = "/taxonomicPage.do?rank=species&countryName=Madagascar&statusSet=all"
 ALL_NAMES_HEADER = re.compile(
-    r"^[\d,]+ species, subspecies (and|or) morphospecies"
+    r"^[\d,]+ (taxa|taxon)( \([^)]*\))?"
     r"( · [\d,]+ unidentifiable or unrecognized names?)?"
     r"( · [\d,]+ other names?)?$")
 
