@@ -176,6 +176,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-687 · 2026-12-24 · current · The 894 specimens of the updated dry run may move to their current names on production, after the...
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
+- D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 
 ### places (118)
 
@@ -6516,6 +6517,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** Three researchers may each give another code to the same undescribed species: all three belong in the museum inventories, but would inflate the fauna of Madagascar.
 - **Status:** current; adds to D-725 and D-728, keeps D-600 with open questions
 - **Applied:** `StatusSet.speciesNames`, `web/overview-body.jsp`; with D-725; recorded in: chat of 2026-12-27
+
+### D-730 · 2026-12-27 16:32 · names
+
+- **Decision:** AntWeb has a museum entry for Dresden: code SMTD, name "SMTD, Dresden", title "Senckenberg Museum für Tierkunde, Dresden".
+- **Brian's words:** "yes" (to "May I add the Dresden museum (SMTD) to AntWeb?")
+- **Reason:** 116 type pins of Dresden stood under Görlitz (SMNG) in TaxonWorks; without the entry they would have no owner on AntWeb once corrected there.
+- **Status:** current
+- **Applied:** 2026-12-27 16:33 in the Museum Manager of www.antweb.org; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
