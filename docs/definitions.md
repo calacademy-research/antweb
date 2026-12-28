@@ -458,7 +458,7 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
   | Word | Used for |
   |---|---|
   | taxa | species, subspecies and morphospecies counted one by one |
-  | species | counts at species rank only; the names of the list and the navigation ("Species"); a field guide's number under Valid, which gives a species and its subspecies one page |
+  | species | counts at species rank only; the names of the list and the navigation ("Species"); the numbers of a field guide's own pages, which gives a species and its subspecies one page ("valid species and curated morphospecies") |
   | One per taxon, Only taxa with images | the switches of View images and the field guide (until 2026-12-28 "One per species", "Only species with images") |
   | valid species and subspecies | counts of both, without morphospecies (also "N valid species and subspecies without images") |
   | names | synonyms, combinations, "(indet)", unidentifiable and unrecognized names; rows of All specimen names that hold any of these; a list a visitor pastes |
@@ -1039,7 +1039,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   none." Species list: "below the species, visually separate, a section "Unidentified material" with each "(indet)"
   name, its specimens and its imaged specimens, all clickable. It is never in the species count. The same for
   specimens identified only to subfamily or family." "A result with only unidentified specimens says, for example,
-  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." The specimens and images
+  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." (these words are kept when nothing is identified to species) The specimens and images
   are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
   line so the numbers add up". "N taxa with images" of a search counts the same taxa (those with an imaged
   specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
@@ -1242,7 +1242,7 @@ one.
 
 1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decisions D-615, D-616 and D-620 to D-627,
    which replace D-603): D-TYP-2 and D-TYP-3. It stays in this list only so its number is not reused.
-2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
+2. **Which species "N taxa with images" of a search counts (until 2026-12-28 "N species with images").** SETTLED 2026-12-23 (Brian Fisher): the species of
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
    images chooser. It stays in this list only so its number is not reused.

@@ -35,7 +35,7 @@ OLD_VIEW = "Valid (with fossils)"
 RANK = {"subfamilies": "subfamily", "genera": "genus", "species": "species", "valid": "species"}
 VIEW = {"subfamilies": "curated", "genera": "curated", "species": "curated", "valid": "valid"}
 NAMES = {"subfamilies": "Subfamilies", "genera": "Genera", "valid": "Valid species and subspecies",
-         "species": "Species, subspecies and morphospecies"}
+         "species": "Taxa: species, subspecies and morphospecies"}
 NOT_SAID = ("living", "extant", "non-fossil", "extinct", "all specimen names")
 SELECTOR = ["Valid", "Curated", "Valid extant", "Valid fossil"]
 CHOICE = re.compile(r'<a class="view-btn[^"]*" data-status-choice="([^"]*)"[^>]*>(.*?)</a>', re.S)

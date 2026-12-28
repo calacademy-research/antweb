@@ -441,7 +441,7 @@
          // the name's specimens in all of AntWeb, as on the list's own rows (it said "-", as if there were none); a name
          // first uploaded since the last daily update is not counted there yet
          String addedGlobal = child.getTaxonSet() != null && child.getTaxonSet().getGlobalChildCount() > 0
-             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + browserParams + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
+             ? "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&global=true'>" + child.getTaxonSet().getNextGlobalSubtaxon(pageRank) + "</a>"
              : "<span title='Not counted yet for all of AntWeb'>&ndash;</span>";
          String addedOther = "";
          String addedImages = "&ndash;";

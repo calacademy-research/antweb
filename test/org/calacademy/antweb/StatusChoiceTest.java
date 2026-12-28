@@ -391,8 +391,8 @@ public class StatusChoiceTest extends TestCase {
         assertFalse("indet names are listed (not hidden as non-species)", TaxaPage.hidesNonSpecies(set));
         assertTrue("species rows identified to genus", set.listRankCondition("species", "taxon").contains(PlaceTotals.identifiedToGenus("taxon")));
         assertEquals("Not curated", StatusSet.choiceLabel(StatusSet.LIST_NOT_CURATED, "species"));
-        assertEquals("12 Species (not curated)", StatusSet.listHeading(StatusSet.LIST_NOT_CURATED, 12, "Species", "Species", -1));
-        assertEquals("3 of 12 taxa have images (25%), not curated", StatusSet.imagedHeading(StatusSet.LIST_NOT_CURATED, 3, 12, "Species", "Species"));
+        assertEquals("12 names (not curated)", StatusSet.listHeading(StatusSet.LIST_NOT_CURATED, 12, "Species", "Species", -1));
+        assertEquals("3 of 12 names have images (25%), not curated", StatusSet.imagedHeading(StatusSet.LIST_NOT_CURATED, 3, 12, "Species", "Species"));
         // old values still open their views
         assertEquals(StatusSet.LIST_VETTED, StatusSet.listChoice("vetted"));
         assertEquals(StatusSet.LIST_ALL, StatusSet.listChoice("validmorpho"));

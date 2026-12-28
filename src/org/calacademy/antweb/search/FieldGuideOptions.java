@@ -136,10 +136,10 @@ public final class FieldGuideOptions {
         return kept;
     }
 
-    /** What a choice of names shows: "taxa", "valid and curated taxa" or "valid species" (D-732): the guide gives a species and its
-     *  subspecies one page, so its number under Valid is of species, never "species and subspecies". */
+    /** What a choice of names shows (D-732): the guide gives a species and its subspecies one page, so its own numbers are of species
+     *  and morphospecies, never of taxa, which are counted one by one (D-TAX-1). */
     static String what(String names, boolean imagedOnly) {
-        return (names == null ? "taxa" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid and curated taxa" : "valid species")
+        return (names == null ? "species and morphospecies" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid species and curated morphospecies" : "valid species")
             + (imagedOnly ? " with images" : "");
     }
 
@@ -154,7 +154,7 @@ public final class FieldGuideOptions {
             if (kept <= max) return null;
             // no number of its own: a species and its subspecies are one page here and two names on the count line above
             // ("222 species" over "This search has 204 species", reviewers, 27 Dec 2026)
-            return String.format("The field guide shows the first %,d taxa by name.", max) + choose;
+            return String.format("The field guide shows the first %,d species and morphospecies by name.", max) + choose;
         }
         String what = what(names, imagedOnly);
         if (kept > max)
@@ -163,8 +163,8 @@ public final class FieldGuideOptions {
         if (kept == 0) {
             String undo = names != null && imagedOnly ? "Choose " + ALL_NAMES_LABEL + ", or switch off " + IMAGED_LABEL + ","
                 : names != null ? "Choose " + ALL_NAMES_LABEL : "Switch off " + IMAGED_LABEL;
-            if (all == 1) return "The 1 taxon of this search is not among the " + what + ". " + undo + " to see it.";
-            return String.format("None of the %,d taxa of this search is among the %s. %s to see them.", all, what, undo);
+            if (all == 1) return "The 1 species of this search is not among the " + what + ". " + undo + " to see it.";
+            return String.format("None of the %,d species and morphospecies of this search is among the %s. %s to see them.", all, what, undo);
         }
         // Some names left out, the others shown: the count line says so ("10 valid species of 27 species", ResultCounts.fieldGuide, and the switch Names shows the numbers). It was said here, in a
         // yellow bar under a count line that read "27 species"; yellow is for the limit and for a guide left empty.

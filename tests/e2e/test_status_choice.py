@@ -400,9 +400,10 @@ def test_the_numbers_of_every_museum_are_those_of_its_lists():
         shown = {k: stats.get(k, 0) for k in found}
         if found != shown:
             wrong.append(f"{p.name}: page {shown}, lists {found}")
-        said = re.search(r"([\d,]+) valid extant species (?:and|or) subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-        parts = [ns.n(x) for x in said.groups() if x] if said else []
-        if not parts or sum(parts) != stats["species"] or parts[0] != stats.get("valid", 0):
+        said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+        parts = [int(x) for x in said.groups()[:3]] if said else []
+        fossils = re.search(r"; ([\d,]+) of them (?:is a fossil|are fossils)", said.group(4)) if said else None
+        if not parts or sum(parts) != stats["species"] or parts[0] + parts[1] - (ns.n(fossils.group(1)) if fossils else 0) != stats.get("valid", 0):
             wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
     assert not wrong, "\n".join(wrong)
     if not looked_at:

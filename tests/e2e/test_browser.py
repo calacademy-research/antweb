@@ -4395,7 +4395,7 @@ def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_species")
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3
-        assert re.match(r"3 taxa \(3 species\)|3 taxa", page.locator(".result_count_row .result_count").first.inner_text().strip()), "D: the ticked list does not count its species"
+        assert re.match(r"3 taxa", page.locator(".result_count_row .result_count").first.inner_text().strip()), "D: the ticked list does not count its species"
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_compare_images")
         page.wait_for_selector("#compare_images .ci_column")
@@ -5584,7 +5584,7 @@ def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list
             _goto(page, search + "&output=fieldGuide&namesView=valid")
             line = _indet_text(page, "#fg_counts")
             assert "names" not in line.split("Choose")[0], line
-            m = re.match(r"[\d,]+ valid species and subspecies( of ([\d,]+) tax(?:a|on))?", line)
+            m = re.match(r"[\d,]+ valid species( of ([\d,]+) tax(?:a|on))?", line)
             assert m, line
             if m.group(2):
                 assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"

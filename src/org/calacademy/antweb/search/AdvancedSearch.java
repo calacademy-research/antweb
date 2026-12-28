@@ -1251,8 +1251,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      *  one without a status as a species, and a stored text "null" is no subspecies (SearchTally does the same). */
     public int[] countTaxaOfSearch() throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select sum(m = 0 and ssp = ''), sum(m = 0 and ssp <> ''), sum(m) from (select max(coalesce(sp.status = 'morphotaxon', 0)) m,"
-            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, coalesce(nullif(lower(trim(coalesce(sp.subspecies, ''))), 'null'), '') ssp"
+        String query = "select sum(m = 0 and ssp in ('', 'null')), sum(m = 0 and ssp not in ('', 'null')), sum(m) from (select max(coalesce(sp.status = 'morphotaxon', 0)) m,"
+            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, lower(trim(coalesce(sp.subspecies, ''))) ssp"
             + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp") + " group by g, s, ssp) x";
         try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
             return rset.next() ? new int[] {rset.getInt(1), rset.getInt(2), rset.getInt(3)} : new int[3];

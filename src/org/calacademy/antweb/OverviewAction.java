@@ -554,7 +554,11 @@ public final class OverviewAction extends DescriptionAction {
                 int imaged = org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, speciesNames).size();
                 request.setAttribute("placeImagedSpecies", new int[] {imaged, speciesNames.size()});
                 // the chart of species per subfamily counts the same names (2026-12-21)
-                request.setAttribute("placeTaxonKinds", taxonKinds(connection, overview));   // the same names by kind (D-732)
+                try {   // the same names by kind (D-732); without them the page keeps its other charts
+                    request.setAttribute("placeTaxonKinds", taxonKinds(connection, overview));
+                } catch (SQLException e) {
+                    s_log.warn("setPlaceImages() taxonKinds " + type + " " + key + " e:" + e);
+                }
                 request.setAttribute("placeSpeciesBySubfamily", viewTotals.speciesBySubfamily(overview));
             }
             try {
@@ -569,14 +573,14 @@ public final class OverviewAction extends DescriptionAction {
 
     /**
      * {species, subspecies, morphospecies} of the stored names of a place's default list: the taxa its page counts, by kind (Brian
-     * Fisher, 28 Dec 2026, D-732). Null when not stored (yet). A name without a taxon row (renamed since the daily update) is in none of the three: the page then
+     * Fisher, 28 Dec 2026, D-732). Null when not stored (yet). A name without a taxon row, or no longer valid (changed since the daily update), is in none of the three: the page then
      * leaves the kinds out, because they do not add up to its number. Read here, not in PlaceViewTotalDb: no nightly code changes.
      */
     public static int[] taxonKinds(Connection connection, Overview overview) throws SQLException {
         String[] tk = org.calacademy.antweb.home.PlaceViewTotalDb.typeAndKey(overview);
         if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return null;
         try (PreparedStatement stmt = connection.prepareStatement(
-                "select sum(t.status <> 'morphotaxon' and t.taxarank = 'species'), sum(t.status <> 'morphotaxon' and t.taxarank = 'subspecies'),"
+                "select sum(t.status = 'valid' and t.taxarank = 'species'), sum(t.status = 'valid' and t.taxarank = 'subspecies'),"
                 + " sum(t.status = 'morphotaxon'), count(*) from place_view_name v join taxon t on t.taxon_name = v.taxon_name"
                 + " where v.list_type = ? and v.list_key = ?")) {
             stmt.setString(1, tk[0]);

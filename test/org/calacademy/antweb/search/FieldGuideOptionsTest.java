@@ -132,11 +132,11 @@ public class FieldGuideOptionsTest extends TestCase {
     /** The sentence counts what is left after the filters and says what was left out. */
     public void testTheNoteCountsAfterTheFilters() {
         assertNull(FieldGuideOptions.note(200, 200, null, false, 200));
-        assertEquals("The field guide shows the first 200 taxa by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species and morphospecies by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(1412, 1412, null, false, 200));
         assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(1104, 2087, "valid", false, 200));
-        assertEquals("The field guide shows the first 200 taxa with images by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species and morphospecies with images by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(310, 2087, null, true, 200));
         // some names left out and the others shown: the count line says it
         // (ResultCounts.fieldGuide and the switch Names; 22 Dec 2026: it was a yellow bar under a line that said "27 taxa")
@@ -144,12 +144,12 @@ public class FieldGuideOptionsTest extends TestCase {
         assertNull(FieldGuideOptions.note(1, 2, "valid", false, 200));
         assertNull(FieldGuideOptions.note(14, 27, "valid", false, 200));
         assertNull(FieldGuideOptions.note(15, 15, "valid", false, 200));
-        assertEquals("None of the 15 taxa of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
+        assertEquals("None of the 15 species and morphospecies of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
             FieldGuideOptions.note(0, 15, "valid", true, 200));
-        assertEquals("The 1 taxon of this search is not among the valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
-        assertEquals("None of the 3 taxa of this search is among the taxa with images. Switch off Only taxa with images to see them.",
+        assertEquals("The 1 species of this search is not among the valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
+        assertEquals("None of the 3 species and morphospecies of this search is among the species and morphospecies with images. Switch off Only taxa with images to see them.",
             FieldGuideOptions.note(0, 3, null, true, 200));
-        assertEquals("None of the 3 taxa of this search is among the valid and curated taxa. Choose All specimen names to see them.",
+        assertEquals("None of the 3 species and morphospecies of this search is among the valid species and curated morphospecies. Choose All specimen names to see them.",
             FieldGuideOptions.note(0, 3, "curated", false, 200));
         assertNull(FieldGuideOptions.note(0, 0, "valid", true, 200));
     }

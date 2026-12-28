@@ -626,7 +626,7 @@ public class StatusSet extends Status {
         // genera and subfamilies: those of the fossil species, living ones too (Brian Fisher, 2026-11-06: "a list of
         // genera with fossil species", not of fossil genera; TaxaPage.genusAwareCriteria)
         if (LIST_FOSSIL.equals(choice)) return withFossilSpecies(lower) ? num + " " + rankNoun(lower, count) + " with fossil species" : num + " Fossil " + (speciesRows ? "species and subspecies" : lower);
-        if (LIST_NOT_CURATED.equals(choice)) return num + " " + noun + " (not curated)";
+        if (LIST_NOT_CURATED.equals(choice)) return num + " " + (speciesRows ? (count == 1 ? "name" : "names") : noun) + " (not curated)";   // "(indet)" and unrecognized names are among them (D-TAX-1)
         if (choice != null && choice.startsWith("own:")) choice = choice.substring(4);
         String statusStr = (choice == null || ALL.equals(choice)) ? "" : ownLabel(choice) + " ";
         return num + " " + statusStr + noun;
@@ -673,9 +673,10 @@ public class StatusSet extends Status {
         String taxa = speciesRows ? org.calacademy.antweb.util.TaxonWords.noun(total) : totalNoun;
         if (LIST_VALID.equals(choice)) return of + (speciesRows ? "valid species and subspecies" : "valid " + totalNoun) + have;
         if (LIST_VETTED.equals(choice)) return of + taxa + have + ", valid and curated";
+        // the species pages pass the taxa alone here and say the other names apart (PlaceNameGroups.headsAllNames)
         if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return of + taxa + have + ", all specimen names";
         if (LIST_FOSSIL.equals(choice)) return of + (withFossilSpecies(lower) ? rankNoun(totalNoun, total) + " with fossil species" : speciesRows ? "fossil species and subspecies" : "fossil " + totalNoun) + have;
-        if (LIST_NOT_CURATED.equals(choice)) return of + taxa + have + ", not curated";
+        if (LIST_NOT_CURATED.equals(choice)) return of + (speciesRows ? (total == 1 ? "name" : "names") : taxa) + have + ", not curated";
         if (choice != null && choice.startsWith("own:")) choice = choice.substring(4);
         String status = (choice == null || ALL.equals(choice)) ? "" : ownLabel(choice).toLowerCase(Locale.ROOT) + " ";
         return of + status + (speciesRows && !status.isEmpty() ? "species and subspecies" : taxa) + have;
