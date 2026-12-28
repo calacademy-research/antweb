@@ -8,10 +8,10 @@ that is with morpho - like in all the lists".
 
 The rule (web/overview-body.jsp, docs/numbers.md):
  1. Every number on a place page is the header of the list its link opens.
- 2. The species lines are in the same order on every place page: first "Valid species / subspecies", then
-    "Species / subspecies / morphospecies".
- 3. "Valid species / subspecies" = the rows of the list's view Valid (statusSet=valid).
- 4. "Species / subspecies / morphospecies" = the rows of the list's default view, Curated (statusSet=curated).
+ 2. The species lines are in the same order on every place page: first "Valid species and subspecies", then
+    "Species, subspecies and morphospecies".
+ 3. "Valid species and subspecies" = the rows of the list's view Valid (statusSet=valid).
+ 4. "Species, subspecies and morphospecies" = the rows of the list's default view, Curated (statusSet=curated).
 The two lists have the same two views as every list, counted with their fossil names (StatusSet.OWN_SET_CHOICES):
 Valid = the names of status valid, Curated = those and the morphotaxa on the list; and Valid extant, Valid fossil. The
 old address value "Valid (with fossils)" opens Curated.
@@ -34,8 +34,8 @@ ROW = re.compile(r'<tr data-stat="(subfamilies|genera|species|valid)" data-n="(\
 OLD_VIEW = "Valid (with fossils)"
 RANK = {"subfamilies": "subfamily", "genera": "genus", "species": "species", "valid": "species"}
 VIEW = {"subfamilies": "curated", "genera": "curated", "species": "curated", "valid": "valid"}
-NAMES = {"subfamilies": "Subfamilies", "genera": "Genera", "valid": "Valid species / subspecies",
-         "species": "Species / subspecies / morphospecies"}
+NAMES = {"subfamilies": "Subfamilies", "genera": "Genera", "valid": "Valid species and subspecies",
+         "species": "Species, subspecies and morphospecies"}
 NOT_SAID = ("living", "extant", "non-fossil", "extinct", "all specimen names")
 SELECTOR = ["Valid", "Curated", "Valid extant", "Valid fossil"]
 CHOICE = re.compile(r'<a class="view-btn[^"]*" data-status-choice="([^"]*)"[^>]*>(.*?)</a>', re.S)
@@ -64,7 +64,7 @@ def test_lines_are_those_of_every_place_page(project):
     if 'data-view-counted="true"' not in html:
         pytest.fail(f"{project}: its list totals are not counted (data-view-counted is not true); the daily update counts "
                     "them, on the day of the change an administrator runs /utilData.do?action=placeViewTotals once")
-    assert "valid" in rows, f"{project}: no Valid species / subspecies line (the list has species: {rows['species']['n']})"
+    assert "valid" in rows, f"{project}: no Valid species and subspecies line (the list has species: {rows['species']['n']})"
     # rule 2: the same four lines in the same order as on every place page, Valid before Species
     order = [m.group(1) for m in re.finditer(r'<tr data-stat="(subfamilies|genera|valid|species)"', html)]
     assert order == ["subfamilies", "genera", "valid", "species"], f"{project}: the lines are in the order {order}"
@@ -158,5 +158,5 @@ def test_other_project_pages_read_as_before():
         assert "the number opens it" not in rows[stat]["def"], rows[stat]["def"]   # D-726
     if "valid" in rows:
         assert view_of(rows["valid"]) == ("species", "valid"), view_of(rows["valid"])
-        assert rows["valid"]["def"].startswith("Currently valid, formally named, living (non-fossil) species and subspecies on"), rows["valid"]["def"]
+        assert rows["valid"]["def"].startswith("Currently valid, formally named, extant species and subspecies on"), rows["valid"]["def"]
         assert html.index('<tr data-stat="valid"') < html.index('<tr data-stat="species"')

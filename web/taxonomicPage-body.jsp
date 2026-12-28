@@ -108,14 +108,20 @@
 	}
 
 	// A museum's genus and subfamily lists in All specimen names, the view they open with: every genus held is counted, the
-	// other rows are said after it ("308 genera (5 with no species identified) · 8 names identified only to subfamily or
-	// family"; D-725, D-LST-14). genera=nospecies: only the genera of the brackets.
+	// ones without a species-level identification are said after it and linked ("308 genera · 5 without species-level
+	// identifications"; D-725, D-LST-14); under it a link to the specimens identified only to subfamily or family.
+	String heldUrl = AntwebProps.getDomainApp() + "/taxonomicPage.do?" + (overview == null ? "" : overview.getParams()) + "&rank=genus&statusSet=" + StatusSet.LIST_ALL + "&genera=";
+	Object heldOnly = request.getAttribute("heldOnly");
 	org.calacademy.antweb.home.PlaceNameGroups.HeldTally held = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview,
 	    taxaPage.getStatusSetStr(), pageRank, children, taxaPage.getGenusRows());
 	if (held != null) {
-	    boolean onlyNoSpecies = request.getAttribute("onlyNoSpecies") != null;
-	    childSizeStr = onlyNoSpecies ? "<span id=\"held-no-species\" data-n=\"" + held.counted + "\">" + Formatter.commaFormat(held.counted) + (held.counted == 1 ? " genus" : " genera") + " with no species identified</span>" : held.html();
-	    childHeadAttrs = " id=\"held-head\" data-rows=\"" + held.total() + "\"";
+	    if ("higher".equals(heldOnly)) {
+	        int heldSpecimens = 0;
+	        for (Taxon t : children) heldSpecimens += taxaPage.getGenusRows().subfamilyOnlySpecimens(t.getTaxonName());
+	        childSizeStr = "<span id=\"held-higher\" data-n=\"" + heldSpecimens + "\">" + Formatter.commaFormat(heldSpecimens) + (heldSpecimens == 1 ? " specimen" : " specimens") + " identified only to subfamily or family</span>";
+	    } else
+	    childSizeStr = heldOnly != null ? "<span id=\"held-no-species\" data-n=\"" + held.counted + "\">" + Formatter.commaFormat(held.counted) + (held.counted == 1 ? " genus" : " genera") + " without species-level identifications</span>" : held.html(heldUrl + "nospecies");
+	    childHeadAttrs = " id=\"held-head\" data-rows=\"" + children.size() + "\"";
 	}
 
 	// Q12 (Brian Fisher, 2026-10-22): "Unimaged" = no photo of the ant anywhere in AntWeb; a name whose specimens have only
@@ -179,6 +185,9 @@
       </div>
       <div class="clear"></div>
         <%= unImagedNote %>
+<%    if (held != null) { %>
+      <div id="held-links" class="list-links"><% if (heldOnly != null) { %><a href="<%= Html.escAttr(heldUrl.substring(0, heldUrl.indexOf("&genera="))) %>">All genera</a><% } else { %><a id="held-higher-link" href="<%= Html.escAttr(heldUrl + "higher") %>">Specimens identified only to subfamily or family</a><% } %></div>
+<%    } %>
 <%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">
 <%      if (allSpecimensUrl != null) { %><a rel='nofollow' href='<%= Html.escAttr(allSpecimensUrl) %>' title='Every specimen record, under any name'><%= Html.esc(allSpecimensLabel) %></a><% } %>

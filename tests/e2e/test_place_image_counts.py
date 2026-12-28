@@ -4,7 +4,7 @@ Brian Fisher, 2026-10-20: the Madagascar country page showed Images 3,435 althou
 about 29,700 image files of Madagascar specimens (the number was the sum of per-taxon image counts that
 nightly set 2 read before set 4 had filled them in). Images now come straight from the image table
 (PlaceImageCountDb, nightly set 4). Brian's layout ("AntWeb Country Pages", 2026-10-20): a table in four
-sections, Taxonomic diversity (Subfamilies, Genera, Species / subspecies / morphospecies, Valid species / subspecies),
+sections, Taxonomic diversity (Subfamilies, Genera, Species, subspecies and morphospecies, Valid species and subspecies),
 Endemism and introduced species (Endemic, Introduced), Specimen holdings (Specimens, Imaged specimens) and
 Image documentation (Images, with Ant images and Label images under it), each row with its definition.
 
@@ -31,7 +31,7 @@ DEFINITIONS = [
     ("subfamilies", "Valid subfamilies. Specimens identified only to family"),
     ("genera", "Valid genera, and"
                " morphogenera with a curated morphospecies here"),
-    ("valid", "Currently valid, formally named, living (non-fossil) species and subspecies"),
+    ("valid", "Currently valid, formally named, extant species and subspecies"),
     ("species", "Valid names and curated morphospecies"),
     ("endemic", "Valid species and subspecies recorded for this country and no other country in AntWeb"),
     ("introduced", "Species introduced by humans that are not native to this country's bioregion"),
@@ -60,7 +60,6 @@ def page():
 
 def test_sections_in_order(page):
     _html, block, _rows = page
-    block = block.replace('<span class="ps_hint">Click a number to see its list.</span>', "")   # D-726
     heads = [_text(h) for h in re.findall(r"<th[^>]*>(.*?)</th>", block, re.S)]
     assert heads == SECTIONS, f"section headings {heads}"
 

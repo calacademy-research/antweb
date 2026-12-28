@@ -139,7 +139,7 @@ public class PlaceChartsTest extends TestCase {
      * Reviews of 21 Dec 2026: the chart's species column did not add up to the list it names (Malagasy 3,050, its list
      * 1,470; Afrotropical about 6,900, list 2,893): it used the stored pie of every row of the list. The column is now
      * counted from the names of the place's default list (PlaceViewTotalDb.speciesBySubfamily), so it sums to the
-     * page's "Species / subspecies / morphospecies".
+     * page's "Species, subspecies and morphospecies".
      */
     public void testListSlicesCountTheNamesOfTheDefaultList() {
         Map<String, Integer> by = new LinkedHashMap<>();

@@ -1491,7 +1491,7 @@ select g.bioregion from geolocale where name in ('Comoros', 'Ethiopia', 'Macaron
 
     private String finish(int geolocaleId) throws SQLException {
         updateCountableTaxonData(geolocaleId);
-        // Valid species / subspecies (2026-10-21): until then only finish() wrote it, and nothing called
+        // Valid species and subspecies (2026-10-21): until then only finish() wrote it, and nothing called
         // finish(), so every geolocale kept the number of the last time someone ran it by hand.
         updateValidSpeciesCount(geolocaleId);
         // imaged_specimen_count: PlaceImageCountDb (nightly set 4, Recalculate), labels not counted.

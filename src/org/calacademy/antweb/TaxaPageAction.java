@@ -34,6 +34,8 @@ public final class TaxaPageAction extends AntwebAction {
     /** genera=nospecies on a museum's genus list: only the genera held with no species identified (D-725, 27 Dec 2026). */
     public static final String GENERA_PARAM = "genera";
     public static final String NO_SPECIES = "nospecies";
+    /** genera=higher: its specimens identified only to subfamily or family. */
+    public static final String HIGHER_ONLY = "higher";
 
     public ActionForward execute(ActionMapping mapping, ActionForm form,
         HttpServletRequest request, HttpServletResponse response)
@@ -252,12 +254,19 @@ public final class TaxaPageAction extends AntwebAction {
             }
             // 2026-11-02: the genus rows in the view: Species, Not curated, species imaged, and the rows the view shows.
             if (Rank.GENUS.equals(rank)) taxaPage.findGenusRows(connection, overview, statusSetStr);
-            // 27 Dec 2026 (D-725): the genera a museum holds with no species identified, the list its page's line opens
-            if (Rank.GENUS.equals(rank) && ListView.countsWhatIsHeld(overview, statusSetStr)
-              && NO_SPECIES.equals(request.getParameter(GENERA_PARAM)) && taxaPage.getGenusRows() != null && taxaPage.getChildren() != null) {
+            // 27 Dec 2026 (D-725): of a museum's genera those without a species-level identification (genera=nospecies),
+            // or the specimens identified only to subfamily or family, a row a subfamily (genera=higher); each has its
+            // link, and the genus and subfamily lists themselves show no such placeholder rows
+            if (!Rank.SPECIES.equals(rank) && ListView.countsWhatIsHeld(overview, statusSetStr) && taxaPage.getChildren() != null) {
               ListView.GenusRows heldRows = taxaPage.getGenusRows();
-              taxaPage.getChildren().removeIf(t -> !heldRows.noSpeciesIdentified(t));
-              request.setAttribute("onlyNoSpecies", Boolean.TRUE);
+              String which = heldRows == null ? null : request.getParameter(GENERA_PARAM);
+              if (HIGHER_ONLY.equals(which)) {
+                taxaPage.getChildren().removeIf(t -> !org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t) || heldRows.subfamilyOnlySpecimens(t.getTaxonName()) <= 0);
+                request.setAttribute("heldOnly", HIGHER_ONLY);
+              } else {
+                taxaPage.getChildren().removeIf(t -> org.calacademy.antweb.home.PlaceNameGroups.isPlaceholderRow(t) || (NO_SPECIES.equals(which) && !heldRows.noSpeciesIdentified(t)));
+                if (NO_SPECIES.equals(which)) request.setAttribute("heldOnly", NO_SPECIES);
+              }
             }
             // 2026-11-03 (B77): the subfamily rows' Genera in the view (the genus rows of their browse pages in that view).
             if (Rank.SUBFAMILY.equals(rank)) taxaPage.findSubfamilyRows(connection, overview, statusSetStr);

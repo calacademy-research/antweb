@@ -182,8 +182,10 @@ public final class PlaceNameGroups {
     /**
      * The genus or subfamily rows of a museum's list in All specimen names (Brian Fisher, 27 Dec 2026, D-725; D-LST-14: "the
      * genus list's All specimen names header counts genera only, then says what else is listed. A placeholder such as
-     * "(myrmicinae)" never counts as a genus"): every genus held counts, also one without a specimen identified to
-     * species (said in brackets). The parts add up to the rows.
+     * "(myrmicinae)" never counts as a genus"): every genus held counts; those without a species-level identification
+     * are said after it ("308 genera \u00b7 5 without species-level identifications", Brian Fisher, 27 Dec 2026, 16:00).
+     * Placeholder rows are no names of the collection ("Names are not identified to subfamily or family. Specimens
+     * are."): they are taken off the list (withoutPlaceholders) and have a list of their own, linked under the header.
      */
     public static final class HeldTally {
         final boolean genusRows;
@@ -208,21 +210,19 @@ public final class PlaceNameGroups {
         }
 
         public int total() {
-            return counted + placeholders + other;
+            return counted + other;   // the rows shown: the placeholders are not among them
         }
 
         private List<String[]> parts() {
             List<String[]> parts = new ArrayList<>();
             String noun = genusRows ? (counted == 1 ? " genus" : " genera") : (counted == 1 ? " subfamily" : " subfamilies");
-            parts.add(new String[] {"held-counted", "" + counted, n(counted) + noun
-                + (noSpecies > 0 ? " (" + n(noSpecies) + " with no species identified)" : "")});
-            if (placeholders > 0) parts.add(new String[] {"held-placeholders", "" + placeholders, n(placeholders)
-                + (placeholders == 1 ? " name" : " names") + " identified only to " + (genusRows ? "subfamily or family" : "family")});
+            parts.add(new String[] {"held-counted", "" + counted, n(counted) + noun});
+            if (noSpecies > 0) parts.add(new String[] {"held-no-species", "" + noSpecies, n(noSpecies) + " without species-level identifications"});
             if (other > 0) parts.add(new String[] {"held-other", "" + other, n(other) + (other == 1 ? " name" : " names") + " not in AntCat"});
             return parts;
         }
 
-        /** "308 genera (5 with no species identified) \u00b7 8 names identified only to subfamily or family" */
+        /** "308 genera \u00b7 5 without species-level identifications" */
         public String text() {
             StringBuilder b = new StringBuilder();
             for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
@@ -230,12 +230,27 @@ public final class PlaceNameGroups {
         }
 
         /** The same for the header, each part in a span with its id and number; nothing to escape. */
-        public String html() {
+        public String html(String noSpeciesUrl) {
             StringBuilder b = new StringBuilder();
-            for (String[] p : parts()) b.append(b.length() == 0 ? "" : " &middot; ").append("<span id=\"").append(p[0])
-                .append("\" data-n=\"").append(p[1]).append("\">").append(p[2]).append("</span>");
+            for (String[] p : parts()) {
+                boolean link = noSpeciesUrl != null && "held-no-species".equals(p[0]);
+                b.append(b.length() == 0 ? "" : " &middot; ").append("<span id=\"").append(p[0]).append("\" data-n=\"").append(p[1]).append("\">")
+                 .append(link ? "<a href=\"" + org.calacademy.antweb.util.Html.escAttr(noSpeciesUrl) + "\">" : "").append(p[2]).append(link ? "</a>" : "").append("</span>");
+            }
             return b.toString();
         }
+    }
+
+    /** Whether a genus or subfamily row stands for specimens identified only to subfamily or family ("(myrmicinae)"). */
+    public static boolean isPlaceholderRow(Taxon row) {
+        return row != null && (PlaceTotals.isPlaceholder(row.getTaxonName()) || PlaceTotals.hasParenthesis(row.getGenus()));
+    }
+
+    /** The rows of a museum's genus or subfamily list: no placeholders (27 Dec 2026). */
+    public static ArrayList<Taxon> withoutPlaceholders(Collection<? extends Taxon> rows) {
+        ArrayList<Taxon> out = new ArrayList<>();
+        if (rows != null) for (Taxon t : rows) if (!isPlaceholderRow(t)) out.add(t);
+        return out;
     }
 
     /**

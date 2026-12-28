@@ -46,7 +46,7 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
     # from that place are imaged". The specimens-imaged bar is gone until the species-imaged bar replaces it.
     assert "Specimens imaged" not in html
     # the bar of species imaged (2026-12-11): once the daily update has stored the list's names, "N of M" with M the
-    # table's Species / subspecies / morphospecies
+    # table's Species, subspecies and morphospecies
     species = _stat(html, "species")
     m = re.search(r"Species imaged</span><b>([\d,]+) of ([\d,]+) \(", html)
     if m and species:
@@ -71,7 +71,7 @@ def test_bars_are_largest_first_and_link_to_the_subfamily_here():
 ])
 def test_species_per_part_of_the_place(path, title):
     """Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's (and a subregion's) by country; each number
-    is the Species / subspecies / morphospecies of that place's page."""
+    is the Species, subspecies and morphospecies of that place's page."""
     html = _page(path)
     i = html.find(title)
     assert i > 0, f"{path}: no chart {title!r}"
@@ -84,7 +84,7 @@ def test_species_per_part_of_the_place(path, title):
 
 def test_bolton_catalog_shows_valid_species_per_country():
     """Brian Fisher 2026-12-12: the Bolton World Catalog page shows the number of species per country, as the
-    bioregion pages do, but valid species only: each number is the Valid species / subspecies of that country's page."""
+    bioregion pages do, but valid species only: each number is the Valid species and subspecies of that country's page."""
     html = _page("/project.do?name=worldants")
     i = html.find("Valid species per country")
     assert i > 0, "no chart 'Valid species per country' on the Bolton World Catalog page"

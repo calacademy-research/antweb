@@ -257,8 +257,7 @@ def open_view(p):
 
 def header_counts(html):
     """What a list's header counts: its number; when it says its parts (All specimen names), the first part: the species,
-    or a museum's genera or subfamilies ("308 genera (5 with no species identified) · 8 names identified only to
-    subfamily or family")."""
+    or a museum's genera or subfamilies ("308 genera · 5 without species-level identifications")."""
     part = re.search(r'<span id="(?:all-names-species|held-counted|held-no-species)" data-n="(\d+)"', html or "")
     return int(part.group(1)) if part else header(html)[0]
 

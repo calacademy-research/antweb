@@ -563,7 +563,7 @@ public final class OverviewAction extends DescriptionAction {
 
     /**
      * The stored Species of these geolocales by id (place_view_total, written by the daily update's
-     * PlaceViewTotalDb: the "Species / subspecies / morphospecies" each page shows); a geolocale not counted is
+     * PlaceViewTotalDb: the "Species, subspecies and morphospecies" each page shows); a geolocale not counted is
      * missing. Read here, not in PlaceViewTotalDb, so this page change does not touch nightly code.
      */
     static java.util.Map<Integer, Integer> geolocaleSpecies(Connection connection, List<Integer> ids) throws SQLException {
@@ -585,7 +585,7 @@ public final class OverviewAction extends DescriptionAction {
 
     /**
      * The Bolton World Catalog page (Brian Fisher, 2026-12-12): the number of species per country, as the bioregion
-     * pages show, but valid species only: each country's Valid species / subspecies (geolocale.valid_species_count,
+     * pages show, but valid species only: each country's Valid species and subspecies (geolocale.valid_species_count,
      * the daily update), the number its own page shows. Read from the table, not the cached countries: the daily
      * update writes it and the site is not restarted after it.
      */

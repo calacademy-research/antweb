@@ -70,7 +70,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
-- D-725 · 2026-12-27 · current · A museum's page and lists show everything it holds; genera with no species identified have their own line.
+- D-725 · 2026-12-27 · current · A museum's page and lists show everything it holds; genera without species-level identifications have their own line.
 - D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
 - D-615 · 2026-12-24 · current · Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A...
 - D-616 · 2026-12-24 · current · The values of the type status field fall in three groups and a remainder. A, name-bearing types:...
@@ -623,6 +623,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
+- D-727 · 2026-12-27 · current · Words of museum and place pages: they describe the collection; counts are holdings recorded in AntWeb.
 - D-723 · 2026-12-27 · current · Header of the Images pages: tools, counts, then the controls in one row (Names, Caste, Shot, Fourth image).
 - D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
@@ -6476,7 +6477,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-725 · 2026-12-27 15:35 · counts
 
-- **Decision:** On a museum's page Genera and Species count everything the museum holds, and its lists open with All specimen names, with Valid and Curated one click away. A line "Genera with no species identified" opens the list of those genera. Valid species stays as it is. The Statistics page keeps living and fossil genera apart. Countries, bioregions and projects keep D-590.
+- **Decision:** On a museum's page Genera and Species count everything the museum holds, and its lists open with All specimen names, with Valid and Curated one click away. A line (name: D-727) opens the list of the genera without a species-level identification. Valid species stays as it is. The Statistics page keeps living and fossil genera apart. Countries, bioregions and projects keep D-590.
 - **Brian's words:** "for museums: it is an uncurated view to what they have: so if you remove the 5 from the list: how can we know they actually have these exciting records that need to be studied" (15:31); "yes to your suggested changes" (15:35).
 - **Reason:** A museum's list says what is in its collection. The Curated list hid five genera of CASC (Alloformica, Daceton, Orectognathus, Paratopula, Vombisidris) known there only from specimens identified to genus.
 - **Status:** current; replaces D-590 in part (museums)
@@ -6484,11 +6485,19 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-726 · 2026-12-27 15:35 · design
 
-- **Decision:** The words "(the number opens it)" and the names of the views leave the texts of the place pages. One line at the head of the table says "Click a number to see its list." The numbers do not change.
+- **Decision:** The words "(the number opens it)" and the names of the views leave the texts of the place pages. One line above the table says that a number opens its list (words: D-727). The numbers do not change.
 - **Brian's words:** "do you use "(the number opens it)" eleswhere? to me that phrase does not make sense" (15:35); "I approve; thank you" to the new words (15:37).
 - **Reason:** The phrase did not say that a click on the number shows the list.
 - **Status:** current
 - **Applied:** `web/overview-body.jsp`; class 1; recorded in: chat of 2026-12-27
+
+### D-727 · 2026-12-27 16:00 · design
+
+- **Decision:** The words of a museum page describe the collection. Above the table: "These counts reflect the museum's specimens recorded in AntWeb. Select a number to view the corresponding list." Rows "Genera" ("8 extant and 1 fossil"), "Genera without species-level identifications" and "Species, subspecies and morphospecies". Genus list header "308 genera · 5 without species-level identifications", with a separate link "Specimens identified only to subfamily or family". A morphospecies is a species-level identification. The page says that the last row counts names. The same terms on geographic and project pages where the rule is the same.
+- **Brian's words:** "A museum page should describe the collection and help visitors discover material of interest."; "Names are not identified to subfamily or family. Specimens are."; "I believe it should" (a morphospecies counts as a species-level identification); "Please use the same terminology consistently across museum, geographic and project pages wherever the underlying counting rules are the same."
+- **Reason:** The words of 15:37 explained the database. Many museums have collections that are not digitized yet.
+- **Status:** current; replaces the words of D-726 and, in the text of Valid species, "living (non-fossil)" of D-051 by "extant"
+- **Applied:** `web/overview-body.jsp`, `web/taxonomicPage-body.jsp`, `PlaceNameGroups.HeldTally`; class 2 with D-725; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

@@ -559,7 +559,7 @@ public class StatusSet extends Status {
     /**
      * The header of a list (h2 display_count): what it shows, its number first; the number is always the rows of the
      * chosen view (Brian Fisher, 2026-11-02). count: the rows listed; pluralRank: the rows' rank as the page names it
-     * (Species, Genera, Subfamilies, Specimens); speciesTotal: the place page's Species / subspecies / morphospecies
+     * (Species, Genera, Subfamilies, Specimens); speciesTotal: the place page's Species, subspecies and morphospecies
      * (Valid species of a species list name it: "2,672 Valid species (of 6,960 species and morphospecies)"), or a
      * negative number when not known. Examples: "2,700 Species (valid and curated)", "116 Genera (valid and curated)",
      * "7,215 Species (all specimen names)", "12 Fossil species".

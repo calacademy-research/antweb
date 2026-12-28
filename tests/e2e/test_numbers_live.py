@@ -84,7 +84,7 @@ def header(html):
 
 def test_list_headers_equal_place_numbers():
     """Madagascar (Brian Fisher, 2026-11-04): each number of the place page's Taxonomic diversity = the header of the
-    list it opens: Subfamilies, Genera, Species / subspecies / morphospecies in the default view Curated, Valid species
+    list it opens: Subfamilies, Genera, Species, subspecies and morphospecies in the default view Curated, Valid species
     in the view Valid."""
     page = _get("/country.do?name=Madagascar")
     counted = 'data-view-counted="true"' in page

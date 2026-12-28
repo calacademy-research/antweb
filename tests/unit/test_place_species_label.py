@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Place pages label the Species row "Species / subspecies / morphospecies" (Brian Fisher, 2026-10-29).
+"""Place pages label the Species row "Species, subspecies and morphospecies" (Brian Fisher, 2026-10-29).
 
 Every kind of place page (country, adm1, region, subregion, bioregion, museum, project) shows its "Taxonomic diversity"
 table from one file, web/overview-body.jsp: the row data-stat="species" is labelled "Species / subspecies /
 morphospecies" (the number counts valid names and morphospecies, the counting rules of 2026-10-28), the row
-data-stat="valid" keeps "Valid species / subspecies", and every place page uses that file. The admin check number
+data-stat="valid" keeps "Valid species and subspecies", and every place page uses that file. The admin check number
 under a genus list names the same label (web/taxonReportBody.jsp).
 
-The rule of the list numbers (Brian Fisher, 2026-11-11, after the Fossil Ants page said "Valid species / subspecies 3"
+The rule of the list numbers (Brian Fisher, 2026-11-11, after the Fossil Ants page said "Valid species and subspecies 3"
 beside a list of 868):
  1. Every number on a place page is the header of the list its link opens.
- 2. The species lines are in the same order on every place page: first "Valid species / subspecies", then
-    "Species / subspecies / morphospecies".
- 3. "Valid species / subspecies" = the rows of the list's view Valid (statusSet=valid).
- 4. "Species / subspecies / morphospecies" = the rows of the list's default view, Curated (statusSet=curated).
+ 2. The species lines are in the same order on every place page: first "Valid species and subspecies", then
+    "Species, subspecies and morphospecies".
+ 3. "Valid species and subspecies" = the rows of the list's view Valid (statusSet=valid).
+ 4. "Species, subspecies and morphospecies" = the rows of the list's default view, Curated (statusSet=curated).
 The same lines and links on every place page. The AntCat list and Fossil Ants have the same two views, counted with
 their fossil names (StatusSet.OWN_SET_CHOICES; Fossil Ants 856 valid, 868 with its 12 morphospecies), so only texts
 differ there: no "living (non-fossil)", no mention of the view All specimen names (they have none); their Valid number
@@ -37,10 +37,10 @@ def read(name):
 
 
 OTHER_PAGES = {
-    "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family and subfamily names not in AntCat are not counted."',
-    "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens not identified to species are not counted; see All specimen names in the list."',
+    "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted."',
+    "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera represented here only by specimens without species-level identifications are not counted; they are listed under All specimen names."',
     "validDef": '". Excludes morphospecies and unidentified taxa."',
-    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). Other morphospecies, names identified only to genus and names not in AntCat are not counted; see All specimen names in the list. Their specimens are counted under Specimens."',
+    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). Other names are not counted; they are listed under All specimen names, and their specimens are counted under Specimens."',
 }
 
 
@@ -66,17 +66,18 @@ def list_rule(body):
     # non-fossil names and no view they do not have
     # "to me that phrase does not make sense" (Brian Fisher, 27 Dec 2026, D-726): one line at the head says it
     assert "the number opens it" not in body.replace('no "(the number opens it)" and', ""), "the phrase is back"
-    assert '<span class="ps_hint">Click a number to see its list.</span>' in body
+    assert 'Select a number to view the corresponding list.</p>' in body
+    assert "These counts reflect the museum's specimens recorded in AntWeb." in body
     # a museum's texts (D-725): what it holds, with the genera that have no species identified on a line of their own
-    assert '"Every genus this museum holds, also when its specimens are not identified to species"' in body
-    assert '"Every species and morphospecies this museum holds."' in body
+    assert '"Genera represented in the collection, including specimens identified only to genus."' in body
+    assert '"Species, subspecies and morphospecies represented in the collection."' in body
     assert '<tr data-stat="genera-no-species"' in body and '"&genera=nospecies"' in body
     texts = dict(re.findall(r'String (subfamiliesDef|generaDef|validDef|speciesDef) = (.*?);\n', body, re.S))
     assert list(texts) == ["subfamiliesDef", "generaDef", "validDef", "speciesDef"], list(texts)
     for name, code in texts.items():
         assert OTHER_PAGES[name] in code, f"{name}: the text of the other place pages changed: {code}"
     assert "ownViews" not in texts["subfamiliesDef"], "the Subfamilies text is the same on every page"
-    assert texts["validDef"].startswith('"Currently valid, formally named" + (ownViews ? "" : ", living (non-fossil)") + " species and subspecies on " + listName'), texts["validDef"]
+    assert texts["validDef"].startswith('"Currently valid, formally named" + (ownViews ? "" : ", extant") + " species and subspecies on " + listName'), texts["validDef"]
     for name in ("generaDef", "speciesDef"):
         own = texts[name].split("ownViews ? ", 1)[1].split("\n      : ", 1)[0]
         for word in ("living", "extant", "non-fossil", "extinct", "All specimen names", "equals"):
@@ -106,14 +107,14 @@ def list_rule(body):
 def main():
     body = read("overview-body.jsp")
     rows = dict(re.findall(r'<tr data-stat="(\w+)"[^\n]*?><td class="ps_name">([^<]*)</td>', body))
-    assert rows.get("species") == "Species / subspecies / morphospecies", rows.get("species")
-    assert rows.get("valid") == "Valid species / subspecies", rows.get("valid")
+    assert rows.get("species") == "Species, subspecies and morphospecies", rows.get("species")
+    assert rows.get("valid") == "Valid species and subspecies", rows.get("valid")
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)
     for page in PLACE_PAGES:
         assert 'value="/overview-body.jsp"' in read(page), page + " does not use overview-body.jsp"
-    assert "it should equal Species / subspecies / morphospecies on the" in read("taxonReportBody.jsp")
-    print(f"Species / subspecies / morphospecies on {len(PLACE_PAGES)} kinds of place page; Valid species / subspecies kept.")
+    assert "it should equal Species, subspecies and morphospecies on the" in read("taxonReportBody.jsp")
+    print(f"Species, subspecies and morphospecies on {len(PLACE_PAGES)} kinds of place page; Valid species and subspecies kept.")
 
 
 if __name__ == "__main__":

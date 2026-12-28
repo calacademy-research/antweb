@@ -5,7 +5,7 @@ test_numbers_live.py checks these on Madagascar and the genus Pheidole. Here eve
 region, subregion, bioregion, museum, project) is checked on every run, a different place of each kind each day
 (numbers_sample.py), against numbers that the count check validates on every place:
 
-  row 38  taxonomicPage.do header: species list in the view Valid (statusSet=valid) = Valid species / subspecies, and
+  row 38  taxonomicPage.do header: species list in the view Valid (statusSet=valid) = Valid species and subspecies, and
           the views nest (Valid <= Curated <= All specimen names; 2026-11-02: no view lists exactly the rows of Species /
           subspecies / morphospecies, which counts every morphospecies of the list, curated or not);
           genus and subfamily lists with every counted status (all) = Genera / Subfamilies (one rule:
@@ -72,7 +72,7 @@ def stats_of(p):
 
 # The two lists whose views count the fossil names (StatusSet.hasOwnStatusSets): checked on every run, besides the day's
 # places. Their Valid species is a stored list total too (PlaceViewTotalDb.VALID_SPECIES; Fossil Ants 2026-11-11: Valid
-# 856, Species / subspecies / morphospecies 868).
+# 856, Species, subspecies and morphospecies 868).
 OWN_VIEW_LISTS = ("fossilants", "worldants")
 OWN_ROW = re.compile(r'<tr data-stat="(subfamilies|genera|species|valid)" data-n="(\d+)"><td class="ps_name">[^<]*</td>'
                      r'<td class="ps_num"><a href="([^"]+)"')
@@ -80,7 +80,7 @@ OWN_ROW = re.compile(r'<tr data-stat="(subfamilies|genera|species|valid)" data-n
 
 def _own_view_list(project, wrong, slow, checked):
     """Fossil Ants and the AntCat list (Brian Fisher, 2026-11-11: Fossil Ants said Genera 259 beside a list of 258 and
-    "Valid species / subspecies 3" beside a list of 868, and no test looked: the sample leaves these two out, and a
+    "Valid species and subspecies 3" beside a list of 868, and no test looked: the sample leaves these two out, and a
     place whose list totals were never counted was "pending"). Each of the four numbers = the header of the list its own
     link opens = the rows that list shows. For these two an uncounted page is a failure, not pending: the daily update
     counts them, and the count check says so when it did not (inv:place.view.totals)."""
@@ -122,13 +122,13 @@ def _own_view_list(project, wrong, slow, checked):
             wrong.append(f"project {project} {stat}: {shown} on the page, the list it opens says {text!r}")
     # every valid name is in Curated (Fossil Ants has morphospecies besides)
     if "valid" in rows and "species" in rows and rows["valid"][0] > rows["species"][0]:
-        wrong.append(f"project {project}: Valid species {rows['valid'][0]} > Species / subspecies / morphospecies {rows['species'][0]}")
+        wrong.append(f"project {project}: Valid species {rows['valid'][0]} > Species, subspecies and morphospecies {rows['species'][0]}")
     checked.append(f"project {project}")
 
 
 def test_list_headers_equal_place_numbers_of_every_kind():
     """Row 38 (Brian Fisher, 2026-11-04: each place page number is the header of the list it opens): for the day's
-    place of every kind, Subfamilies, Genera and Species / subspecies / morphospecies of the place page = the list
+    place of every kind, Subfamilies, Genera and Species, subspecies and morphospecies of the place page = the list
     headers in the default view (Curated; "/utilData.do?action=placeViewTotals" counts them nightly), Valid species = the
     header in the view Valid (0 when the page shows no Valid row); Valid <= Curated <= All specimen names; every header =
     the rows its page lists. And on every run the two lists with their own views, Fossil Ants and the AntCat list

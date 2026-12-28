@@ -149,7 +149,7 @@ if (childrenList != null) {
    org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldGenera = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, browseChoice,
        taxon.getNextRank(), taxon.getChildren(), (org.calacademy.antweb.ListView.GenusRows) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.GENUS_ROWS));
    if (heldGenera != null) {
-     displayCount = heldGenera.html();
+     displayCount = heldGenera.html(null);
      displayCountAttrs = " id=\"held-head\" data-rows=\"" + heldGenera.total() + "\"";
    }
    String notCuratedHeader = StatusSet.LIST_NOT_CURATED.equals(browseChoice) ? (String) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.NOT_CURATED_HEADER) : null;

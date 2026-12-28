@@ -108,7 +108,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   specimen names. Reason: the default place list is the trusted one, and the number must equal the list it opens.
   Search results follow the general rule." NOT ON MUSEUMS since 2026-12-27 (D-725): "for museums: it is an uncurated
   view to what they have"; a museum's Genera and Species count everything it holds, its lists open with All specimen
-  names, and "Genera with no species identified" says which genera are known there only from such names. Reason: a
+  names, and "Genera without species-level identifications" (a morphospecies counts as such an
+  identification, curated or not; "(indet)" and names AntCat does not know do not) says which genera are known there only from such names. Reason: a
   curator must see from the museum's page that it holds records to study (CASC: Daceton, Orectognathus and three more).
   WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
   known in a place only from an "(indet)", unidentifiable or unrecognized name: "NO CHANGE to the Valid and Curated
@@ -451,11 +452,11 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-SP-2 Valid species
 
-- **Definition:** "Currently valid, formally named, living (non-fossil) species and subspecies. Excludes
-  morphospecies and unidentified taxa." (the text on every place page).
+- **Definition:** "Currently valid, formally named, extant species and subspecies. Excludes morphospecies and
+  unidentified taxa." (the text on every place page; until 2026-12-27 "living (non-fossil)", the same rule: D-727).
 - **Settled:** 2026-10-20 (place page statistics specification; unchanged 2026-10-28); numbers.md "Counting
   rules", row 23.
-- **Shown:** place pages ("Valid species / subspecies"), lists (view Valid), `statsPage.do`.
+- **Shown:** place pages ("Valid species and subspecies"), lists (view Valid), `statsPage.do`.
 - **Shared rule:** `PlaceTotals.VALID_CONDITION` (`src/org/calacademy/antweb/home/PlaceTotals.java:378`).
 - **Test:** `inv:place.totals.species`; `junit:StatusChoiceTest`.
 
@@ -1099,8 +1100,9 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
-- **Definition:** Of a museum, live since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera (5 with no species
-  identified) · 8 names identified only to subfamily or family". Of the other places, not built yet: "the genus list's All specimen names header counts genera only, then says what else is listed. A
+- **Definition:** Of a museum, live since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
+  identifications"; the placeholder rows are not on the list: "Specimens identified only to subfamily or family" is a link
+  of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). Of the other places, not built yet: "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
   opens", D-NUM-5). Then, each part left out when there is none: the genera known only from names not identified to

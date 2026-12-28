@@ -168,7 +168,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals("the names of the bar of species imaged", now[1], db.speciesNames(casc()).size());
         assertEquals("another kind of place has none", -1, db.readHeld(malagasy())[1]);
         org.calacademy.antweb.TaxaPage page = db.listPage(casc(), "genus", "all");
-        assertEquals(now[0] + " genera (" + held[1] + " with no species identified) \u00b7 1 name identified only to subfamily or family",
+        assertEquals("the placeholder is no genus of the list", now[0], org.calacademy.antweb.home.PlaceNameGroups.withoutPlaceholders(page.getChildren()).size());
+        assertEquals(now[0] + " genera \u00b7 " + held[1] + " without species-level identifications",
             org.calacademy.antweb.home.PlaceNameGroups.heldTally(casc(), "all", "genus", page.getChildren(), page.getGenusRows()).text());
         assertNull("the view Curated keeps its header", org.calacademy.antweb.home.PlaceNameGroups.heldTally(casc(), "curated", "genus", page.getChildren(), null));
         assertNull("another place too", org.calacademy.antweb.home.PlaceNameGroups.heldTally(malagasy(), "all", "genus", page.getChildren(), null));
@@ -936,7 +937,7 @@ public class PlaceViewTotalDbTest extends TestCase {
 
     /**
      * Fossil Ants is counted with the list's code: the stored totals are the rows its lists show. The rule of the page's
-     * lines (Brian Fisher, 2026-11-11): "Valid species / subspecies" is the rows of the list's view Valid, "Species /
+     * lines (Brian Fisher, 2026-11-11): "Valid species and subspecies" is the rows of the list's view Valid, "Species /
      * subspecies / morphospecies" the rows of its default view, Curated. On Fossil Ants and the AntCat list both views
      * count the fossil names (StatusSet.OWN_SET_CHOICES): Valid = status valid, Curated = valid and the morphotaxa on the
      * list. Both species totals are stored (the Valid one as taxarank PlaceViewTotalDb.VALID_SPECIES), so the page shows

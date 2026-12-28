@@ -127,7 +127,7 @@ def test_lists_open_with_the_default_of_their_kind_of_place():
 
 
 def test_each_choice_header_equals_the_place_page_number():
-    """Valid = Valid species / subspecies (and its "of M" = Species / subspecies / morphospecies); the views nest
+    """Valid = Valid species and subspecies (and its "of M" = Species, subspecies and morphospecies); the views nest
     (Valid <= Curated <= All specimen names); every header = the rows its page lists; the switch marks the view; its
     words say what the list shows."""
     wrong, stored, checked = [], [], []
@@ -321,23 +321,26 @@ def test_a_museum_shows_what_it_holds():
     """Brian Fisher, 27 Dec 2026 (D-725, D-726): "for museums: it is an uncurated view to what they have: so if you remove
     the 5 from the list: how can we know they actually have these exciting records that need to be studied". The lists
     of CASC open with All specimen names; the genus list's header counts genera, never a placeholder such as
-    "(myrmicinae)"; genera=nospecies lists the genera with no species identified, each with 0 species linked to its
-    specimens; the texts of the page do not say "(the number opens it)"."""
+    "(myrmicinae)"; genera=nospecies lists the genera without species-level identifications, each with its specimens linked to their
+    list; genera=higher the specimens identified only to subfamily or family; the texts of the page do not say "(the number opens it)"."""
     page = ns.get("/museum.do?museumCode=CASC")
-    assert "the number opens it" not in page and "Click a number to see its list." in page
-    assert "Every genus this museum holds" in page
+    assert "the number opens it" not in page and "Select a number to view the corresponding list." in page
+    assert "These counts reflect the museum's specimens recorded in AntWeb." in page
     html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
     assert selector(html)[0] == "all", selector(html)
     rows, text = ns.header(html)
     listed = ns.list_rows(html)
     assert rows == len(listed), (text, len(listed))
-    assert re.match(r"[\d,]+ gen(us|era)( \([\d,]+ with no species identified\))?( · [\d,]+ names? [a-zA-Z ]+)*$", text), text
-    held = re.search(r"\(([\d,]+) with no species identified\)", text)
+    assert re.match(r"[\d,]+ gen(us|era)( · [\d,]+ without species-level identifications)?( · [\d,]+ names? not in AntCat)?$", text), text
+    held = re.search(r"([\d,]+) without species-level identifications", text)
     few = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=nospecies")
     few_rows = ns.list_rows(few)
     assert len(few_rows) == ns.header_counts(few) == (ns.n(held.group(1)) if held else 0), (text, ns.header(few))
     for r in few_rows:
-        assert "No specimen here is identified to species" in r["html"], r["html"][:300]
+        assert "No specimen here has a species-level identification" in r["html"], r["html"][:300]
+    assert not any(re.search(r">\s*\(", r["html"].split("description.do?")[-1][:200]) for r in listed), "a placeholder row on the genus list"
+    higher = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=higher")
+    assert 'id="held-higher-link"' in html and "identified only to subfamily or family" in ns.header(higher)[1], ns.header(higher)
     assert all("genera=" not in unescape(b[2]) for b in buttons(few)), "a view button keeps genera=nospecies"
     curated = ns.header(ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=curated"))[0]
     assert curated <= ns.header_counts(html), (curated, text)
