@@ -143,6 +143,11 @@
         && (keyShownOnly == null || keyShownOnly.contains(c.getTaxonName())))) { %>
   &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
 <% } %>
+<% if (!isMuseum) { %>
+  &nbsp; Source: <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_SPECIMEN) %> specimen
+  &nbsp; <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_CURATED) %> curated
+  &nbsp; <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_LITERATURE) %> literature
+<% } %>
   &nbsp; (a heading sorts the list; click it again to reverse)
 </div>
 <%  // A long list of a taxon's children (browse.do; 2026-12-21: the species list of a large genus is 1,600 rows): a box
