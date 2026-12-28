@@ -190,6 +190,8 @@ public class PlaceChartsTest extends TestCase {
         String held = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true, true);
         assertTrue(held, held.contains("held by this museum, and the specimens it holds, by subfamily"));
         assertTrue(held, held.contains(">Incertae sedis</a>") && held.contains("subfamily=incertae_sedis"));
+        String barsOnly = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), null, "https://x/d.do?rank=subfamily&subfamily=", true, true);
+        assertTrue(barsOnly, barsOnly.contains(">Incertae sedis</a>") && barsOnly.contains("subfamily=incertae_sedis"));
         by.remove("incertae_sedis");
         // since 2026-12-24 the chart has a slice FAMILY_ONLY: its own row, with the species of the list's names without a
         // subfamily; another value that is no subfamily ("Other") stays apart; the rows add up to the slices

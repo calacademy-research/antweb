@@ -217,6 +217,7 @@ public class ImagingProgressDbTest extends TestCase {
             + " ('casent8', '" + HB + "', 'valid', 'Kenya', 'NMKE', 'formicidae', '" + PON + "', 'red')");
         new ImagingProgressDb(connection).fill();
         assertEquals(1, row(ImagingProgressDb.MUSEUM, "NMKE").total);
+        assertEquals("the count check recounts a museum by the same rule: " + list(checkRun()), 0, count(checkRun(), true));
         exec(connection, "delete from specimen where code = 'casent8'");
 
         // pheidole a's only photographed specimen (casent1) red-flagged: no valid living name is imaged
