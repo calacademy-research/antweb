@@ -46,5 +46,6 @@ public class TaxonWordsTest extends TestCase {
         String html = TaxonWords.noteHtml("https://x", true);
         assertTrue(html, html.startsWith(TaxonWords.NOTE) && html.contains("href=\"https://x/howAntWebCounts.do\"") && html.contains("How AntWeb counts"));
         assertFalse(TaxonWords.noteHtml("https://x", false).contains("morphospecies"));
+        assertTrue(TaxonWords.museumNoteHtml("https://x").startsWith("Taxon counts include species, subspecies and morphospecies. "));
     }
 }

@@ -236,7 +236,7 @@
   // collection and help visitors discover material of interest"; the numbers are holdings recorded in AntWeb.
   String statsIntro = isMuseum ? "These counts reflect the museum's specimens recorded in AntWeb."
       : isProjectOverview ? "These counts reflect this project's species list in AntWeb."
-      : "This page documents the ants known from this " + pw + ". The counts reflect the specimens and published records in AntWeb.";
+      : "This page documents the ants known from this " + pw + ". The counts reflect the specimens" + ("bioregion".equals(pw) ? " in AntWeb and the type localities in AntCat." : " and published records in AntWeb.");
   // a museum whose lists are not counted by the rule of D-725 yet (until the first count after the release): its page
   // shows the totals of its record, which the lists may differ from, and says so (Brian Fisher, 17:50: the new wording
   // not "alongside incompatible old counts")
@@ -374,7 +374,7 @@
 <% } %>
 <% } // not a species list only %>
 </table>
-<p id="place-stats-names"><%= org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
+<p id="place-stats-names"><%= isMuseum ? org.calacademy.antweb.util.TaxonWords.museumNoteHtml(AntwebProps.getDomainApp()) : org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
 </div>
 <style>
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }

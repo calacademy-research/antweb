@@ -32,6 +32,15 @@ def test_imaging_tables_say_that_they_scroll_and_drop_the_bar_on_a_phone():
     assert "count their morphospecies too" in page, "the two shares called worldwide are not told apart"
 
 
+def test_words_of_a_count_fit_what_is_counted():
+    stats = read("util/statsPage-body.jsp")
+    assert "taxa imaged (species, subspecies and morphospecies)" in stats and "ssp. imaged" not in stats
+    place = read("overview-body.jsp")
+    assert '"bioregion".equals(pw) ? " in AntWeb and the type localities in AntCat."' in place
+    how = read("documentation/howAntWebCounts-body.jsp")
+    assert "for valid species and subspecies only; the pages of places and museums" in how and "The one exception" in how
+
+
 def test_citing_a_search():
     assert "For a search, name what you searched for" in read("documentation/howAntWebCounts-body.jsp")
 
