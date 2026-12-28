@@ -84,6 +84,17 @@ def test_the_key_of_the_yellow_ant_follows_the_rows():
     assert "isOnlyShowUnImaged ? unimagedNames : null" in after, "the key counts rows that are not shown"
 
 
+def test_the_key_explains_the_source_marks():
+    """Reviewers, 27 Dec 2026: the marks of the Source column were explained only inside "About this list". The key uses
+    the marks of the rows themselves (ListView.sourceIconHtml) and stands only on lists with a Source column."""
+    page = read("web/taxonReportBody.jsp")
+    key = page[page.index('id="list-icon-key"'):page.index("(a heading sorts the list; click it again to reverse)")]
+    marks = key[key.index("Source:"):]
+    for kind in ("SOURCE_SPECIMEN", "SOURCE_CURATED", "SOURCE_LITERATURE"):
+        assert "ListView.sourceIconHtml(org.calacademy.antweb.ListView.%s)" % kind in marks, kind
+    assert "if (!isMuseum" in key[:key.index("Source:")].splitlines()[-2], "the key stands on lists without a Source column"
+
+
 def test_the_global_column_of_a_row_added_from_specimens():
     """Reviewers, 27 Dec 2026: "-" under Global beside "3 Specimens" under the place (a morphospecies that is not on the
     list), as if AntWeb had none. The number is the one the list's own rows show, and the sort by Global uses it."""
