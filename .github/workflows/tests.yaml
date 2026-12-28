@@ -509,7 +509,7 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.UploadFileAccessTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (3 tests)" /tmp/out.txt
-            # The upload line of another group's specimen: only the columns AntWeb reads and shows on the specimen page;
+            # The upload line of a specimen of another group: only the columns AntWeb reads and shows on the specimen page;
             # ignored columns and the raw text are for the owning group and administrators (Brian Fisher, 2026-12-24).
             # The test also reads the public part of specimen-body.jsp (-Dantweb.web: the page as built into the image).
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/security/UploadLineColumnsTest.java
