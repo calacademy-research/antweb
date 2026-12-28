@@ -71,6 +71,7 @@ public class BioregionTaxon extends OverviewTaxon {
                 //if (AntwebProps.isDevMode() && "ectatomminae".equals(taxonName)) s_log.warn("init() taxonName:" + taxonName + " keyClause:" + getKeyClause() + " genusCount:" + getGenusCount() + " imageCount:" + imageCount);
             }             
             //A.log("init() warn() taxonName:" + taxonName + " projectName:" + projectName + " imageCount:" + imageCount);
+            readGlobalOfUnlisted();
         } catch (SQLException e) {
             s_log.error("init() taxonName:" + taxonName + " bioregionName:" + bioregionName +    " e:" + e + " query:" + query);
             throw e;

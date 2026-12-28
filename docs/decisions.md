@@ -70,6 +70,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
+- D-732 · 2026-12-28 · current · Taxon policy, version 1.0: "taxa" for species, subspecies and morphospecies counted one by one; species only at species rank; names only for names; page How AntWeb counts; image coverage worldwide and from here.
 - D-729 · 2026-12-27 · current · Museum pages document a collection, geographic pages the known fauna: both counting rules stay; list headers say names.
 - D-728 · 2026-12-27 · current · Names are not species: counts say so everywhere; "(indet)" rows on a list of their own; museum breakdown.
 - D-725 · 2026-12-27 · current · A museum's page and lists show everything it holds; genera without species-level identifications have their own line.
@@ -179,8 +180,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (118)
+### places (119)
 
+- D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
 - D-045 · 2026-10-20 · current · Every number on a page carries its definition on the page.
 - D-046 · 2026-10-20 · current · Display order of the groups: Taxonomic diversity; Endemism and introduced species; Specimen holdings;...
@@ -1731,8 +1733,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Curator view of public pages (step 6): curators see what the public sees by default; a toggle shows admin/curator information (EXIF on image pages, extra specimen information, [Edit] [History] links); overview pages get an "Edit" button that switches into edit mode.
 - **Brian's words:** "cluttered" (his complaint, as the note reports it)
 - **Reason:** not recorded in the notes.
-- **Status:** current (check: is this built)
-- **Applied:** recorded in: notes 10-28; still to build ("editor mode as a toggle", 22 Dec)
+- **Status:** current
+- **Applied:** `web/common/editToggle.jsp`: place pages since 2026-12-11, taxon and specimen pages since 2026-12-28 (Brian's report of 28 December 07:28); recorded in: notes 10-28
 
 ### D-121 · 2026-10-29 14:02 · images
 
@@ -6508,7 +6510,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** (1) Species lists of all geographic, museum and project pages: header "120 species · 2 unidentifiable or unrecognized names"; the specimens identified only to genus have a separate link with the number of specimen records. (2) Every morphospecies is a species-level identification, on a curated list or not. (3) The museum page says "4,247 valid extant names, 4,633 morphospecies and 1 valid fossil name"; curated or not is shown in the detailed lists. (4) Under the table: "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." (5) Everywhere in AntWeb a count of names is kept apart from a count of distinct species. (6) Roadmap: tell apart morphospecies, tentative identifications (cf.), indications of affinity (near) and specimens identified only to genus.
 - **Brian's words:** "Yes, change the species list header on all geographic, museum and project pages."; "A morphospecies can be well characterized by a taxonomist without having been added to a curated list."; "We should never inadvertently present a count of names as a measure of species richness."
 - **Reason:** "Valid or curated" joined two different things and made the other morphospecies look less legitimate. No counting rule changes. Not changed: country, bioregion and project pages count curated morphospecies only (D-SP-3), and the planned richness answer keeps uncurated morphospecies apart (D-600); both told to him the same day.
-- **Status:** current; replaces the header words of 2026-12-23 (D-LST-13) and extends D-596 from the API to the whole site
+- **Status:** current (its rules; its words are those of D-732 since 28 December: "taxa", and another sentence beside the counts); replaces the header words of 2026-12-23 (D-LST-13) and extends D-596 from the API to the whole site
 - **Applied:** points 1 to 4 with D-725; point 5: place pages now, a review of the other pages follows; recorded in: chat of 2026-12-27
 
 ### D-729 · 2026-12-27 16:19 · counts
@@ -6516,7 +6518,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Both counting rules stay. A museum page documents the holdings: every morphospecies counts, curated or not. A geographic page documents the known fauna: valid names and curated morphospecies count, the other morphospecies are available separately, because independently assigned codes may duplicate one another. The text beside the counts says so. The rule of project pages stays for now. A species list header that counts species, subspecies and morphospecies one by one says "120 species, subspecies and morphospecies", never "120 species". Species richness keeps curated morphospecies and reports the uncurated ones apart; before it is built, "curated morphospecies" is defined for that purpose (see the list in docs/ROADMAP.md). No other counting change in this release.
 - **Brian's words:** "A museum page documents what is represented in a collection. A country page documents what is known to occur in a country."; "A curator adding a morphospecies to a list does not necessarily establish that it is distinct from every other morphospecies on that list."; "No other counting changes for this release."
 - **Reason:** Three researchers may each give another code to the same undescribed species: all three belong in the museum inventories, but would inflate the fauna of Madagascar.
-- **Status:** current; adds to D-725 and D-728, keeps D-600 with open questions
+- **Status:** current (the header now says "120 taxa" with the three kinds: D-732); adds to D-725 and D-728, keeps D-600 with open questions
 - **Applied:** `StatusSet.speciesNames`, `web/overview-body.jsp`; with D-725; recorded in: chat of 2026-12-27
 
 ### D-730 · 2026-12-27 16:32 · names
@@ -6535,6 +6537,24 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The page counts the fossil species on its own, so the reader must see that the first number leaves it out.
 - **Status:** current
 - **Applied:** `web/overview-body.jsp`, `StatusSet.validHeadingOfMuseum`; definition D-SP-2; recorded in: chat of 2026-12-27
+
+### D-732 · 2026-12-28 05:09 · counts
+
+- **Decision:** The standing terminology policy of AntWeb, version 1.0. (1) "Taxa" is the word for the units of an inventory: valid species, valid subspecies and eligible morphospecies, each counted once. The ICZN glossary's definition ("a taxonomic unit, whether named or not") is cited, and kept apart from the working rule of counting. (2) Species, subspecies and morphospecies are said separately in inventory summaries; a compact display gives them or links to them. (3) "Species" only for counts at species rank (it stays as the name of lists and buttons); "valid species and subspecies" where both are counted. "Names" only for names: synonyms, combinations, unrecognized names. (4) An inventory count is never presented as species richness. A species and its subspecies can both be in it; the share of subspecies is not the size of that overlap, because some species are represented only by subspecies. (5) Morphospecies are provisional taxonomic hypotheses: several may be one species, one may hold several. Krell (2004) is cited for the limits of sorting, not as an error rate of AntWeb. Leaving morphospecies out can underestimate poorly studied faunas; researchers choose and report their rule. (6) Names with `_nr` and `_cf` stay as they are until the discussion of January 2027; no meaning is read from the text of a code. (7) Image coverage has two measures, by the calculations there are: worldwide, and images of specimens from the place or the collection. (8) Beside the counts: "Taxon counts include species, subspecies and eligible morphospecies. These counts describe the inventory and may differ from species richness." with a link to "How AntWeb counts", adjusted where an inventory leaves morphospecies out. (9) The page of the map counts becomes "How AntWeb counts", with a version and a date; its old address stays. (10) The citation names the inventory and view and the day of the AntCat import. The nine wordings: search "26 taxa (9 species, 1 subspecies, 16 morphospecies)"; map "26 taxa · 4,565 specimens · 362 unique map points"; View and Compare images "13 taxa with images · One specimen per taxon"; field guide "26 taxa" with the kinds; Images page "17 of 28 taxa have images (61%)"; bar "Image coverage — worldwide: 1,219 of 1,354 taxa (90%)"; "Taxa and specimens by subfamily"; "Valid species and subspecies by country"; "Diana, Madagascar".
+- **Brian's words:** "Yes, adopt the policy with your five corrections and the following refinements."; "No calculation changes are authorized as part of this wording release."; "This is now our standing terminology policy. Future changes should address demonstrated scientific or implementation problems and be documented as revisions to the policy."
+- **Reason:** A reader must be able to understand and reproduce a count. "Names" (D-728) was wrong for units that are counted as taxa: synonyms and unrecognized names are not among them.
+- **Also:** the genus lists of a place head the columns "Taxa" and "Taxa imaged" (they said "Species" and "Sp. imaged" over the same counts), by point 3.
+- **Not taken over:** a count of the most specific taxa only (his draft gave it as iNaturalist's method; iNaturalist rolls subspecies up to species); a common definition for cf., aff. and near.
+- **Status:** current; replaces the words of D-728 and D-729, and "State/Province" on adm1 pages
+- **Applied:** `TaxonWords`, `ResultCounts`, `StatusSet`, `PlaceNameGroups`, `PlaceCharts`, `CitationView`, `web/documentation/howAntWebCounts-body.jsp`; definition D-TAX-1; class 2, because pages show numbers they did not show before (the three kinds, the second image coverage), no existing number changes; roadmap: reproducible inventory exports, species richness; recorded in: chat of 2026-12-28
+
+### D-733 · 2026-12-28 07:08 · places
+
+- **Decision:** Places and map points that a georeferencing program gave our own specimens are corrected only where they are shown to be wrong. Detail that a person added to refine a poor label, or that comes from the original description, stays. Of the corrections made in TaxonWorks on 28 December, 86 specimens get back the province that AntCat's type locality or their own label supports; the other corrections stay. Then the exact type localities of AntCat are added, from a list Brian sees first.
+- **Brian's words:** "I wanted you to correct known mistakes that you could see was a mistake not remove detailed information that was added to refine a bad label or from the original description" (06:54); "do A: ... restore the 86 today and keep the rest. Then add the exact type localities from AntCat, from a list you see first." (07:08)
+- **Reason:** A correction meant for about a hundred specimens had changed about 3,000. A place that is not on the label is not by itself an error.
+- **Status:** current
+- **Applied:** data in TaxonWorks, no code; the work is done in the chats for type specimens and for georeferencing; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

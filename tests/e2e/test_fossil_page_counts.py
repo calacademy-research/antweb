@@ -35,7 +35,7 @@ OLD_VIEW = "Valid (with fossils)"
 RANK = {"subfamilies": "subfamily", "genera": "genus", "species": "species", "valid": "species"}
 VIEW = {"subfamilies": "curated", "genera": "curated", "species": "curated", "valid": "valid"}
 NAMES = {"subfamilies": "Subfamilies", "genera": "Genera", "valid": "Valid species and subspecies",
-         "species": "Species, subspecies and morphospecies"}
+         "species": "Taxa: species, subspecies and morphospecies"}
 NOT_SAID = ("living", "extant", "non-fossil", "extinct", "all specimen names")
 SELECTOR = ["Valid", "Curated", "Valid extant", "Valid fossil"]
 CHOICE = re.compile(r'<a class="view-btn[^"]*" data-status-choice="([^"]*)"[^>]*>(.*?)</a>', re.S)
@@ -95,11 +95,11 @@ def test_lines_are_those_of_every_place_page(project):
         headers[stat] = text
     # the headers in the words of every list
     if "valid" in headers:
-        assert re.match(r"[\d,]+ Valid species and subspecies \(of [\d,]+ names, valid and curated\)$", headers["valid"]), headers["valid"]
+        assert re.match(r"[\d,]+ Valid species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa, valid and curated\)$", headers["valid"]), headers["valid"]
     if "species" in headers:
-        assert re.match(r"[\d,]+ species, subspecies (and|or) morphospecies \(valid and curated\)$", headers["species"]), headers["species"]
+        assert re.match(r"[\d,]+ (taxa|taxon)( \([^)]*\))?, valid and curated$", headers["species"]), headers["species"]
     for stat in ("genera", "subfamilies"):
-        assert stat not in headers or headers[stat].endswith("(valid and curated)"), headers[stat]
+        assert stat not in headers or headers[stat].rstrip(")").endswith("valid and curated"), headers[stat]
     # every valid name is in Curated; Fossil Ants has morphospecies (12 on 2026-11-11: 856 and 868), the AntCat list none
     assert rows["valid"]["n"] <= rows["species"]["n"], f"{project}: Valid {rows['valid']['n']} > Species {rows['species']['n']}"
     if slow:
@@ -120,7 +120,7 @@ def test_the_lists_have_the_views_valid_and_curated(project):
     current = re.search(r'id="change_status"[^>]*data-status-set="([^"]*)"', default)
     assert current and current.group(1) == "curated", f"{project}: the list opens in {current.group(1) if current else None!r}"
     n_default, text_default = ns.header(default)
-    assert OLD_VIEW not in text_default and text_default.endswith("(valid and curated)"), f"{project}: the list is headed {text_default!r}"
+    assert OLD_VIEW not in text_default and text_default.rstrip(")").endswith("valid and curated"), f"{project}: the list is headed {text_default!r}"
     counts = {}
     for value in ("valid", "curated", "Valid (with fossils)", "valid extant", "valid fossil"):
         page = ns.fetch(base + "&statusSet=" + value.replace(" ", "%20").replace("(", "%28").replace(")", "%29"))

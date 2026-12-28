@@ -39,30 +39,30 @@ public class ResultCountsTest extends TestCase {
 
     /** Species list: the kinds in brackets, then specimens, species with images, species with types. */
     public void testSpeciesList() {
-        assertEquals("27 species (10 named, 16 morphospecies, 1 not identified)" + DOT + "4,565 specimens" + DOT + "13 with images" + DOT + "10 with type specimens",
-            ResultCounts.speciesList("species", 27, 16, 1, 4565, 13, 10, false));
+        assertEquals("26 taxa (10 species, 16 morphospecies)" + DOT + "1 name not identified to species" + DOT + "4,565 specimens" + DOT + "13 with images" + DOT + "10 with type specimens",
+            ResultCounts.speciesList("species", 27, 0, 16, 1, 4565, 13, 10, false));
         // every species named: no brackets; zero parts left out
-        assertEquals("3 species" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 0, 0, false));
-        assertEquals("5 species (5 morphospecies)" + DOT + "9 specimens" + DOT + "2 with images", ResultCounts.speciesList("species", 5, 5, 0, 9, 2, 0, false));
+        assertEquals("3 taxa (3 species)" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 0, 0, 0, 463, 0, 0, false));
+        assertEquals("5 taxa (5 morphospecies)" + DOT + "9 specimens" + DOT + "2 with images", ResultCounts.speciesList("species", 5, 0, 5, 0, 9, 2, 0, false));
         // a view of ticked names has the same form as the whole list (a visitor, 22 Dec 2026: the species were not counted)
-        assertEquals("3 species" + DOT + "463 specimens" + DOT + "3 with images" + DOT + "3 with type specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 3, 3, true));
-        assertEquals("3 species (2 named, 1 morphospecies)" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 1, 0, 463, 0, 0, true));
+        assertEquals("3 taxa (3 species)" + DOT + "463 specimens" + DOT + "3 with images" + DOT + "3 with type specimens", ResultCounts.speciesList("species", 3, 0, 0, 0, 463, 3, 3, true));
+        assertEquals("3 taxa (2 species, 1 morphospecies)" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 0, 1, 0, 463, 0, 0, true));
         // by genus and by subfamily: no kinds
-        assertEquals("1 genus" + DOT + "1 specimen", ResultCounts.speciesList("genus", 1, 0, 0, 1, 0, 0, false));
-        assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 genera with images", ResultCounts.speciesList("genus", 12, 3, 1, 1204, 7, 0, false));
-        assertEquals("2 subfamilies" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 2, 0, 0, 40, 0, 0, false));
-        assertEquals("1 subfamily" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 1, 0, 0, 40, 0, 0, false));
-        assertEquals("No specimens match this search.", ResultCounts.speciesList("species", 0, 0, 0, 0, 0, 0, false));
+        assertEquals("1 genus" + DOT + "1 specimen", ResultCounts.speciesList("genus", 1, 0, 0, 0, 1, 0, 0, false));
+        assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 genera with images", ResultCounts.speciesList("genus", 12, 0, 3, 1, 1204, 7, 0, false));
+        assertEquals("2 subfamilies" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 2, 0, 0, 0, 40, 0, 0, false));
+        assertEquals("1 subfamily" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 1, 0, 0, 0, 40, 0, 0, false));
+        assertEquals("No specimens match this search.", ResultCounts.speciesList("species", 0, 0, 0, 0, 0, 0, 0, false));
     }
 
     /** View images: species and specimens with images; one per species; the rows shown when there are pages. */
     public void testViewImages() {
-        assertEquals("13 species with images" + DOT + "184 specimens with images", ResultCounts.viewImages(13, 184, false, 1, 184, 4565));
-        assertEquals("13 species with images, one specimen each", ResultCounts.viewImages(13, 13, true, 1, 13, 4565));
-        assertEquals("120 species with images" + DOT + "1,184 specimens with images" + DOT + "1\u2013300 shown", ResultCounts.viewImages(120, 1184, false, 1, 300, 4565));
-        assertEquals("120 species with images" + DOT + "1,184 specimens with images" + DOT + "901\u20131,184 shown", ResultCounts.viewImages(120, 1184, false, 901, 1184, 4565));
-        assertEquals("1,250 species with images, one specimen each" + DOT + "301\u2013600 shown", ResultCounts.viewImages(1250, 0, true, 301, 600, 90000));
-        assertEquals("1 species with images" + DOT + "1 specimen with images", ResultCounts.viewImages(1, 1, false, 1, 1, 7));
+        assertEquals("13 taxa with images" + DOT + "184 specimens with images", ResultCounts.viewImages(13, 184, false, 1, 184, 4565));
+        assertEquals("13 taxa with images \u00b7 One specimen per taxon", ResultCounts.viewImages(13, 13, true, 1, 13, 4565));
+        assertEquals("120 taxa with images" + DOT + "1,184 specimens with images" + DOT + "1\u2013300 shown", ResultCounts.viewImages(120, 1184, false, 1, 300, 4565));
+        assertEquals("120 taxa with images" + DOT + "1,184 specimens with images" + DOT + "901\u20131,184 shown", ResultCounts.viewImages(120, 1184, false, 901, 1184, 4565));
+        assertEquals("1,250 taxa with images \u00b7 One specimen per taxon" + DOT + "301\u2013600 shown", ResultCounts.viewImages(1250, 0, true, 301, 600, 90000));
+        assertEquals("1 taxon with images" + DOT + "1 specimen with images", ResultCounts.viewImages(1, 1, false, 1, 1, 7));
         // no image
         assertEquals("None of these 4,565 specimens has images.", ResultCounts.viewImages(0, 0, false, 1, 0, 4565));
         assertEquals("None of these 4,565 specimens has images.", ResultCounts.viewImages(0, 0, true, 1, 0, 4565));
@@ -91,48 +91,48 @@ public class ResultCountsTest extends TestCase {
         assertEquals("463 specimens" + DOT + "20 workers with images", lines.get("all|worker"));
         assertEquals("463 specimens" + DOT + "40 specimens with a profile image", lines.get("p|all"));
         // the chooser of more than ten species
-        assertEquals("4,565 specimens" + DOT + "27 species with images", ResultCounts.compareChooser(4565, 27));
+        assertEquals("4,565 specimens" + DOT + "27 taxa with images", ResultCounts.compareChooser(4565, 27));
     }
 
     /** A map of more than 1,000 specimens: a colour per species when it can show them, else it says why not
      *  (Brian Fisher, 22 Dec 2026: four species, 2,078 specimens, all dots red and no legend). */
     public void testMapOfManySpecimens() {
         // coloured: it reads like the small map
-        assertEquals("4 names: 2,078 specimens \u00b7 297 unique map points \u00b7 36 specimens without coordinates\n333 recorded localities. One dot per map point, split where species share it.",
+        assertEquals("4 taxa \u00b7 2,078 specimens \u00b7 297 unique map points \u00b7 36 specimens without coordinates\n333 recorded localities. One dot per map point, split where species share it.",
             ResultCounts.map(4, true, counts(2078, 297, 36, 333), 297, true, null));
         assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.map(4, false, counts(2078, 0, 2078, 333), 0, true, null));
         // not coloured: the line says why, and what to do
-        assertEquals("27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("27 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900));
-        assertEquals("27 names are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("27 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, true, 900));
-        assertEquals("8 species at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+        assertEquals("8 taxa at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, false, 6214));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.ONE_SPECIES, 1, false, 90));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.NO_DOTS, 4, false, 0));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.COLOURED, 4, false, 500));
         assertNull(ResultCounts.mapWhy(null, 4, false, 500));
-        assertEquals("27 species: 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("27 taxa \u00b7 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 27 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.map(27, false, counts(4565, 375, 28, 403), 375, false, ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900)));
         // one number of species in the line (the full run of #522, 23 Dec 2026: "26 species: ... 27 species are too
         // many to colour"): the species are those of the line; "(indet)" has a colour in a legend and is no species
         org.calacademy.antweb.search.MapMode.Mode many = org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES;
-        assertEquals("26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("26 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 26, 27, false, 900));
-        assertEquals("26 species: 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("26 taxa \u00b7 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 26 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.map(26, false, counts(4565, 375, 28, 403), 375, false, ResultCounts.mapWhy(many, 26, 27, false, 900)));
         // the species alone would have colours: the unidentified names are said, so the sentence stays true
-        assertEquals("10 species and 1 name of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+        assertEquals("10 taxa and 1 name of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 10, 11, false, 900));
         assertEquals("12 names of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 0, 12, false, 900));
-        assertEquals("8 species and 2 names of unidentified material at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+        assertEquals("8 taxa and 2 names of unidentified material at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, 10, false, 6214));
         // no reason to give (a map by locality that was asked for, one species)
-        assertEquals("1 name: 1,200 specimens \u00b7 90 unique map points\n90 recorded localities. One dot per map point.",
+        assertEquals("1 taxon \u00b7 1,200 specimens \u00b7 90 unique map points\n90 recorded localities. One dot per map point.",
             ResultCounts.map(1, true, counts(1200, 90, 0, 90), 90, false, null));
         // the reason never stands on a coloured map or on one without a point
-        assertEquals("3 names: 463 specimens \u00b7 106 unique map points\n106 recorded localities. One dot per map point, split where species share it.",
+        assertEquals("3 taxa \u00b7 463 specimens \u00b7 106 unique map points\n106 recorded localities. One dot per map point, split where species share it.",
             ResultCounts.map(3, true, counts(463, 106, 0, 106), 106, true, "x"));
         assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, counts(12, 0, 12, 3), 0, false, "x"));
     }
@@ -144,7 +144,7 @@ public class ResultCountsTest extends TestCase {
     /** Map: the numbers of MapCounts after the number of species (D-530, D-719). */
     public void testMap() {
         // the map's cap
-        assertEquals("300 species: 9,500 specimens \u00b7 9,000 unique map points\n9,500 recorded localities. The map shows 8,000 of the 9,000 map points,"
+        assertEquals("300 taxa \u00b7 9,500 specimens \u00b7 9,000 unique map points\n9,500 recorded localities. The map shows 8,000 of the 9,000 map points,"
             + " the first by species name (the most it can draw); narrow the search to see the others. One dot per map point.",
             ResultCounts.map(300, false, counts(9500, 9000, 0, 9500), 8000, false, null));
         // nothing counted as a species (specimens not identified to genus): no lead
@@ -157,26 +157,26 @@ public class ResultCountsTest extends TestCase {
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
     public void testFieldGuide() {
         // Names: Valid (the default)
-        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, "valid", false));
+        assertEquals("10 valid species of 27 taxa", ResultCounts.fieldGuide(27, 10, 10, "valid", false));
         assertNull(ResultCounts.fieldGuideHint(10, 10, false));
-        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, "valid", false));
-        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, "valid", false));
+        assertEquals("1 valid species of 2 taxa", ResultCounts.fieldGuide(2, 1, 1, "valid", false));
+        assertEquals("1,104 valid species of 2,087 taxa", ResultCounts.fieldGuide(2087, 1104, 1104, "valid", false));
         // every name is a valid species: nothing left out, no hint
         assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, "valid", false));
         assertNull(ResultCounts.fieldGuideHint(15, 15, false));
         // All names
-        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, null, false));
+        assertEquals("27 taxa", ResultCounts.fieldGuide(27, 27, 27, null, false));
         assertNull(ResultCounts.fieldGuideHint(27, 27, false));
         // Only species with images: the number left, only when that option is on
-        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, "valid", true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(10, 6, true));
-        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, null, true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 13, true));
+        assertEquals("10 valid species of 27 taxa" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, "valid", true));
+        assertEquals("Switch off Only taxa with images to see the others.", ResultCounts.fieldGuideHint(10, 6, true));
+        assertEquals("27 taxa" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, null, true));
+        assertEquals("Switch off Only taxa with images to see the others.", ResultCounts.fieldGuideHint(27, 13, true));
         assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, "valid", true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 12, true));
+        assertEquals("Switch off Only taxa with images to see the others.", ResultCounts.fieldGuideHint(15, 12, true));
         assertNull(ResultCounts.fieldGuideHint(10, 10, true));
         // nothing left: the yellow bar says how to see them (FieldGuideOptions.note), the line has no hint
-        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, "valid", false));
+        assertEquals("0 valid species of 15 taxa", ResultCounts.fieldGuide(15, 0, 0, "valid", false));
         assertNull(ResultCounts.fieldGuideHint(0, 0, false));
         assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false));
     }
@@ -232,7 +232,7 @@ public class ResultCountsTest extends TestCase {
      *  species (from 50,000 specimens) (Search Results truncated due to result set size)." with the summary split
      *  around it). */
     public void testATruncatedSearchSaysSoAtTheEndOfItsCountLine() {
-        String line = ResultCounts.speciesList("species", 2128, 900, 12, 50000, 1500, 400, false);
+        String line = ResultCounts.speciesList("species", 2128, 0, 900, 12, 50000, 1500, 400, false);
         assertEquals(line + DOT + "the search stopped at 50,000 specimens, so these counts are incomplete", ResultCounts.truncated(line, 50000));
         assertEquals(line, ResultCounts.truncated(line, 0));
         assertEquals(line, ResultCounts.truncated(line, -1));
@@ -268,23 +268,23 @@ public class ResultCountsTest extends TestCase {
         // "122" under All specimens; the chooser's "194 specimens" beside the Species list's 183)
         assertEquals("View all images (194 specimens, from all of AntWeb)", ResultCounts.viewAll(194, true));
         assertEquals("View all images (194 specimens)", ResultCounts.viewAll(194, false));
-        assertEquals("4,565 specimens in this search" + DOT + "13 species with images, from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
-        assertEquals("4,565 specimens" + DOT + "13 species with images", ResultCounts.compareChooser(4565, 13, false));
-        assertEquals("140 species with images, one specimen each, from all of AntWeb", ResultCounts.viewImages(140, 140, true, 1, 140, 4565, true));
-        assertEquals("140 species with images" + DOT + "900 specimens with images, from all of AntWeb" + DOT + "1\u2013300 shown",
+        assertEquals("4,565 specimens in this search" + DOT + "13 taxa with images, from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
+        assertEquals("4,565 specimens" + DOT + "13 taxa with images", ResultCounts.compareChooser(4565, 13, false));
+        assertEquals("140 taxa with images, from all of AntWeb \u00b7 One specimen per taxon", ResultCounts.viewImages(140, 140, true, 1, 140, 4565, true));
+        assertEquals("140 taxa with images" + DOT + "900 specimens with images, from all of AntWeb" + DOT + "1\u2013300 shown",
             ResultCounts.viewImages(140, 900, false, 1, 300, 4565, true));
-        assertEquals("122 species with images, one specimen each", ResultCounts.viewImages(122, 122, true, 1, 122, 4565, false));
+        assertEquals("122 taxa with images \u00b7 One specimen per taxon", ResultCounts.viewImages(122, 122, true, 1, 122, 4565, false));
         assertEquals("Opens View images with every specimen that has an image", ResultCounts.VIEW_ALL_TITLE);
     }
 
     /** Compare images with Show = One per species: the line counts the species shown (a visitor, 22 Dec 2026: it
      *  stayed "463 specimens · 8 queens with images" with 3 shown), in the form of View images' one per species. */
     public void testCompareImagesOnePerSpecies() {
-        assertEquals("463 specimens" + DOT + "3 species with images, one queen each", ResultCounts.compareImagesOne(463, "queen", 3, false));
-        assertEquals("463 specimens" + DOT + "1 species with images, one worker each", ResultCounts.compareImagesOne(463, "worker", 1, false));
-        assertEquals("463 specimens" + DOT + "3 species with images, one major / soldier each", ResultCounts.compareImagesOne(463, "major", 3, false));
-        assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", 3, false));
-        assertEquals("12 specimens in this search" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
+        assertEquals("463 specimens" + DOT + "3 taxa with images \u00b7 One queen per taxon", ResultCounts.compareImagesOne(463, "queen", 3, false));
+        assertEquals("463 specimens" + DOT + "1 taxon with images \u00b7 One worker per taxon", ResultCounts.compareImagesOne(463, "worker", 1, false));
+        assertEquals("463 specimens" + DOT + "3 taxa with images \u00b7 One major / soldier per taxon", ResultCounts.compareImagesOne(463, "major", 3, false));
+        assertEquals("463 specimens" + DOT + "3 taxa with images \u00b7 One specimen of each caste per taxon", ResultCounts.compareImagesOne(463, "all", 3, false));
+        assertEquals("12 specimens in this search" + DOT + "3 taxa with images, from all of AntWeb \u00b7 One queen per taxon", ResultCounts.compareImagesOne(12, "queen", 3, true));
         assertEquals("463 specimens" + DOT + "no queen with images", ResultCounts.compareImagesOne(463, "queen", 0, false));
         assertEquals("None of these 463 specimens has images.", ResultCounts.compareImagesOne(463, "all", 0, false));
         assertEquals(ResultCounts.compareImagesOne(463, "h", "queen", 2, 0, false),
@@ -293,9 +293,9 @@ public class ResultCountsTest extends TestCase {
 
     /** A pasted list of codes with Show = One per species (23 Dec 2026): the part of its line that counts the rows. */
     public void testCodeListOnePerSpecies() {
-        assertEquals("5 species with images, one specimen each", ResultCounts.listOne(5, 0));
-        assertEquals("1,234 species with images, one specimen each" + DOT + "1 specimen not identified to species", ResultCounts.listOne(1234, 1));
-        assertEquals("2 species with images, one specimen each" + DOT + "3 specimens not identified to species", ResultCounts.listOne(2, 3));
+        assertEquals("5 taxa with images \u00b7 One specimen per taxon", ResultCounts.listOne(5, 0));
+        assertEquals("1,234 taxa with images \u00b7 One specimen per taxon" + DOT + "1 specimen not identified to species", ResultCounts.listOne(1234, 1));
+        assertEquals("2 taxa with images \u00b7 One specimen per taxon" + DOT + "3 specimens not identified to species", ResultCounts.listOne(2, 3));
     }
 
     /** Brian Fisher, 23 Dec 2026: "When some are left out, say so in one line with a link, for example '12
@@ -331,24 +331,24 @@ public class ResultCountsTest extends TestCase {
         // the specimens of the search not known: the second number alone, with its scope
         assertEquals("99 workers with a head image, from all of AntWeb", ResultCounts.compareImages(-1, "h", "worker", 99, true));
         // One per species
-        assertEquals("463 specimens" + DOT + "3 species with a head image, one queen each", ResultCounts.compareImagesOne(463, "h", "queen", 3, 0, false));
-        assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", "all", 3, 0, false));
-        assertEquals("84 specimens in this search" + DOT + "3 species with a dorsal image, one worker each, from all of AntWeb", ResultCounts.compareImagesOne(84, "d", "worker", 3, 0, true));
-        assertEquals("220 specimens" + DOT + "3 species with a head image, one worker each" + DOT + "1 name not identified to species",
+        assertEquals("463 specimens" + DOT + "3 taxa with a head image \u00b7 One queen per taxon", ResultCounts.compareImagesOne(463, "h", "queen", 3, 0, false));
+        assertEquals("463 specimens" + DOT + "3 taxa with images \u00b7 One specimen of each caste per taxon", ResultCounts.compareImagesOne(463, "all", "all", 3, 0, false));
+        assertEquals("84 specimens in this search" + DOT + "3 taxa with a dorsal image, from all of AntWeb \u00b7 One worker per taxon", ResultCounts.compareImagesOne(84, "d", "worker", 3, 0, true));
+        assertEquals("220 specimens" + DOT + "3 taxa with a head image \u00b7 One worker per taxon" + DOT + "1 name not identified to species",
             ResultCounts.compareImagesOne(220, "h", "worker", 3, 1, false));
-        assertEquals("84 specimens in this search" + DOT + "3 species with a head image, one queen each, from all of AntWeb",
+        assertEquals("84 specimens in this search" + DOT + "3 taxa with a head image, from all of AntWeb \u00b7 One queen per taxon",
             ResultCounts.compareImagesLinesOne(84, true, (view, caste) -> 3).get("h|queen"));
     }
 
     /** Final review, 24 Dec 2026: the map said "tick up to 10 on the species list" without a way to that list: the
      *  two words are a link to the Species list of the same search. Any other line is left as it is. */
     public void testTheMapLineLinksToTheSpeciesList() {
-        String line = "26 species: 4,524 specimens at 401 localities. One dot per locality: 26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.";
+        String line = "26 taxa \u00b7 4,524 specimens at 401 localities. One dot per locality: 26 taxa are too many to colour; tick up to 10 on the species list to see each in its own colour.";
         String html = ResultCounts.linkSpeciesList(line, "https://x/advancedSearch.do?genus=a&b=\"c&resultRank=species&output=list");
-        assertEquals("26 species: 4,524 specimens at 401 localities. One dot per locality: 26 species are too many to colour; tick up to 10 on the "
+        assertEquals("26 taxa \u00b7 4,524 specimens at 401 localities. One dot per locality: 26 taxa are too many to colour; tick up to 10 on the "
             + "<a id=\"map_to_species_list\" href=\"https://x/advancedSearch.do?genus=a&amp;b=&quot;c&amp;resultRank=species&amp;output=list\">species list</a>"
             + " to see each in its own colour.", html);
-        assertEquals("3 names: 463 specimens at 106 localities.", ResultCounts.linkSpeciesList("3 names: 463 specimens at 106 localities.", "https://x/"));
+        assertEquals("3 taxa \u00b7 463 specimens at 106 localities.", ResultCounts.linkSpeciesList("3 taxa \u00b7 463 specimens at 106 localities.", "https://x/"));
         assertEquals(line, ResultCounts.linkSpeciesList(line, null));
         assertEquals("", ResultCounts.linkSpeciesList(null, "https://x/"));
     }

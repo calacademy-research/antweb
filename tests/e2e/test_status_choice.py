@@ -4,9 +4,9 @@ status choice of 2026-10-30 and the "Names from" selector.
 List pages (taxonomicPage.do, browse.do, images.do) show four buttons, a segmented control (not a menu), the same on
 every kind of list; Fossil only when the list has fossil names in the place (2026-11-02, hidden otherwise):
 
-  valid   Valid               names AntCat calls valid ("N Valid species and subspecies (of M names, valid and curated)", N = Valid
+  valid   Valid               names AntCat calls valid ("N Valid species and subspecies (of M taxa, valid and curated)", N = Valid
                               species / subspecies of the place page)
-  curated Curated (default)   Valid + curated morphospecies ("N species, subspecies and morphospecies (valid and curated)"); vetted, its first
+  curated Curated (default)   Valid + curated morphospecies ("N taxa (S species, T subspecies, M morphospecies), valid and curated"); vetted, its first
                               name, still opens it
   all     All specimen names  Curated + every other morphospecies and indet name ("N species · M names identified only
                               to genus · K unidentifiable or unrecognized names" since 2026-12-23; the parts add up to the rows)
@@ -133,7 +133,7 @@ def test_each_choice_header_equals_the_place_page_number():
     wrong, stored, checked = [], [], []
     # All specimen names (Brian Fisher, 2026-12-23 15:10): "the header counts species only, then says what else is
     # listed"; ns.header gives the sum of its parts (data-rows), compared with the rows below
-    words = {"valid": "Valid species", "curated": "(valid and curated)", "all": " species", "fossil": "Fossil species"}
+    words = {"valid": "Valid species", "curated": "valid and curated", "all": " tax", "fossil": "Fossil species"}
     for p in places():
         stats = stats_of(p)
         if "species" not in stats:
@@ -160,7 +160,7 @@ def test_each_choice_header_equals_the_place_page_number():
             if choice == "valid":
                 if n != stats.get("valid", 0):
                     stored.append(f"{p} valid: header {n}, place page Valid species {stats.get('valid', 0)}")
-                of = re.search(r"\(of ([\d,]+) names(?:, valid and curated| held)\)", text)
+                of = re.search(r"\(of ([\d,]+) taxa(?:, valid and curated| held)\)", text)
                 if n and (not of or ns.n(of.group(1)) != stats["species"]):
                     wrong.append(f"{p} valid: header {text!r}, place page Species {stats['species']}")
         if {"valid", "curated", "all"} <= set(headers) and not headers["valid"] <= headers["curated"] <= headers["all"]:
@@ -328,7 +328,7 @@ def test_a_museum_shows_what_it_holds():
     page = ns.get("/museum.do?museumCode=CASC")
     assert "the number opens it" not in page and "Select a number to view the corresponding list." in page
     assert "These counts reflect the museum's specimens recorded in AntWeb." in page
-    assert "Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species." in page
+    assert "Taxon counts include species, subspecies and eligible morphospecies. These counts describe the inventory and may differ from species richness." in page
     html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
     assert selector(html)[0] == "all", selector(html)
     rows, text = ns.header(html)
@@ -355,12 +355,13 @@ def test_a_museum_shows_what_it_holds():
     assert stats["genera"] == ns.header_counts(html), (stats, text)
     # D-731: "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species" add up to Species
     assert "Valid extant species and subspecies" in page
-    said = re.search(r"([\d,]+) valid extant species and subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-    assert said, "the museum's page does not say what its species are"
-    assert ns.n(said.group(1)) == stats["valid"], (said.group(0), stats)
-    assert sum(ns.n(x) for x in said.groups() if x) == stats["species"], (said.group(0), stats)
+    said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+    assert said, "the museum's page does not say what its taxa are"
+    fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4))
+    assert sum(int(said.group(i)) for i in (1, 2, 3)) == stats["species"], (said.group(0), stats)
+    assert int(said.group(1)) + int(said.group(2)) - (ns.n(fossils.group(1)) if fossils else 0) == stats["valid"], (said.group(0), stats)
     valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
-    assert re.match(r"[\d,]+ Valid extant species and subspecies \(of [\d,]+ names held\)$", valid), valid
+    assert re.match(r"[\d,]+ Valid extant species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa held\)$", valid), valid
     assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
 
 
@@ -399,9 +400,10 @@ def test_the_numbers_of_every_museum_are_those_of_its_lists():
         shown = {k: stats.get(k, 0) for k in found}
         if found != shown:
             wrong.append(f"{p.name}: page {shown}, lists {found}")
-        said = re.search(r"([\d,]+) valid extant species (?:and|or) subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-        parts = [ns.n(x) for x in said.groups() if x] if said else []
-        if not parts or sum(parts) != stats["species"] or parts[0] != stats.get("valid", 0):
+        said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+        parts = [int(x) for x in said.groups()[:3]] if said else []
+        fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4)) if said else None
+        if not parts or sum(parts) != stats["species"] or parts[0] + parts[1] - (ns.n(fossils.group(1)) if fossils else 0) != stats.get("valid", 0):
             wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
     assert not wrong, "\n".join(wrong)
     if not looked_at:

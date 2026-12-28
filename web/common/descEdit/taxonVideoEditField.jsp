@@ -12,6 +12,8 @@
 
         <% // Then we will do somesomething at least, if only a header with an empty box. %>
         <% // desc, thisDesc and utility are defined in the including jsp (taxonPage-body.jsp) %>
+        <div<%= (canEditDesc && !org.calacademy.antweb.TaxonPages.hasText(desc.get(thisDesc)) && !thisDesc.equals(editField)
+              && !(DescEditSafety.result(request) != null && DescEditSafety.result(request).saved && thisDesc.equals(DescEditSafety.result(request).field))) ? " class=\"aw_edit_only\"" : "" %>>
         <a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3>
 <%      String contents = (String) desc.get(thisDesc);     
         if (canEditDesc) { %>     
@@ -24,7 +26,7 @@
               String browserParams = taxon.getBrowserParams();
               //if (AntwebProps.isDevMode()) AntwebUtil.log("taxonImageEditField.jsp taxonName:" + taxon.getTaxonName() + " browserParams:" + browserParams);       
        %>
-         <p><small style="float:left; margin-top:14px; margin-left:5px;"> <a href="description.do?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div></p>
+         <p><small class="aw_edit_only" style="float:left; margin-top:14px; margin-left:5px;"> <a href="description.do?<%= org.calacademy.antweb.util.Html.escAttr(Utility.stripParams(browserParams, "editField")) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div></p>
          <% if (DescEditSafety.result(request) != null && DescEditSafety.result(request).saved && thisDesc.equals(DescEditSafety.result(request).field)) { %>
            <b><font color=green>Your Content has been saved.  </font><a href='<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/description.do?" + browserParams) %>'>Click here to proceed.</a> <font color=green></font></b>
          <% } else { %>
@@ -37,6 +39,7 @@
        <% // just output the text %>
          <%= contents %>
      <% } %>
+     </div>
    <% } else { %>
      <% /* Do nothing.  Not a curator and there is no value. */ %>
    <% } %>

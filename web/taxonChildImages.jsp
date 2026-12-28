@@ -123,6 +123,7 @@
         java.util.Set<String> ruleImaged = null;   // unImagedTaxa.jsp: the children shown without an image (no rule names here)
 	
 	%>	
+	<% String unImagedChoice = childChoice; %>
 	<%@ include file="/unImagedTaxa.jsp" %>       
  <% } %>
 

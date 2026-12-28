@@ -64,6 +64,7 @@ public abstract class OverviewTaxon extends TaxonSet {
                 }
             }             
             //A.log("init() warn() taxonName:" + taxonName + " projectName:" + projectName + " imageCount:" + imageCount);
+            readGlobalOfUnlisted();
         } catch (SQLException e) {
             s_log.error("init() taxonName:" + taxonName + " museumCode:" + museumCode + "  e:" + e + " query:" + query);
             throw e;
@@ -76,9 +77,15 @@ public abstract class OverviewTaxon extends TaxonSet {
     
     public abstract String getKeyClause();
     
+    /** The Global number of a name that is not on the place's list (a row added from specimens collected there): the
+     *  loop of init reads it only for a name with a row in the table. */
+    protected void readGlobalOfUnlisted() {
+        if (!exists) setGlobalChildCount(AllAntwebMgr.get(getTaxonName()));
+    }
+
     // Will be set upon fetch with Allantweb projTaxon at subclass init() above.
     public void setGlobalChildCount(ProjTaxon projTaxon) {
-      if (projTaxon == null) return;
+      if (projTaxon == null || projTaxon.getRank() == null) return;
       String taxonName = projTaxon.getTaxonName();
       if (projTaxon.getRank().equals(Rank.SUBFAMILY)) setGlobalChildCount(projTaxon.getGenusCount());
       if (projTaxon.getRank().equals(Rank.GENUS)) setGlobalChildCount(projTaxon.getSpeciesCount());

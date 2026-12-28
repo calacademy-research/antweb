@@ -105,7 +105,7 @@ public class MapCountsTest extends TestCase {
         assertEquals(1, without.split("coordinates=none", -1).length - 1);
         assertTrue(MapLinks.withoutHref("coordinates=none&genus=x").endsWith("?&genus=x&coordinates=none&resultRank=specimen&output=list"));
         assertNull(MapLinks.withoutHref(null));
-        assertTrue(MapLinks.html(null).contains("mapCounts.do"));
+        assertTrue(MapLinks.html(null).contains("howAntWebCounts.do#map"));
         assertFalse(MapLinks.html(null).contains("output=localities"));
         assertTrue(MapLinks.html(genus).contains("output=localities"));
     }
@@ -164,5 +164,52 @@ public class MapCountsTest extends TestCase {
         assertEquals(1, collections.lastPage());
         assertEquals(3, collections.page(99).size());
         assertEquals(java.util.List.of("a1", "a3"), org.calacademy.antweb.search.MapResultsAction.getLocalitiesFromSpecimens(null, rows));
+    }
+
+    /** The specimen number of a row opens exactly its specimens, or has no link (reviewers, 27 Dec 2026: rows without a
+     *  code and codes with a comma had none). */
+    public void testTheSearchOfARow() {
+        List<ResultItem> rows = new ArrayList<>();
+        rows.add(row("a1", "L1", "Ankerana", "C1", 0f, 0f));
+        rows.add(row("a2", "loc-18.9,47.5", "Mandraka", "C 2", 0f, 0f));
+        rows.add(row("a3", null, "Zombitse, 5 km N", "C,3", 0f, 0f));
+        rows.add(row("a4", null, "zombitse, 5 km N", "C,3", 0f, 0f));
+        assertEquals(java.util.Map.of("localityCodeSearchType", "equals", "localityCode", "L1"), criteria(rows, false, "Ankerana"));
+        // a comma separates codes and names in a search box: such a value goes in double quotes
+        assertEquals("\"loc-18.9,47.5\"", criteria(rows, false, "Mandraka").get("localityCode"));
+        assertEquals(java.util.Map.of("localityNameSearchType", "equals", "localityName", "\"Zombitse, 5 km N\""), criteria(rows, false, "Zombitse, 5 km N"));
+        assertEquals("\"C,3\"", criteria(rows, true, "Zombitse, 5 km N").get("collectionCode"));
+        assertNull("a code with a blank is read as two codes", criteria(rows, true, "Mandraka"));
+    }
+
+    /** A name that other specimens of the search have too: with its adm1 when that tells them apart, else no link. */
+    public void testTheSearchOfARowWithoutACodeCountsOnlyItsOwn() {
+        List<ResultItem> rows = new ArrayList<>();
+        ResultItem here = row("a1", null, "La Reserve", null, 0f, 0f), there = row("a2", null, "La R\u00e9serve", null, 0f, 0f);
+        here.setAdm1("Diana"); there.setAdm1("Sofia");
+        rows.add(here); rows.add(there);
+        assertEquals(java.util.Map.of("localityNameSearchType", "equals", "localityName", "La Reserve", "adm1", "Diana"), criteria(rows, false, "La Reserve"));
+        ResultItem coded = row("a3", "L3", "la reserve", null, 0f, 0f);
+        coded.setAdm1("Diana");
+        rows.add(coded);
+        assertNull("the search by name finds the locality with a code too", PlaceRows.of(rows, false).page(1).stream()
+            .filter(r -> r.code.isEmpty() && "Diana".equals(r.adm1)).findFirst().get().criteria());
+        List<ResultItem> odd = List.of(row("b1", null, "Camp \"A\", north", null, 0f, 0f));
+        assertNull("a name with a double quote cannot be searched as it is", PlaceRows.of(odd, false).page(1).get(0).criteria());
+    }
+
+    /** A search cut at its limit holds only a part of the specimens: a name that is one row's here can be other
+     *  localities' too beyond the cut, so a row without a code has no link; one with a code keeps it. */
+    public void testTheSearchOfARowWhenTheSearchIsCut() {
+        List<ResultItem> rows = List.of(row("a1", "L1", "Ankerana", null, 0f, 0f), row("a2", null, "Camp 1", null, 0f, 0f));
+        for (PlaceRows.Row row : PlaceRows.of(rows, false, true).page(1)) {
+            if (row.code.isEmpty()) assertNull("the name can be another locality's beyond the cut", row.criteria());
+            else assertEquals("L1", row.criteria().get("localityCode"));
+        }
+        assertEquals("Camp 1", criteria(rows, false, "Camp 1").get("localityName"));
+    }
+
+    private static java.util.Map<String, String> criteria(List<ResultItem> rows, boolean byCollection, String name) {
+        return PlaceRows.of(rows, byCollection).page(1).stream().filter(r -> name.equals(r.name)).findFirst().get().criteria();
     }
 }

@@ -58,11 +58,11 @@ public class ViewImagesCasteTest extends TestCase {
     }
 
     public void testTheCountLineNamesTheCaste() {
-        assertEquals("1 species with images" + DOT + "12 workers with images", ResultCounts.viewImages(1, 12, false, 1, 12, 25, false, "worker"));
-        assertEquals("1 species with images" + DOT + "1 queen with images", ResultCounts.viewImages(1, 1, false, 1, 1, 25, false, "queen"));
-        assertEquals("5 species with images, one queen each", ResultCounts.viewImages(5, 5, true, 1, 5, 90, false, "queen"));
+        assertEquals("1 taxon with images" + DOT + "12 workers with images", ResultCounts.viewImages(1, 12, false, 1, 12, 25, false, "worker"));
+        assertEquals("1 taxon with images" + DOT + "1 queen with images", ResultCounts.viewImages(1, 1, false, 1, 1, 25, false, "queen"));
+        assertEquals("5 taxa with images \u00b7 One queen per taxon", ResultCounts.viewImages(5, 5, true, 1, 5, 90, false, "queen"));
         assertEquals("No queen with images.", ResultCounts.viewImages(0, 0, false, 1, 0, 90, false, "queen"));
-        assertEquals("5 species with images, one specimen each", ResultCounts.viewImages(5, 5, true, 1, 5, 90, false, null));
+        assertEquals("5 taxa with images \u00b7 One specimen per taxon", ResultCounts.viewImages(5, 5, true, 1, 5, 90, false, null));
     }
 
     private static SearchParameters search(String genus, String genusType, String species, String speciesType) {

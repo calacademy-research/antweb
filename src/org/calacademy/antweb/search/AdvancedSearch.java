@@ -1246,29 +1246,16 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         }
     }
 
-    /**
-     * The species of the search as the Species list, the Map and the count lines count them (SearchTally: each name
-     * once, a subspecies under its own name; named species and morphospecies only, IdentificationLevel.speciesSql):
-     * the N of the field guide's "of N species" (Brian Fisher, 23 Dec 2026, the audit rows, item 5: "with the same
-     * number as the other views"). The guide itself gives a species and its subspecies one page (countSpeciesOfSearch).
-     */
-    public int countSpeciesNamesOfSearch() throws SearchException, SQLException {
+    /** {species, subspecies, morphospecies} of the search, each name once and a subspecies under its own name, as the Species list
+     *  counts them, for the count line of the field guide (D-732): by the conditions of the search; a name filed with two statuses counts once, as a morphospecies,
+     *  one without a status as a species, and a stored text "null" is no subspecies (SearchTally does the same). */
+    public int[] countTaxaOfSearch() throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select count(distinct lower(trim(sp.genus)), lower(trim(sp.species)), lower(trim(coalesce(sp.subspecies, ''))))"
-            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp");
-        Statement stmt = null;
-        ResultSet rset = null;
-        try {
-            stmt = connection.createStatement();
-            Date startTime = new Date();
-            rset = stmt.executeQuery(query);
-            DBUtil.profileQuery("AdvancedSearch.countSpeciesNamesOfSearch", startTime, query);
-            return rset.next() ? rset.getInt(1) : 0;
-        } catch (SQLException e) {
-            s_log.error("countSpeciesNamesOfSearch() e:" + e + " query:" + query);
-            throw e;
-        } finally {
-            DBUtil.close(stmt, rset, this, "countSpeciesNamesOfSearch()");
+        String query = "select sum(m = 0 and ssp in ('', 'null')), sum(m = 0 and ssp not in ('', 'null')), sum(m) from (select max(coalesce(sp.status = 'morphotaxon', 0)) m,"
+            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, lower(trim(coalesce(sp.subspecies, ''))) ssp"
+            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp") + " group by g, s, ssp) x";
+        try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
+            return rset.next() ? new int[] {rset.getInt(1), rset.getInt(2), rset.getInt(3)} : new int[3];
         }
     }
 

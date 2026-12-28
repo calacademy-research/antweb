@@ -188,11 +188,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
         assertEquals(expected(3), chooser);
         // the chooser's line and One per species say where their numbers are counted (production review, 23 Dec 2026)
-        assertEquals("28 specimens in this search \u00b7 13 species with images, from all of AntWeb", chooserLine(null));
+        assertEquals("28 specimens in this search \u00b7 13 taxa with images, from all of AntWeb", chooserLine(null));
         String[] oneAll = new String[1];
         assertEquals("One per species and All specimens, both from all of AntWeb: the same species", rows.keySet(), onePerSpecies("all", oneAll));
-        assertEquals("13 species with images, one specimen each, from all of AntWeb \u00b7 13 with images from this search", oneAll[0]);
-        assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals("13 taxa with images, from all of AntWeb \u00b7 One specimen per taxon \u00b7 13 with images from this search", oneAll[0]);
+        assertEquals("13 taxa with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(15, sum(chooser));
     }
 
@@ -205,11 +205,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the chooser and the Imaged column of the Species list (a label image alone is not an image of the ant)", chooser, list);
         String[] one = new String[1];
         assertEquals("One per species shows the names the other views count", chooser.keySet(), onePerSpecies("search", one));
-        assertEquals("13 species with images, one specimen each", one[0]);
+        assertEquals("13 taxa with images \u00b7 One specimen per taxon", one[0]);
         assertEquals(chooser(null).keySet(), onePerSpecies("all", one));
         assertEquals(expected(2), chooser);
-        assertEquals("28 specimens \u00b7 13 species with images", chooserLine("search"));
-        assertEquals("13 species with images \u00b7 14 specimens with images", rowsLine("search"));
+        assertEquals("28 specimens \u00b7 13 taxa with images", chooserLine("search"));
+        assertEquals("13 taxa with images \u00b7 14 specimens with images", rowsLine("search"));
         assertTrue(line[0], line[0].contains(" \u00b7 13 with images"));
     }
 
@@ -232,7 +232,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the Species list", here, speciesList(new String[1]));
         assertEquals("the chooser, all of AntWeb", all, chooser(null));
         assertEquals("the rows page, all of AntWeb", all, rows("all"));
-        assertEquals("15 species with images \u00b7 17 specimens with images", rowsLine("search"));
+        assertEquals("15 taxa with images \u00b7 17 specimens with images", rowsLine("search"));
     }
 
     /**
@@ -326,7 +326,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         for (String from : new String[] {null, "search"}) assertFalse(chooser(from).containsKey("mystrium labelonly"));
         for (String from : new String[] {"all", "search"}) assertFalse(rows(from).containsKey("mystrium labelonly"));
         assertFalse(speciesList(new String[1]).containsKey("mystrium labelonly"));
-        assertTrue(rowsLine("search"), rowsLine("search").startsWith("13 species with images"));
+        assertTrue(rowsLine("search"), rowsLine("search").startsWith("13 taxa with images"));
     }
 
     /** A species of the search imaged only elsewhere counts with All of AntWeb on both pages, and with This search on none. */
@@ -338,7 +338,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(Integer.valueOf(1), chooser.get("mystrium elsewhere"));
         assertEquals(chooser, rows);
         assertEquals(14, chooser.size());
-        assertEquals("14 species with images \u00b7 16 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals("14 taxa with images \u00b7 16 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(expected(2), chooser("search"));
         assertEquals(expected(2), rows("search"));
     }
@@ -357,9 +357,9 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals("the rows page still shows the imaged specimen", Integer.valueOf(1), rows.get("mystrium (indet)"));
             String[] line = new String[1];
             assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(f, line));
-            assertEquals("13 species with images, one specimen each" + (from == null ? ", from all of AntWeb \u00b7 13 with images from this search" : ""), line[0]);
-            assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
-            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images" + (from == null ? ", from all of AntWeb" : "")));
+            assertEquals("13 taxa with images" + (from == null ? ", from all of AntWeb" : "") + " \u00b7 One specimen per taxon" + (from == null ? " \u00b7 13 with images from this search" : ""), line[0]);
+            assertTrue(rowsLine(f), rowsLine(f).startsWith("13 taxa with images \u00b7 "));
+            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 taxa with images" + (from == null ? ", from all of AntWeb" : "")));
         }
         // the Species list (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): "(indet)" is not a row of
         // its species; its imaged specimen is in the Unidentified material under them (SearchTally)
@@ -413,7 +413,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         // eques has a worker and a queen: One per species shows its queen when queens are chosen
         AdvancedSearch queens = search();
         queens.setViewCaste("queen");
-        assertEquals("3 species with images, one queen each, from all of AntWeb", data(queens.viewImages(1, "1", null)).get("countLine"));
+        assertEquals("3 taxa with images, from all of AntWeb \u00b7 One queen per taxon", data(queens.viewImages(1, "1", null)).get("countLine"));
     }
 
     /** A caste with no images in the search: the page says so; it is not looked for in all of AntWeb (code review, 25 Dec 2026). */

@@ -43,7 +43,7 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
     bar = read(*BAR)
     assert "Back to all species of the search" not in bar
     # the number of species of the whole search is not known on a view of the ticked names without a query: no number
-    assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
+    assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all taxa of the search</a>', bar), "no Show all species of the search link"
 
 
 def test_4_the_map_says_map_points():
@@ -135,7 +135,7 @@ def test_15_the_chooser_line():
     page = read(*COMPARE)
     assert "This search has ' + list.length" not in page and "Choose up to" not in page
     assert "(fromAll ? ' in all of AntWeb' : '')" in page
-    assert "'Tick up to ' + max + ' species to compare side by side." in page
+    assert "'Tick up to ' + max + ' taxa to compare side by side." in page
 
 
 def test_a_the_ticked_list_shows_its_rows_ticked():
@@ -162,7 +162,7 @@ def test_b_the_field_guide_opens_on_every_name_with_a_count_line():
     assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
     # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species", and the switch Names
     # ("of 27 names" until the audit rows of 23 Dec 2026: the number of species of the other views, speciesOfViews)
-    assert 'ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert 'ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews, taxaOfSearch)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 

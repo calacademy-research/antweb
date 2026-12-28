@@ -93,7 +93,7 @@ def test_05_the_notice_names_the_ticked_names_and_leads_back():
     bar = code(read(*BAR))
     note = bar[bar.index('<p id="ticked_note"'):bar.index("</p>", bar.index('<p id="ticked_note"'))]
     assert "ResultCounts.noticeHtml(ciTickedNames)" in note and 'id="back_to_all"' in note
-    assert ">Show all species of the search</a>" in note
+    assert ">Show all taxa of the search</a>" in note
     assert "Showing only the" not in read(*BAR), "the old notice text is still there"
     assert "ResultCounts.noticeAll(ciTickedNames)" in bar and "NOTICE_MAX_NAMES" in bar, "a long list has no tooltip with every name"
     assert bar.index("if (ciTicked) {") < bar.index('<p id="ticked_note"'), "the notice is not only on a view of ticked names"
@@ -202,7 +202,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert places == sorted(places), "the controls are not in the order Show, View, Caste, From, Zoom, Size"
     # Compare images has the same Show switch as View images, not a lone button
     assert 'id="ci_one"' not in page and "getElementById('ci_one')" not in page
-    assert ">One per species</button>" in row and ">All specimens</button>" in row and row.count("One per species</button>") == 1
+    assert ">One per taxon</button>" in row and ">All specimens</button>" in row and row.count("One per taxon</button>") == 1
     assert "showOne.addEventListener('click'" in page and "showAll.addEventListener('click'" in page
     assert "showOne.setAttribute('aria-pressed', state.one ? 'true' : 'false');" in page
     assert "var state = { view: 'h', caste: null, w: 0, fit: true, one: false," in page, "Compare images' default is no longer all specimens"
@@ -230,7 +230,7 @@ def test_11_the_help_is_closed_behind_tips():
     assert "<summary>Tips</summary>" in tips, "no Tips disclosure"
     assert " open" not in tips[:tips.index(">")], "Tips opens by itself"
     # Compare images' paragraph, unchanged, and the place of the sentence on where the images come from
-    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
+    assert '<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next taxon or specimen</span>. To compare one part (the eye, say), press Zoom all to one part' in tips
     assert "Then type specimens.</p>" in tips and '<p id="ci_from_line" class="ci_help" hidden></p>' in tips
     assert page.index('id="ci_controls"') < page.index('id="ci_tips"') < page.index('<div id="compare_images" tabindex="0">')
     # View images' paragraph is written into it by the script, unchanged

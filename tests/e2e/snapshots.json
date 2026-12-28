@@ -16,8 +16,8 @@
  "/adm1.do?name=Antananarivo&country=Madagascar": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:State/Province: Antananarivo",
-   "h3:Download Species"
+   "h1:Antananarivo, Madagascar",
+   "h3:Download the list of taxa"
   ],
   "images": 16,
   "specimen_links": 0,
@@ -25,7 +25,7 @@
   "table_rows": 12,
   "taxon_links": 1,
   "text_length": 9768,
-  "title": "Adm1: Antananarivo, Madagascar - AntWeb"
+  "title": "Antananarivo, Madagascar - AntWeb"
  },
  "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern Africa&country=Comoros&resultRank=specimen": {
   "headings": [
@@ -76,7 +76,7 @@
   "status": 200,
   "table_rows": 15,
   "taxon_links": 23,
-  "text_length": 11106,
+  "text_length": 12463,
   "title": "Browsing Afrotropical Ants - AntWeb"
  },
  "/bioregions.do": {
@@ -148,7 +148,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Country: Comoros",
-   "h3:Download Species",
+   "h3:Download the list of taxa",
    "h3:Contents:",
    "h3:Author:",
    "h3:Author Bio:"
@@ -286,7 +286,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Genus: Camponotus Mayr, 1861",
-   "h2:1778 Species imaged (out of 2666 species, valid and curated)"
+   "h2:1778 of 2666 taxa have images (67%), valid and curated"
   ],
   "images": 508,
   "specimen_links": 0,
@@ -300,7 +300,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Species: Dorylus nigricans Illiger, 1802",
-   "h2:18 Specimens imaged (out of 56 specimens)"
+   "h2:18 of 56 specimens have images (32%)"
   ],
   "images": 128,
   "specimen_links": 0,
@@ -327,7 +327,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Island: Hawaii",
-   "h3:Download Species",
+   "h3:Download the list of taxa",
    "h3:Contents:",
    "h3:Author:",
    "h3:Author Bio:"
@@ -357,7 +357,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Museum: BMNH, London",
-   "h3:Download Species",
+   "h3:Download the list of taxa",
    "h2:British Museum of Natural History",
    "h3:Contents:"
   ],
@@ -386,7 +386,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Project: Fossil",
-   "h3:Download Species",
+   "h3:Download the list of taxa",
    "h3:Contents:",
    "h3:Author:",
    "h3:Author Bio:"
@@ -507,8 +507,8 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Country: Algeria",
-   "h3:Download Species",
-   "h2:256 species, subspecies and morphospecies (valid and curated)"
+   "h3:Download the list of taxa",
+   "h2:257 taxa (195 species, 62 subspecies), valid and curated"
   ],
   "images": 1044,
   "specimen_links": 0,

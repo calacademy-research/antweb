@@ -105,11 +105,18 @@ public class PageScopeTest extends TestCase {
     }
 
     public void testNoImageHeadingNamesTheCaste() {
-        assertEquals("Species with no image in AntWeb (1,482)", PageScope.noImageHeading("Species", "default", 1482));
-        assertEquals("Species with no image in AntWeb (3)", PageScope.noImageHeading("Species", null, 3));
-        assertEquals("Species with no male image in AntWeb (1,482)", PageScope.noImageHeading("Species", "male", 1482));
-        assertEquals("Genera with no queen image in AntWeb (12)", PageScope.noImageHeading("Genera", "Queen", 12));
-        assertEquals("Species with no alate male image in AntWeb (7)", PageScope.noImageHeading("Species", "Alate Male", 7));
+        assertEquals("Taxa with no image in AntWeb (1,482)", PageScope.noImageHeading("Species", "default", 1482, "vetted", false));
+        assertEquals("Taxa with no image in AntWeb (3)", PageScope.noImageHeading("Species", null, 3, "vetted", false));
+        assertEquals("Taxa with no male image in AntWeb (1,482)", PageScope.noImageHeading("Species", "male", 1482, "vetted", false));
+        assertEquals("Genera with no queen image in AntWeb (12)", PageScope.noImageHeading("Genera", "Queen", 12, "vetted", false));
+        assertEquals("Taxa with no alate male image in AntWeb (7)", PageScope.noImageHeading("Species", "Alate Male", 7, "vetted", false));
+        // the word follows the view (D-TAX-1)
+        assertEquals("Valid species and subspecies with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, "valid", false));
+        assertEquals("Fossil species and subspecies with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, "fossil", false));
+        assertEquals("Names with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, "notcurated", false));
+        assertEquals("Names with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, "all", false));
+        assertEquals("the other names are said apart", "Taxa with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, "all", true));
+        assertEquals("Taxa with no image in AntWeb (7)", PageScope.noImageHeading("Species", null, 7, null, false));
     }
 
     public void testHiddenFieldsCarryThePlace() {

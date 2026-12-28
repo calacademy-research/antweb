@@ -31,9 +31,9 @@ def test_the_switch_has_two_choices_in_the_style_of_images_from():
     page = read(*PAGE)
     m = re.search(r'<div class="ci_group" id="ci_show" role="group" aria-label="Show" style="display:none">'
                   r'<span class="ci_label">Show</span>'
-                  r'<button type="button" id="ci_show_one" data-show="one" aria-pressed="false"[^>]*>One per species</button>'
+                  r'<button type="button" id="ci_show_one" data-show="one" aria-pressed="false"[^>]*>One per taxon</button>'
                   r'<button type="button" id="ci_show_all" data-show="all" aria-pressed="false"[^>]*>All specimens</button></div>', page)
-    assert m, "no Show switch with the words One per species | All specimens"
+    assert m, "no Show switch with the words One per taxon | All specimens"
     # first among the controls, so it is seen without scrolling
     controls = page[page.index('<div id="ci_controls" class="result_controls">'):]
     assert controls.index('id="ci_show"') < controls.index('id="ci_views"')
@@ -71,7 +71,7 @@ def test_the_heading_and_the_line_say_which():
     view = by_specimen(page)
     assert "line.textContent = data.countLine || '';" in view
     counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
-    assert '" species with images, one " + casteNoun(caste, 1) + " each"' in counts   # "specimen" when every caste is shown (D-699; ResultCountsTest)
+    assert 'parts.add(TaxonWords.taxa(species) + " with images" + (fromAll ? FROM_ALL : ""));' in counts and "parts.add(onePerTaxon(caste));" in counts   # "specimen" when every caste is shown (D-699; ResultCountsTest)
     assert 'casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images"' in counts
 
 

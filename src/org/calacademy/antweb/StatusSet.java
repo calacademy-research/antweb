@@ -480,17 +480,25 @@ public class StatusSet extends Status {
     }
 
     /**
-     * What a species list counts: names of species, subspecies and morphospecies, each one counted, so never "120 species"
-     * (Brian Fisher, 27 Dec 2026, 16:19, D-729).
+     * The heading of a species list with its taxa by kind: "1,354 taxa (861 species, 8 subspecies, 485 morphospecies), valid
+     * and curated"; "869 Valid species and subspecies: 861 species, 8 subspecies (of 1,354 taxa, valid and curated)" (Brian Fisher, 28 Dec 2026,
+     * D-732: "Show species, subspecies and morphospecies separately in inventory summaries"). A heading of anything else, or without rows,
+     * as it is.
      */
-    public static String speciesNames(int count) {
-        return count == 1 ? "species, subspecies or morphospecies" : "species, subspecies and morphospecies";
+    public static String withKinds(String heading, int species, int subspecies, int morphospecies) {
+        String kinds = org.calacademy.antweb.util.TaxonWords.kinds(species, subspecies, morphospecies);
+        if (heading == null || kinds.isEmpty()) return heading;
+        java.util.regex.Matcher taxa = java.util.regex.Pattern.compile("^([\\d,]+ (?:taxa|taxon))(?=,|$)").matcher(heading);
+        if (taxa.find()) return taxa.group(1) + " (" + kinds + ")" + heading.substring(taxa.end());
+        java.util.regex.Matcher valid = java.util.regex.Pattern.compile("^([\\d,]+ Valid (?:extant )?species and subspecies|^[\\d,]+ Fossil species and subspecies)").matcher(heading);
+        if (valid.find() && subspecies > 0) return valid.group(1) + ": " + org.calacademy.antweb.util.TaxonWords.kinds(species, subspecies, 0) + heading.substring(valid.end());
+        return heading;
     }
 
     /** The Valid header of a museum's species list, whose Species are every species held (D-725), not the curated ones;
      *  "extant" is said there, because the museum's page counts its fossil species apart (D-731). */
     public static String validHeadingOfMuseum(String heading) {
-        return heading == null ? null : heading.replace(" names, valid and curated)", " names held)").replace("Valid species and subspecies", "Valid extant species and subspecies");
+        return heading == null ? null : heading.replace(" taxa, valid and curated)", " taxa held)").replace("Valid species and subspecies", "Valid extant species and subspecies");
     }
 
     /**
@@ -610,15 +618,15 @@ public class StatusSet extends Status {
         if (LIST_VALID.equals(choice)) {
             String h = num + (speciesRows ? " Valid species and subspecies" : " Valid " + lower);
             // the place page's Species, the rows of the default view (2026-11-04: was every morphospecies)
-            if (speciesRows && speciesTotal >= 0) h += " (of " + String.format(Locale.US, "%,d", speciesTotal) + " names, valid and curated)";
+            if (speciesRows && speciesTotal >= 0) h += " (of " + String.format(Locale.US, "%,d", speciesTotal) + " taxa, valid and curated)";
             return h;
         }
-        if (LIST_VETTED.equals(choice)) return num + " " + (speciesRows ? speciesNames(count) : noun) + " (valid and curated)";
-        if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return num + " " + noun + " (all specimen names)";
+        if (LIST_VETTED.equals(choice)) return speciesRows ? num + " " + org.calacademy.antweb.util.TaxonWords.noun(count) + ", valid and curated" : num + " " + noun + " (valid and curated)";
+        if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return speciesRows ? num + (count == 1 ? " specimen name" : " specimen names") : num + " " + noun + " (all specimen names)";
         // genera and subfamilies: those of the fossil species, living ones too (Brian Fisher, 2026-11-06: "a list of
         // genera with fossil species", not of fossil genera; TaxaPage.genusAwareCriteria)
-        if (LIST_FOSSIL.equals(choice)) return withFossilSpecies(lower) ? num + " " + rankNoun(lower, count) + " with fossil species" : num + " Fossil " + lower;
-        if (LIST_NOT_CURATED.equals(choice)) return num + " " + noun + " (not curated)";
+        if (LIST_FOSSIL.equals(choice)) return withFossilSpecies(lower) ? num + " " + rankNoun(lower, count) + " with fossil species" : num + " Fossil " + (speciesRows ? "species and subspecies" : lower);
+        if (LIST_NOT_CURATED.equals(choice)) return num + " " + (speciesRows ? (count == 1 ? "name" : "names") : noun) + " (not curated)";   // "(indet)" and unrecognized names are among them (D-TAX-1)
         if (choice != null && choice.startsWith("own:")) choice = choice.substring(4);
         String statusStr = (choice == null || ALL.equals(choice)) ? "" : ownLabel(choice) + " ";
         return num + " " + statusStr + noun;
@@ -627,12 +635,8 @@ public class StatusSet extends Status {
     /**
      * The header of a list's images view (taxonomicPage.do?images=true, h2 display_count): how many of the listed rows are
      * imaged, out of the rows listed, in the words of the same view as the list's header (listHeading), so the two
-     * agree (Brian Fisher, 2026-10-30; views of 2026-11-02). Examples: "40 Valid species imaged (out of 98 valid
-     * species)", "116 Species imaged (out of 140 species, valid and curated)", "80 Genera imaged (out of 116 genera, valid
-     * and curated)", "5 Species imaged (out of 7 species, all specimen names)", "3 Fossil species imaged (out of 12 fossil
-     * species)". The
-     * AntCat list and Fossil Ants: their own
-     * value ("40 Valid Species imaged (out of 98 valid species)"). Numbers with thousands separators, 0 as "0". Plain
+     * agree (Brian Fisher, 2026-10-30; views of 2026-11-02). Examples since 2026-12-28 (D-732): "17 of 28 taxa
+     * have images (61%), valid and curated", "80 of 116 genera have images (69%), valid and curated". Numbers with thousands separators, 0 as "0". Plain
      * text: the JSP escapes it.
      */
     public static String imagedHeading(String choice, int imaged, int total, String pluralRank, String singularRank,
@@ -662,17 +666,20 @@ public class StatusSet extends Status {
         String noun = imaged == 1 ? single : plural;
         String lower = noun.toLowerCase(Locale.ROOT);
         String totalNoun = (total == 1 ? single : plural).toLowerCase(Locale.ROOT);
-        String num = String.format(Locale.US, "%,d", imaged);
-        String of = " (out of " + String.format(Locale.US, "%,d", total) + " ";
-        if (LIST_VALID.equals(choice)) return num + " Valid " + lower + " imaged" + of + "valid " + totalNoun + ")";
-        if (LIST_VETTED.equals(choice)) return num + " " + noun + " imaged" + of + totalNoun + ", valid and curated)";
-        if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return num + " " + noun + " imaged" + of + totalNoun + ", all specimen names)";
-        if (LIST_FOSSIL.equals(choice)) return withFossilSpecies(lower) ? num + " " + rankNoun(lower, imaged) + " with fossil species imaged" + of + rankNoun(totalNoun, total) + " with fossil species)"
-            : num + " Fossil " + lower + " imaged" + of + "fossil " + totalNoun + ")";
-        if (LIST_NOT_CURATED.equals(choice)) return num + " " + noun + " imaged" + of + totalNoun + ", not curated)";
+        // "17 of 28 taxa have images (61%)" (Brian Fisher, 28 Dec 2026, D-732), then the view
+        String of = String.format(Locale.US, "%,d", imaged) + " of " + String.format(Locale.US, "%,d", total) + " ";
+        String have = (total == 1 ? " has images" : " have images") + (total > 0 ? " (" + org.calacademy.antweb.util.TaxonWords.percent(imaged, total) + ")" : "");
+        boolean speciesRows = "species".equals(totalNoun);
+        String taxa = speciesRows ? org.calacademy.antweb.util.TaxonWords.noun(total) : totalNoun;
+        if (LIST_VALID.equals(choice)) return of + (speciesRows ? "valid species and subspecies" : "valid " + totalNoun) + have;
+        if (LIST_VETTED.equals(choice)) return of + taxa + have + ", valid and curated";
+        // the species pages pass the taxa alone here and say the other names apart (PlaceNameGroups.headsAllNames)
+        if (LIST_ALL.equals(choice) || LIST_VALID_MORPHO.equals(choice)) return of + taxa + have + ", all specimen names";
+        if (LIST_FOSSIL.equals(choice)) return of + (withFossilSpecies(lower) ? rankNoun(totalNoun, total) + " with fossil species" : speciesRows ? "fossil species and subspecies" : "fossil " + totalNoun) + have;
+        if (LIST_NOT_CURATED.equals(choice)) return of + (speciesRows ? (total == 1 ? "name" : "names") : taxa) + have + ", not curated";
         if (choice != null && choice.startsWith("own:")) choice = choice.substring(4);
-        String status = (choice == null || ALL.equals(choice)) ? "" : ownLabel(choice) + " ";
-        return num + " " + status + noun + " imaged" + of + status.toLowerCase(Locale.ROOT) + totalNoun + ")";
+        String status = (choice == null || ALL.equals(choice)) ? "" : ownLabel(choice).toLowerCase(Locale.ROOT) + " ";
+        return of + status + (speciesRows && !status.isEmpty() ? "species and subspecies" : taxa) + have;
     }
 
     /** Whether a Fossil list of these rows lists the genera or subfamilies of the fossil species (2026-11-06). */

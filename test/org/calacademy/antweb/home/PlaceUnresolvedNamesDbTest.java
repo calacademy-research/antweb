@@ -166,11 +166,15 @@ public class PlaceUnresolvedNamesDbTest extends TestCase {
 
     // ------------------------------------------------------------------------------------------------ B2
 
+    private static String taxaOf(PlaceNameGroups.Tally t) {
+        return org.calacademy.antweb.util.TaxonWords.taxa(t.species - t.subspecies - t.morphospecies, t.subspecies, t.morphospecies);
+    }
+
     public void testAllSpecimenNamesHeaderCountsSpeciesAndItsPartsAddUpToTheRows() throws Exception {
         List<Taxon> before = list(Rank.SPECIES, StatusSet.LIST_ALL);
         PlaceNameGroups.Tally plain = PlaceNameGroups.tally(before);
         assertEquals("the fixture's Madagascar lists species only: " + plain.text(), before.size(), plain.species);
-        assertEquals(before.size() + " species, subspecies and morphospecies", plain.text());
+        assertEquals(taxaOf(plain), plain.text());
 
         addPheidoleNames();
         addCarebara("unidentifiable");
@@ -185,7 +189,7 @@ public class PlaceUnresolvedNamesDbTest extends TestCase {
         assertEquals("Pheidole yy and Carebara uu (unidentifiable), Pheidole zz (unrecognized)", 3, t.unresolved);
         assertEquals("the parts add up to the rows shown", rows.size(), t.species + t.genusOnly + t.higherOnly + t.unresolved + t.other);
         assertEquals(rows.size(), t.total());
-        assertEquals(before.size() + " species, subspecies and morphospecies \u00b7 specimens identified only to genus \u00b7 3 unidentifiable or unrecognized names", t.text());
+        assertEquals(taxaOf(t) + " \u00b7 specimens identified only to genus \u00b7 3 unidentifiable or unrecognized names", t.text());
         // the numbers the page writes into the header are the same parts
         String html = t.html();
         assertTrue(html, html.contains("id=\"all-names-species\" data-n=\"" + before.size() + "\""));

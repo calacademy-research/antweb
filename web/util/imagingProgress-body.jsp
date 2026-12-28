@@ -198,11 +198,11 @@
 <dl class="ip-columns">
 <dt>Valid living species and subspecies</dt><dd>Bioregions and countries: the valid living species and subspecies on the place's list
   (its Valid view). Genera: those of the genus. Museums: those with at least one specimen at the museum.</dd>
-<dt>Imaged</dt><dd>Of those, the names with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
+<dt>Imaged, worldwide</dt><dd>Image coverage, worldwide: of those, the species and subspecies with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
   and photos of red-flagged specimens are not counted.</dd>
-<dt>Imaged from here</dt><dd>Of those, the names with a photo of the ant of a specimen collected in this place (museums: a specimen of this museum),
-  not red-flagged.
-  A name can be imaged but not imaged from here, when its only photos are of specimens from elsewhere.</dd>
+<dt>Imaged from here</dt><dd>Image coverage, specimens from here: of those, the species and subspecies with a photo of the ant of a specimen collected in this place (museums: a specimen of this museum),
+  not red-flagged, and their share.
+  A species can be imaged but not imaged from here, when its only photos are of specimens from elsewhere.</dd>
 <dt>Unimaged</dt><dd>Valid living species and subspecies minus imaged. The number links to the list of these names.</dd>
 <dt>Unimaged but with specimens in AntWeb</dt><dd>Of the unimaged names, those with at least one specimen record in AntWeb, in any museum
   (red-flagged specimens included: they are still specimens): they can be imaged now. "At CASC": of those, the names with a specimen at CASC.</dd>
@@ -225,8 +225,8 @@
 <div class="ip-scroll">
 <table class="ip-table ip-sortable" id="ip-table-<%= sec[0] %>" data-kind="<%= sec[0] %>">
 <thead><tr><th data-type="text"><%= sec[2] %></th><% if (ImagingProgressDb.COUNTRY.equals(sec[0])) { %><th data-type="text">Bioregion</th><% } %><% if (ImagingProgressDb.GENUS.equals(sec[0])) { %><th data-type="text">Subfamily</th><% } %>
-<th class="num" data-type="num">Valid living species and subspecies</th><th class="num" data-type="num">Imaged</th><th class="num" data-type="num">%</th><th data-type="num">Share imaged</th>
-<% if (hasHere) { %><th class="num" data-type="num"><%= ImagingProgressDb.MUSEUM.equals(sec[0]) ? "Imaged from this museum" : "Imaged from here" %></th><% } %>
+<th class="num" data-type="num">Valid living species and subspecies</th><th class="num" data-type="num">Imaged, worldwide</th><th class="num" data-type="num">%</th><th data-type="num">Share imaged, worldwide</th>
+<% if (hasHere) { %><th class="num" data-type="num"><%= ImagingProgressDb.MUSEUM.equals(sec[0]) ? "Imaged from this museum" : "Imaged from here" %></th><th class="num" data-type="num">% from <%= ImagingProgressDb.MUSEUM.equals(sec[0]) ? "this museum" : "here" %></th><% } %>
 <th class="num" data-type="num">Unimaged</th><th class="num" data-type="num">Unimaged but with specimens in AntWeb</th><th class="num" data-type="num">At CASC</th></tr></thead>
 <tbody>
 <%   for (ImagingProgressDb.Row r : rows) {
@@ -249,7 +249,7 @@
 <% if (ImagingProgressDb.COUNTRY.equals(r.type) || ImagingProgressDb.GENUS.equals(r.type)) { %><td><%= Html.esc(r.parent == null ? "" : r.parent) %></td><% } %>
 <td class="num" data-v="<%= r.total %>"><%= n(r.total) %></td><td class="num" data-v="<%= r.imaged %>"><%= n(r.imaged) %></td>
 <td class="num" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= r.percent() %></td><td data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= bar(r.imaged, r.total) %></td>
-<% if (hasHere) { %><td class="num" data-v="<%= r.imagedHere %>"><%= r.imagedHere < 0 ? "-" : n(r.imagedHere) %></td><% } %>
+<% if (hasHere) { %><td class="num" data-v="<%= r.imagedHere %>"><%= r.imagedHere < 0 ? "-" : n(r.imagedHere) %></td><td class="num" data-v="<%= r.imagedHere < 0 || r.total <= 0 ? "-1" : String.format(java.util.Locale.ROOT, "%.3f", 100.0 * r.imagedHere / r.total) %>"><%= r.imagedHere < 0 || r.total <= 0 ? "-" : org.calacademy.antweb.util.TaxonWords.percent(r.imagedHere, r.total) %></td><% } %>
 <td class="num" data-v="<%= r.unimaged() %>"><%= link == null || r.unimaged() == 0 ? n(r.unimaged()) : "<a class=\"ip-unimaged\" href=\"" + Html.escAttr(link) + "\">" + n(r.unimaged()) + "</a>" %></td>
 <td class="num" data-v="<%= r.unimagedWithSpecimens %>"><%= n(r.unimagedWithSpecimens) %></td><td class="num" data-v="<%= r.unimagedCasc %>"><%= n(r.unimagedCasc) %></td></tr>
 <%   } %>

@@ -95,7 +95,10 @@ public final class PlaceNameGroups {
 
     /** The rows of a species list, by what they are. */
     public static final class Tally {
+        /** The taxa: valid species and subspecies, and morphospecies; subspecies and morphospecies: of them (D-732). */
         public int species;
+        public int subspecies;
+        public int morphospecies;
         public int genusOnly;
         public int higherOnly;
         public int unresolved;
@@ -103,7 +106,11 @@ public final class PlaceNameGroups {
 
         public void add(String rank, String status, String genus, String species) {
             String g = group(rank, status, genus, species);
-            if (SPECIES.equals(g)) this.species++;
+            if (SPECIES.equals(g)) {
+                this.species++;
+                if (Status.MORPHOTAXON.equals(status)) morphospecies++;
+                else if (Rank.SUBSPECIES.equals(rank)) subspecies++;
+            }
             else if (GENUS_ONLY.equals(g)) genusOnly++;
             else if (HIGHER_ONLY.equals(g)) higherOnly++;
             else if (UNRESOLVED.equals(g)) unresolved++;
@@ -123,7 +130,7 @@ public final class PlaceNameGroups {
         /** {id, number, words} of each part said; species always, the others when there are any. */
         private List<String[]> parts() {
             List<String[]> parts = new ArrayList<>();
-            parts.add(new String[] {"all-names-species", "" + species, n(species) + " " + StatusSet.speciesNames(species)});
+            parts.add(new String[] {"all-names-species", "" + species, org.calacademy.antweb.util.TaxonWords.taxa(species - subspecies - morphospecies, subspecies, morphospecies)});
             // "Names are not identified to subfamily or family. Specimens are." (Brian Fisher, 27 Dec 2026, D-728): no number
             // of such names; a place's list has these rows in a list of their own (withoutUnidentified)
             int notToSpecies = genusOnly + higherOnly;

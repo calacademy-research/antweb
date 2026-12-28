@@ -85,7 +85,7 @@ public class TaxonTableTest extends TestCase {
                                               taxon("pheidole", "psw-b", "morphotaxon"), taxon("camponotus", "(indet)", "indetermined"));
         List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
         assertEquals("2 named, 3 morphospecies, 1 not identified to species.", TaxonTable.summary(taxa, rows, "species"));
-        assertTrue(org.calacademy.antweb.search.ResultCounts.speciesList("species", taxa, rows, 9, false).startsWith("6 species (2 named, 3 morphospecies, 1 not identified)"));
+        assertTrue(org.calacademy.antweb.search.ResultCounts.speciesList("species", taxa, rows, 9, false).startsWith("5 taxa (2 species, 3 morphospecies) \u00b7 1 name not identified to species"));
     }
 
     public void testSummaryLine() {

@@ -222,7 +222,7 @@
      if (request.getAttribute("resultEmptyFromAll") != null) {
        String ciAllFrom = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
        ciAllFrom = ciAllFrom == null ? "" : ciAllFrom.replaceAll("(^|&)(imagesFrom|page)=[^&]*", ""); %>
-<p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these species from all of AntWeb</a></p>
+<p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these taxa from all of AntWeb</a></p>
 <%   }
      // One caste chosen that has no images here (an address kept or changed by hand): the way back to every caste
      if (request.getAttribute("resultEmptyAllCastes") != null) {
@@ -267,7 +267,7 @@
        23 Dec 2026); the choice is the address parameter one (0 all specimens, 1 one per species), so the page is read
        again; shown when data.oneOffered. Compare images (22 Dec 2026: the same switch in place of its lone "One per
        species" button): all specimens is the default, the choice redraws the page and is kept after "#" (one=1). --%>
-  <div class="ci_group" id="ci_show" role="group" aria-label="Show" style="display:none"><span class="ci_label">Show</span><button type="button" id="ci_show_one" data-show="one" aria-pressed="false" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)">One per species</button><button type="button" id="ci_show_all" data-show="all" aria-pressed="false" title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button></div>
+  <div class="ci_group" id="ci_show" role="group" aria-label="Show" style="display:none"><span class="ci_label">Show</span><button type="button" id="ci_show_one" data-show="one" aria-pressed="false" title="One specimen of each taxon (species, subspecies or morphospecies): the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)">One per taxon</button><button type="button" id="ci_show_all" data-show="all" aria-pressed="false" title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button></div>
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <%-- Images from (Brian Fisher, 2026-12-22): shown when the search has a place (data.imagesFrom); the choice is the
@@ -289,7 +289,7 @@
      images' paragraph in place of this one, and the sentence on where the images come from. --%>
 <details id="ci_tips" class="result_tips">
 <summary>Tips</summary>
-<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next taxon or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. The specimens picked to stand for each taxon come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
 <p id="ci_from_line" class="ci_help" hidden></p>
 </details>
 </div>
@@ -304,7 +304,7 @@
   <button type="button" id="ci_close">Close</button>
   <img alt="">
   <div class="ci_caption"></div>
-  <div class="ci_keys">Arrow keys: left and right change species, up and down change specimen. Esc closes.</div>
+  <div class="ci_keys">Arrow keys: left and right change taxon, up and down change specimen. Esc closes.</div>
 </div>
 
 <script id="compare_images_data" type="application/json"><%= compareImagesJson %></script>
@@ -500,7 +500,7 @@
     // and View images count as here: CompareImages.imagedByNameSql)
     // short (Brian Fisher, 27 Dec 2026: "a question if we need 'in rows' here"): the count line has said how many
     // species, the button what it opens; no second line under the buttons on rows and columns
-    p.textContent = 'Tick up to ' + max + ' species to compare side by side. The number beside each name: its specimens with an image of the ant'
+    p.textContent = 'Tick up to ' + max + ' taxa to compare side by side. The number beside each name: its specimens with an image of the ant'
       + (fromAll ? ' in all of AntWeb' : '') + ' (label images do not count).';
     box.appendChild(p);
     var all = document.createElement('a');
@@ -522,7 +522,7 @@
     var go = document.createElement('button');
     go.type = 'button';
     go.id = 'ci_compare_chosen';
-    go.textContent = 'Compare the chosen species';
+    go.textContent = 'Compare the chosen taxa';
     var ul = document.createElement('ul');
     ul.className = 'ci_chooser_list';
     list.forEach(function (c, i) {
@@ -578,7 +578,7 @@
     filter.type = 'search';
     filter.id = 'ci_filter';
     filter.placeholder = 'Type to narrow the list, e.g. a genus or part of a name';
-    filter.setAttribute('aria-label', 'Narrow the list of species');
+    filter.setAttribute('aria-label', 'Narrow the list of taxa');
     filter.addEventListener('input', function () {
       var t = filter.value.trim().toLowerCase();
       Array.prototype.forEach.call(ul.children, function (li) {
@@ -704,7 +704,7 @@
         var mine = b.getAttribute('data-show');
         b.setAttribute('aria-pressed', mine === shown ? 'true' : 'false');
         if (ofList) b.title = mine === 'one'
-          ? 'One specimen of each species of your list: the one a curator picked to stand for it, else the one with the fullest set of views (a minor worker where there is one)'
+          ? 'One specimen of each taxon of your list: the one a curator picked to stand for it, else the one with the fullest set of views (a minor worker where there is one)'
           : 'Every specimen of your list, in its order';
         b.addEventListener('click', function () {
           if (mine === shown) return;
@@ -783,7 +783,7 @@
         // your list." (data.oneLine: ResultCounts.listOne)
         // "5 species, 1 specimen identified only to genus" (23 Dec 2026, the audit rows): species only, counted by
         // the server; the specimens that are not of a species have their own parts (report.others, ResultCounts)
-        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + (report.species === 1 ? ' taxon' : ' taxa')]
           .concat(report.others || []))
           .concat(bits.slice(report.repeated ? 2 : 1));
         // A list narrowed by ticks (ticked=1) shows some of the pasted codes: its line starts with what is shown,
@@ -795,7 +795,7 @@
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
         var notSp = rows.filter(function (r) { return r.notSpecies; }).length;
-        line.textContent = f(rows.length) + ' specimens with images \u00b7 ' + f(nsp) + ' species'
+        line.textContent = f(rows.length) + ' specimens with images \u00b7 ' + f(nsp) + (nsp === 1 ? ' taxon' : ' taxa')
           + (notSp ? ' \u00b7 ' + f(notSp) + (notSp === 1 ? ' specimen' : ' specimens') + ' not identified to species' : '') + ', in the order of the list.';
       }
       // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing. A quiet link, not a
@@ -842,8 +842,8 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
-        : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
+      help.textContent = (listOne ? 'One row a taxon: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
+        : data.onePerSpecies ? 'One row a taxon: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
         + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. ' : '')
         + 'The last column shows the label, a map of the specimen or a map of its species. ';
@@ -1195,7 +1195,7 @@
       } else if (back !== '-') q += (q ? '&' : '?') + back;
       var a = document.createElement('a');
       a.id = 'ci_change_species';
-      a.textContent = 'Change species';
+      a.textContent = 'Change taxa';
       a.href = location.pathname + q + '#pick=' + encodeURIComponent(cols.map(function (c) { return c.name; }).join('|'));
       end.appendChild(a);
     }
@@ -1243,7 +1243,7 @@
   // and caste; the choice is kept after "#" (one=1).
   var showOne = document.getElementById('ci_show_one'), showAll = document.getElementById('ci_show_all');
   document.getElementById('ci_show').style.display = '';
-  showOne.title = 'Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up';
+  showOne.title = 'Only the specimen picked for each taxon and caste (or the one AntWeb suggests), so the columns line up';
   showAll.title = 'Every specimen with an image of the view and caste chosen';
 
   function has(sp, view, caste) {

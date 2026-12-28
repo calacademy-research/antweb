@@ -50,9 +50,9 @@ public class FieldGuideOptionsTest extends TestCase {
         assertNull(FieldGuideOptions.of(null, "all", null, null, null).names);
         assertEquals("curated", FieldGuideOptions.of("curated", "valid", null, null, null).names);
         // the count line under the tool bar: a part that is not known (below 0) is left out
-        assertEquals("27 species \u00b7 4,565 specimens \u00b7 13 with images", FieldGuideOptions.countLine(27, 4565, 13));
-        assertEquals("27 species", FieldGuideOptions.countLine(27, -1, -1));
-        assertEquals("1 species \u00b7 1 specimen \u00b7 0 with images", FieldGuideOptions.countLine(1, 1, 0));
+        assertEquals("27 taxa \u00b7 4,565 specimens \u00b7 13 with images", FieldGuideOptions.countLine(27, 4565, 13));
+        assertEquals("27 taxa", FieldGuideOptions.countLine(27, -1, -1));
+        assertEquals("1 taxon \u00b7 1 specimen \u00b7 0 with images", FieldGuideOptions.countLine(1, 1, 0));
         assertNull(FieldGuideOptions.countLine(0, -1, -1));
         // values the page does not offer are the defaults
         o = FieldGuideOptions.of("morpho", null, "yes", "soldier", "");
@@ -132,24 +132,24 @@ public class FieldGuideOptionsTest extends TestCase {
     /** The sentence counts what is left after the filters and says what was left out. */
     public void testTheNoteCountsAfterTheFilters() {
         assertNull(FieldGuideOptions.note(200, 200, null, false, 200));
-        assertEquals("The field guide shows the first 200 species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species and morphospecies by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(1412, 1412, null, false, 200));
-        assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(1104, 2087, "valid", false, 200));
-        assertEquals("The field guide shows the first 200 species with images by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species and morphospecies with images by name. Add criteria to the search, or tick taxa on the Species list, to choose which.",
             FieldGuideOptions.note(310, 2087, null, true, 200));
         // some names left out and the others shown: the count line says it
-        // (ResultCounts.fieldGuide and the switch Names; 22 Dec 2026: it was a yellow bar under a line that said "27 species")
+        // (ResultCounts.fieldGuide and the switch Names; 22 Dec 2026: it was a yellow bar under a line that said "27 taxa")
         assertNull(FieldGuideOptions.note(12, 15, "valid", true, 200));
         assertNull(FieldGuideOptions.note(1, 2, "valid", false, 200));
         assertNull(FieldGuideOptions.note(14, 27, "valid", false, 200));
         assertNull(FieldGuideOptions.note(15, 15, "valid", false, 200));
-        assertEquals("None of the 15 species of this search is a valid species with images. Choose All specimen names, or switch off Only species with images, to see them.",
+        assertEquals("None of the 15 species and morphospecies of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
             FieldGuideOptions.note(0, 15, "valid", true, 200));
-        assertEquals("The 1 species of this search is not a valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
-        assertEquals("None of the 3 species of this search is a species with images. Switch off Only species with images to see them.",
+        assertEquals("The 1 species or morphospecies of this search is not among the valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
+        assertEquals("None of the 3 species and morphospecies of this search is among the species and morphospecies with images. Switch off Only taxa with images to see them.",
             FieldGuideOptions.note(0, 3, null, true, 200));
-        assertEquals("None of the 3 species of this search is a valid and curated species. Choose All specimen names to see them.",
+        assertEquals("None of the 3 species and morphospecies of this search is among the valid species and curated morphospecies. Choose All specimen names to see them.",
             FieldGuideOptions.note(0, 3, "curated", false, 200));
         assertNull(FieldGuideOptions.note(0, 0, "valid", true, 200));
     }
@@ -166,7 +166,7 @@ public class FieldGuideOptionsTest extends TestCase {
 
     public void testTheWordsOfTheSwitches() {
         assertEquals("All specimen names", FieldGuideOptions.ALL_NAMES_LABEL);
-        assertEquals("Only species with images", FieldGuideOptions.IMAGED_LABEL);
+        assertEquals("Only taxa with images", FieldGuideOptions.IMAGED_LABEL);
         assertEquals("Caste", FieldGuideOptions.CASTE_LABEL);
         assertEquals("Worker", FieldGuideOptions.casteLabel("worker"));
         assertEquals("Queen", FieldGuideOptions.casteLabel("queen"));

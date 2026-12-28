@@ -167,6 +167,12 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals("valid extant names: a morphospecies is none", heldBefore[2], held[2]);
         assertEquals("valid extant, valid fossil and morphospecies names add up to Species", 1 + before[1] - heldBefore[2] - heldBefore[3], now[1] - held[2] - held[3]);
         assertEquals("the names of the bar of species imaged", now[1], db.speciesNames(casc()).size());
+        // the kinds said on the page (D-732): together the names of the list, a morphospecies whatever its rank among the morphospecies
+        int[] kinds = org.calacademy.antweb.OverviewAction.taxonKinds(connection, casc());
+        assertEquals("species, subspecies and morphospecies add up to the names of the list", now[1], kinds[0] + kinds[1] + kinds[2]);
+        int morpho = kinds[2];
+        exec("update taxon set taxarank = 'subspecies' where taxon_name = 'myrmicinaepheidole zz99'");
+        assertEquals("a morphospecies filed as a subspecies stays a morphospecies", morpho, org.calacademy.antweb.OverviewAction.taxonKinds(connection, casc())[2]);
         assertEquals("another kind of place has none", -1, db.readHeld(malagasy())[1]);
         org.calacademy.antweb.TaxaPage page = db.listPage(casc(), "genus", "all");
         assertEquals("the placeholder is no genus of the list", now[0], org.calacademy.antweb.home.PlaceNameGroups.withoutPlaceholders(page.getChildren()).size());
@@ -1029,8 +1035,8 @@ public class PlaceViewTotalDbTest extends TestCase {
         assertEquals(4, speciesRows(p, "curated"));
         assertEquals("Valid fossil and Valid extant as before", 2, speciesRows(p, "valid fossil"));
         assertEquals(1, speciesRows(p, "valid extant"));
-        assertEquals("3 Valid species and subspecies (of 4 names, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
-        assertEquals("4 species, subspecies and morphospecies (valid and curated)", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
+        assertEquals("3 Valid species and subspecies (of 4 taxa, valid and curated)", org.calacademy.antweb.StatusSet.listHeading("valid", 3, "Species", "Species", 4, fossil));
+        assertEquals("4 taxa, valid and curated", org.calacademy.antweb.StatusSet.listHeading("curated", 4, "Species", "Species", 4, fossil));
         assertEquals("Valid", org.calacademy.antweb.StatusSet.choiceLabel("valid", null, fossil));
         assertEquals("Curated", org.calacademy.antweb.StatusSet.choiceLabel("Valid (with fossils)", null, fossil));
         // valid_species_count's rule (valid, not fossil) finds one name here: not what the page shows

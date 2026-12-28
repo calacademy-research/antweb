@@ -178,13 +178,13 @@ public final class ImagesAnywhere {
     /**
      * The Images cell of a genus row in a place (Brian Fisher, 2026-11-02, 18:40): of the species and subspecies of the
      * genus in the view, how many have at least one image of the ant anywhere in AntWeb (labels never count;
-     * ListView.GenusRows.imaged): "<span class='numbers'>12</span>", a dash when none; the column is headed "Sp. imaged"
+     * ListView.GenusRows.imaged): "<span class='numbers'>12</span>", a dash when none; the column is headed "Taxa imaged" (D-732)
      * (Brian Fisher, 2026-11-02, 21:12: the number alone, the words in the heading). Replaces "N Images"
      * on genus rows (every image of the genus in AntWeb). The link (taxonReportBody.jsp) opens the genus's images page in
      * the same view; a genus images page has no place-first order (placeFirst is for species pages).
      */
     public static String speciesImagedCell(int n) {
-        if (n <= 0) return "<span class='none-imaged' title='No species of this genus in this view has an image'>&ndash;</span>";
+        if (n <= 0) return "<span class='none-imaged' title='No taxon of this genus in this view has an image'>&ndash;</span>";
         return "<span class='numbers'>" + n + "</span>";
     }
 

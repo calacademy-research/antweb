@@ -76,6 +76,7 @@ public class GeolocaleTaxon extends OverviewTaxon {
             }             
             //A.log("init() warn() taxonName:" + taxonName + " projectName:" + projectName + " imageCount:" + imageCount);
             //stmt.close();
+            readGlobalOfUnlisted();
         } catch (SQLException e) {
             s_log.error("init() taxonName:" + taxonName + " geolocaleId:" + geolocaleId + "  e:" + e + " query:" + query);
             throw e;

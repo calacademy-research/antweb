@@ -353,12 +353,23 @@ function afPrefill(form, search, noteBox) {
                 one: 1, imagesFrom: 1, fourth: 1, imgView: 1, fgNames: 1, fgImaged: 1, fgCaste: 1, ticked: 1, allName: 1, allSearchType: 1, ciBack: 1, imagesPage: 1, namesView: 1, viewCaste: 1};
     var params = new URLSearchParams(search), values = {}, filled = 0, kept = [];
     params.forEach(function (v, k) { if (v !== "" && !(k in values)) values[k] = v; });
+    // a criterion without a field goes along hidden, and the note says it in these words (null: it is not named)
+    function keep(name, v, words) {
+        var hidden = document.createElement("input");
+        hidden.type = "hidden"; hidden.name = name; hidden.value = v; hidden.className = "af_kept";
+        form.appendChild(hidden);
+        if (words !== null) kept.push([name, words]);
+    }
     function baseOf(name) { return name === "searchType" ? "name" : name.replace(/SearchType$/, ""); }
     // a list of codes from the classic form's boxes or a link (one a line) in a one-line field: a text field drops the
     // line breaks (two codes became one), so they become commas, which the search reads as the same list
     var oneLineLists = {collectionCode: 1, localityCode: 1};
     Object.keys(values).forEach(function (name) {
         var v = values[name];
+        // "none" is a criterion here (the link "specimens without coordinates" of a map, D-719), not an empty value
+        if (name === "coordinates" && v === "none") { keep(name, v, "only specimens without coordinates"); return; }
+        // the species itself (the type links of a species page, AdvancedSearch.buildWhere)
+        if (name === "subspecies" && v === "none") { keep(name, v, "the species itself, without its subspecies"); return; }
         if (skip[name] || v === "off" || v === "none" || (name === "statusSet" && v === "all") || (name === "uploadId" && v === "0")) return;
         var isType = name === "searchType" || /SearchType$/.test(name);
         if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
@@ -388,10 +399,7 @@ function afPrefill(form, search, noteBox) {
             return;
         }
         if (el) { el.value = v; if (el.type !== "hidden") filled++; return; }
-        var hidden = document.createElement("input");
-        hidden.type = "hidden"; hidden.name = name; hidden.value = v; hidden.className = "af_kept";
-        form.appendChild(hidden);
-        if (!isType) kept.push([name, v]);
+        keep(name, v, isType ? null : v);
     });
     // a list by species or by genus reopens as that list (a list by subfamily has no choice here: Specimens)
     var rankViews = {species: "speciesList", genus: "genusList"};

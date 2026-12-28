@@ -70,40 +70,7 @@
 
 <%@ include file="/common/overviewHeading.jsp" %>
 
-<%-- Logged-in viewers see the page as visitors do (Brian Fisher 2026-12-11: "the logged in viewer sees an ugly screen
-     ... click edit and the edit view is shown"). "Edit page" shows the tools (class aw_edit_only: Admin Info, Curator
-     Info, [Edit] and history links, empty fields, image upload forms); the choice is kept per viewer (localStorage).
-     The page opens editing when a field is open in the editor. Only hides: the server checks are those of each tool.
-     Test: tests/unit/test_place_edit_toggle.py. --%>
-<%  boolean awEditForced = !"none".equals(editField);
-    boolean awCanEdit = canEditDesc || LoginMgr.isCurator(request) || LoginMgr.isAdmin(accessLogin); %>
-<style>
-body:not(.aw-editing) .aw_edit_only { display: none !important; }
-#aw_edit_toggle { float: right; margin: -4px 0 6px 10px; padding: 5px 14px; border: 1px solid #2a6db0; border-radius: 16px; background: #fff; color: #1d4f80; font: inherit; font-weight: bold; cursor: pointer; }
-body.aw-editing #aw_edit_toggle { background: #2a6db0; color: #fff; }
-#aw_edit_strip { display: none; clear: both; margin: 4px 0 8px; padding: 6px 10px; background: #fff4d6; border: 1px solid #e0b84a; border-radius: 4px; font-size: 13px; }
-body.aw-editing #aw_edit_strip { display: block; }
-</style>
-<% if (awCanEdit) { %>
-<button type="button" id="aw_edit_toggle" aria-pressed="false">Edit page</button>
-<div id="aw_edit_strip">Editing tools are shown: [Edit] links, Admin and Curator Info, empty fields. <a href="#" id="aw_edit_done">Done editing</a></div>
-<script>
-(function () {
-  var KEY = 'aw.placeEdit', forced = <%= awEditForced ? "true" : "false" %>, on = forced;
-  try { if (!forced) on = localStorage.getItem(KEY) === '1'; } catch (e) {}
-  var btn = document.getElementById('aw_edit_toggle');
-  function apply() {
-    document.body.classList.toggle('aw-editing', on);
-    btn.textContent = on ? 'Done editing' : 'Edit page';
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  function flip(e) { if (e) e.preventDefault(); on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (err) {} apply(); }
-  btn.addEventListener('click', flip);
-  document.getElementById('aw_edit_done').addEventListener('click', flip);
-  apply();
-})();
-</script>
-<% } %>
+<%@ include file="/common/editToggle.jsp" %>
 
 <%
     String childrenList = "";
@@ -285,14 +252,17 @@ body.aw-editing #aw_edit_strip { display: block; }
   String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";
   String validDef = "Currently valid, formally named" + (ownViews ? "" : ", extant") + " species and subspecies on " + listName
       + ". Excludes morphospecies and unidentified taxa.";
-  String speciesDef = ownViews ? "Valid names and the morphospecies on the list."
-      : isMuseum ? (held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection."
-          : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies" : " valid extant species and subspecies") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
-            + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil species" : "") + ".")
-          + " A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
-      : "Valid names and curated morphospecies (morphospecies a curator has added to a list). "
+  // species, subspecies and morphospecies said apart (Brian Fisher, 28 Dec 2026, D-732); only when they add up to the number shown
+  int[] kinds = request.getAttribute("placeTaxonKinds") instanceof int[] ? (int[]) request.getAttribute("placeTaxonKinds") : null;
+  if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;
+  String kindsDef = kinds == null ? "" : "<span id=\"taxon-kinds\" data-species=\"" + kinds[0] + "\" data-subspecies=\"" + kinds[1] + "\" data-morphospecies=\"" + kinds[2] + "\">"
+      + org.calacademy.antweb.util.TaxonWords.kinds(kinds[0], kinds[1], kinds[2]) + (isMuseum && held[3] > 0 ? "; " + Formatter.commaFormat(held[3]) + (held[3] == 1 ? " of the species and subspecies is a fossil" : " of the species and subspecies are fossils") : "") + "</span>. ";
+  String speciesDef = kindsDef + (ownViews ? "Valid species and subspecies, and the morphospecies on the list."
+      : isMuseum ? (kinds != null ? "" : held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection. " : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, " : " valid extant species and subspecies, ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
+          + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil species" : "") + ". ") + "A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
+      : "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "
           + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")
-          + " are listed under All specimen names, and their specimens are counted under Specimens.";
+          + " are listed under All specimen names, and their specimens are counted under Specimens.");
   String noSpeciesCell = "<a href=\"" + Html.escAttr(listBase + "genus" + openView + "&genera=nospecies") + "\">" + Formatter.commaFormat(held[1]) + "</a>";
   String speciesCount = Formatter.commaFormat(speciesShown);
   String speciesCell = "<a href=\"" + Html.escAttr(listBase + "species" + openView) + "\">" + speciesCount + "</a>";
@@ -376,7 +346,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <% if (validShown > 0) { %>
 <tr data-stat="valid" data-n="<%= validShown %>"><td class="ps_name"><%= validName %></td><td class="ps_num"><%= validCell %></td><td class="ps_def"><%= validDef %></td></tr>
 <% } %>
-<tr data-stat="species" data-n="<%= speciesShown %>"><td class="ps_name">Species, subspecies and morphospecies</td><td class="ps_num"><%= speciesCell %></td><td class="ps_def"><%= speciesDef %></td></tr>
+<tr data-stat="species" data-n="<%= speciesShown %>"><td class="ps_name">Taxa: species, subspecies and morphospecies</td><td class="ps_num"><%= speciesCell %></td><td class="ps_def"><%= speciesDef %></td></tr>
 <% if (showEndemism) { %>
 <tr class="ps_head"><th colspan="3">Endemism and introduced species</th></tr>
 <tr data-stat="endemic" data-n="<%= overview.getEndemicSpeciesCount() %>"><td class="ps_name">Endemic</td><td class="ps_num"><%= endemicCell %></td><td class="ps_def"><%= endemicDef %></td></tr>
@@ -404,7 +374,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <% } %>
 <% } // not a species list only %>
 </table>
-<p id="place-stats-names">Counts represent names recorded in AntWeb. Different morphospecies names may refer to the same biological species.</p>
+<p id="place-stats-names"><%= org.calacademy.antweb.util.TaxonWords.noteHtml(AntwebProps.getDomainApp(), true) %></p>
 </div>
 <style>
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }

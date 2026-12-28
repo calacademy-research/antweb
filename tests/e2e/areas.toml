@@ -803,7 +803,9 @@ paths = [
   "src/org/calacademy/antweb/MapLinks.java",
   "src/org/calacademy/antweb/search/PlaceRows.java",
   "web/search/placeRows*",
-  "web/documentation/mapCounts*",
+  "web/documentation/howAntWebCounts*",
+  "src/org/calacademy/antweb/util/TaxonWords.java",
+  "src/org/calacademy/antweb/util/CitationView.java",
   "src/org/calacademy/antweb/home/ObjectMapDb.java",
   "docs/catalog/actions.csv",
   "tests/e2e/linkcheck.py",
@@ -814,6 +816,7 @@ tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
   "test_map_counts.py",                # the numbers over a map and what each opens (2026-12-27)
+  "test_taxa_words.py",                # taxa and their kinds, image coverage, How AntWeb counts (2026-12-28)
   "test_map_marks.py",                 # red-flagged specimens and possible outliers on the maps (2026-12-27)
   "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
   "test_wide_home_and_images_head.py", # home page over the full width, header of the Images pages (2026-12-27)

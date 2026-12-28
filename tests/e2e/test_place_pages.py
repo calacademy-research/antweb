@@ -25,7 +25,7 @@ LISTS = {
 }
 # How each place page's title starts (country.jsp, adm1.jsp, region.jsp ...).
 TITLE_START = {"country": ("Country ", "Island "), "region": ("Region: ",), "subregion": ("Subregion: ",),
-               "adm1": ("Adm1: ",), "bioregion": ("Browsing ",), "museum": ("",), "project": ("",)}
+               "adm1": ("",), "bioregion": ("Browsing ",), "museum": ("",), "project": ("",)}
 
 
 def _example(kind):
@@ -49,6 +49,8 @@ def test_list_and_place_page(kind):
     assert_ok(r, path)
     t = title(r)
     assert t.startswith(TITLE_START[kind]) and t.lower().endswith("antweb"), f"{path}: title {t!r}"
+    if kind == "adm1":   # "Diana, Madagascar - AntWeb" (D-732)
+        assert re.match(r"[^,]+(, [^,]+)*, [^,]+ - AntWeb$", t.strip()), f"{path}: title {t!r}"
     assert 'id="place-stats"' in r.text, f"{path}: no statistics table"
     lists = [p for p in links(r.text, "taxonomicPage") if params(p).get("rank") in ("subfamily", "genus", "species")]
     ranks = {params(p)["rank"] for p in lists}
@@ -128,7 +130,7 @@ def test_adm1_page_of_its_country():
     page = fetch(adm1s[0])
     assert_ok(page, adm1s[0])
     t = title(page)
-    assert t.startswith("Adm1: ") and params(adm1s[0])["name"] in t and t.endswith(" - AntWeb"), t
+    assert not t.startswith(("Adm1", "State/Province")) and params(adm1s[0])["name"] in t and t.endswith(" - AntWeb"), t
 
 
 @pytest.mark.parametrize("path", ["/country.do?name=Madagascar", "/adm1.do?name=California&country=United+States"])

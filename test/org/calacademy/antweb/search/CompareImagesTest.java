@@ -557,7 +557,7 @@ public class CompareImagesTest extends TestCase {
         chooser.setSearchSpecimens(4565);
         chooser.setChooser(rows);
         Map<String, Object> data = new Gson().fromJson(chooser.toJson(), Map.class);
-        assertEquals("4,565 specimens \u00b7 5 species with images", data.get("countLine"));
+        assertEquals("4,565 specimens \u00b7 5 taxa with images", data.get("countLine"));
         assertEquals("the chooser lists what it counts", 5, ((List<Object>) data.get("chooser")).size());
         CompareImages view = new CompareImages(null);
         view.setSpecimenOrder(new java.util.ArrayList<>());
@@ -565,7 +565,7 @@ public class CompareImagesTest extends TestCase {
         view.setSpeciesWithImages(rows);
         view.setPaging(1, 1, 968, false);
         data = new Gson().fromJson(view.toJson(), Map.class);
-        assertTrue(String.valueOf(data.get("countLine")), String.valueOf(data.get("countLine")).startsWith("5 species with images \u00b7 968 specimens with images"));
+        assertTrue(String.valueOf(data.get("countLine")), String.valueOf(data.get("countLine")).startsWith("5 taxa with images \u00b7 968 specimens with images"));
     }
 
     @SuppressWarnings("unchecked")
@@ -767,7 +767,7 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000015", stands.get("casent0000011"));
         assertEquals("casent0000015", stands.get("casent0000015"));
         assertEquals("casent0000012", stands.get("casent0000012"));
-        assertEquals("5 species with images, one specimen each", data.get("oneLine"));
+        assertEquals("5 taxa with images \u00b7 One specimen per taxon", data.get("oneLine"));
     }
 
     /** The address says one=1: the page's data says so; the rows and the report of the codes are the same. */
@@ -897,7 +897,7 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000052", stands.get("casent0000052"));
         assertEquals("casent0000053", stands.get("casent0000053"));
         assertEquals("casent0000054", stands.get("casent0000055"));
-        assertEquals("1 species with images, one specimen each \u00b7 2 specimens not identified to species", more.get("oneLine"));
+        assertEquals("1 taxon with images \u00b7 One specimen per taxon \u00b7 2 specimens not identified to species", more.get("oneLine"));
     }
     /** Brian Fisher, 23 Dec 2026: "when a species has only a ventral, field or other image of the ant, show that
      *  image in its column with the view named, in place of an empty column." The column's data names one such

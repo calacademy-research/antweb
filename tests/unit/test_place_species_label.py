@@ -40,7 +40,7 @@ OTHER_PAGES = {
     "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family, and subfamily names not in AntCat, are not counted."',
     "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera represented here only by specimens without species-level identifications are not counted; they are listed under All specimen names."',
     "validDef": '". Excludes morphospecies and unidentified taxa."',
-    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). "',
+    "speciesDef": ': "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "',
 }
 
 
@@ -66,6 +66,7 @@ def list_rule(body):
     # non-fossil names and no view they do not have
     # a museum documents its collection, a geographic page the known fauna (Brian Fisher, 27 Dec 2026, 16:19, D-729)
     assert "A museum page documents the collection, so every morphospecies is included" in body
+    assert 'held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection. "' in body   # not counted yet
     assert "because codes assigned independently can stand for the same species" in body
     # "to me that phrase does not make sense" (Brian Fisher, 27 Dec 2026, D-726): one line at the head says it
     assert "the number opens it" not in body.replace('no "(the number opens it)" and', ""), "the phrase is back"
@@ -73,7 +74,6 @@ def list_rule(body):
     assert "These counts reflect the museum's specimens recorded in AntWeb." in body
     # a museum's texts (D-725): what it holds, with the genera that have no species identified on a line of their own
     assert '"Genera represented in the collection, including specimens identified only to genus."' in body
-    assert '"Species, subspecies and morphospecies represented in the collection."' in body
     assert '<tr data-stat="genera-no-species"' in body and '"&genera=nospecies"' in body
     texts = dict(re.findall(r'String (subfamiliesDef|generaDef|validDef|speciesDef) = (.*?);\n', body, re.S))
     assert list(texts) == ["subfamiliesDef", "generaDef", "validDef", "speciesDef"], list(texts)
@@ -86,7 +86,7 @@ def list_rule(body):
         for word in ("living", "extant", "non-fossil", "extinct", "All specimen names", "equals"):
             assert word not in own, f"{name}: the text of the AntCat list and Fossil Ants says {word!r}: {own}"
     assert 'ownViews ? "Valid genera, and the morphogenera on the list."' in texts["generaDef"]
-    assert 'ownViews ? "Valid names and the morphospecies on the list."' in texts["speciesDef"]
+    assert 'ownViews ? "Valid species and subspecies, and the morphospecies on the list."' in texts["speciesDef"]
     for old in ("placePageValidView", "Valid living species", "defaultViewName", "validViewName", "Valid (with fossils)\"",
                 "so this number equals"):
         assert old not in body, old
@@ -110,17 +110,21 @@ def list_rule(body):
 def main():
     body = read("overview-body.jsp")
     rows = dict(re.findall(r'<tr data-stat="(\w+)"[^\n]*?><td class="ps_name">([^<]*)</td>', body))
-    assert rows.get("species") == "Species, subspecies and morphospecies", rows.get("species")
+    assert rows.get("species") == "Taxa: species, subspecies and morphospecies", rows.get("species")
     assert '<td class="ps_name"><%= validName %></td>' in body
     # a museum's fossil species are counted apart, so its line says extant (Brian Fisher, 27 Dec 2026, 17:50, D-731)
     assert 'String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";' in body
-    assert '" valid extant species and subspecies"' in body and '" valid fossil species"' in body
+    # species, subspecies and morphospecies said apart, on every kind of place page (Brian Fisher, 28 Dec 2026, D-732)
+    assert "TaxonWords.kinds(kinds[0], kinds[1], kinds[2])" in body and "if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;" in body
+    # a museum whose names are not stored by kind yet keeps the numbers its page had (D-731)
+    assert 'in the collection. " : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, "' in body
+    assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "Counts represent names" not in body
     assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)
     for page in PLACE_PAGES:
         assert 'value="/overview-body.jsp"' in read(page), page + " does not use overview-body.jsp"
-    assert "it should equal Species, subspecies and morphospecies on the" in read("taxonReportBody.jsp")
+    assert "it should equal Taxa on the" in read("taxonReportBody.jsp")
     print(f"Species, subspecies and morphospecies on {len(PLACE_PAGES)} kinds of place page; Valid species and subspecies kept.")
 
 
