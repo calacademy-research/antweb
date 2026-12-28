@@ -32,7 +32,7 @@ import sys
 
 KEYS = {
     "taxon": "PRIMARY KEY (taxon_name), KEY (genus), KEY (subfamily), KEY (taxarank)",
-    "specimen": "PRIMARY KEY (code), KEY (taxon_name), KEY (country), KEY (genus)",
+    "specimen": "PRIMARY KEY (code), KEY specimen_taxon_name (taxon_name), KEY (country), KEY (genus)",
     "image": "KEY (image_of_id), UNIQUE KEY (image_of_id, shot_type, shot_number)",
     "project": "PRIMARY KEY (project_name)",
     "proj_taxon": "PRIMARY KEY (project_name, taxon_name)",
@@ -118,11 +118,12 @@ def hash_password(plain):
 # ---------------------------------------------------------------------------------------------------------------
 # The data. Taxon names are AntWeb's keys: subfamily + genus + " " + species (+ " " + subspecies), lower case.
 
-SUBFAMILIES = ["amblyoponinae", "myrmicinae", "formicinae", "ponerinae"]
+SUBFAMILIES = ["amblyoponinae", "myrmicinae", "formicinae", "ponerinae", "dolichoderinae"]
 GENERA = [  # subfamily, genus, author
     ("amblyoponinae", "mystrium", "Roger, 1862"), ("amblyoponinae", "stigmatomma", "Roger, 1859"),
     ("myrmicinae", "pheidole", "Westwood, 1839"), ("myrmicinae", "tetramorium", "Mayr, 1855"),
     ("formicinae", "camponotus", "Mayr, 1861"), ("ponerinae", "anochetus", "Mayr, 1861"),
+    ("myrmicinae", "nesomyrmex", "Wheeler, 1910"), ("dolichoderinae", "linepithema", "Mayr, 1866"),
 ]
 SPECIES = [  # genus, species, subspecies, status, author, introduced-in-Madagascar
     ("mystrium", "rogeri", None, "valid", "Forel, 1899", False),
@@ -143,7 +144,13 @@ SPECIES = [  # genus, species, subspecies, status, author, introduced-in-Madagas
     ("camponotus", "hova", "radamae", "valid", "Forel, 1891", False),
     ("anochetus", "madagascarensis", None, "valid", "Forel, 1887", False),
     ("anochetus", "grandidieri", None, "valid", "Forel, 1891", False),
+    # the species page of tests/e2e/test_downloads_need_login.py and others (description.do?genus=nesomyrmex&species=clavipilis)
+    ("nesomyrmex", "clavipilis", None, "valid", "Csosz & Fisher, 2016", False),
+    ("linepithema", "humile", None, "valid", "(Mayr, 1868)", True),
 ]
+# Old names: taxon rows with a current valid name and no specimens (the search box: "Iridomyrmex humilis: now
+# Linepithema humile", test_an_old_name_is_suggested_and_opens_its_page). subfamily, genus, species, status, current
+OLD_NAMES = [("dolichoderinae", "iridomyrmex", "humilis", "obsolete combination", "dolichoderinaelinepithema humile")]
 SUBFAMILY_OF = {g: s for s, g, _ in GENERA}
 
 COUNTRIES = [  # name, region, subregion, iso2, iso3, lat, lon, is_island
@@ -205,6 +212,10 @@ def build_rows():
         species_rows.append((name, g, sp, ssp, status, introduced))
         _ = r
 
+    for s, g, sp, status, current in OLD_NAMES:
+        taxon(f"{s}{g} {sp}", "species", subfamily=s, genus=g, species=sp, parent_taxon_name=s + g, status=status,
+              current_valid_name=current, author_date="Mayr, 1868", antcat_id=nid(), original_combination=0)
+
     # Specimens. Each: code, taxon, country, adm1, caste, shots, type_status
     spec = []
 
@@ -245,6 +256,9 @@ def build_rows():
     for code, t in [("casent0040404", "formicinaecamponotus hova"), ("casent0040404-d01", "formicinaecamponotus hova"),
                     ("casent0063687", "ponerinaeanochetus grandidieri"), ("casent0063687-d11", "ponerinaeanochetus grandidieri")]:
         add(code, t, "Madagascar", "Analamanga", "worker", [])
+    # A second imaged specimen of a species in Comoros: All specimens of Comoros and Mayotte shows more rows than One
+    # per species from the same search (test_view_images_opens_with_one_specimen_per_species).
+    add("casent0172030", A + "mysticum", "Comoros", "Anjouan", "worker", ["h", "p"])
     # A spread of further specimens so that lists have more than one row: every species, most without images.
     n = 400100
     places = [(c, a) for c in ADM1 for a, _, _ in ADM1[c]]
@@ -326,6 +340,9 @@ def main():
         t = taxa[s["tname"]]
         la, lo = latlon[(s["country"], s["adm1"])]
         shots = s["shots"]
+        # One locality shared by two species: the 5th fixed code (Mystrium mysticum, Diana) lies where the 1st
+        # (Mystrium rogeri, Diana) does, so a map of both has a split dot (test_map_species_sharing_a_locality_get_a_split_dot).
+        j = 0 if s["code"] == FIXED_CODES[4] else i
         specimens.append(dict(
             code=s["code"], taxon_name=s["tname"], family="formicidae", subfamily=t["subfamily"], genus=t["genus"],
             species=t.get("species"), subspecies=t.get("subspecies"), kingdom_name="animalia",
@@ -333,7 +350,7 @@ def main():
             type_status=s["type_status"], country=s["country"], adm1=s["adm1"], adm2=None,
             localityname=f"{s['adm1']}, forest station {i % 5 + 1}", localitycode=f"LOC{i % 9 + 1:03d}",
             collectioncode=f"BLF{10000 + i}", biogeographicregion="Malagasy", bioregion="Malagasy",
-            decimal_latitude=round(la + (i % 7) * 0.01, 5), decimal_longitude=round(lo + (i % 5) * 0.01, 5),
+            decimal_latitude=round(la + (j % 7) * 0.01, 5), decimal_longitude=round(lo + (j % 5) * 0.01, 5),
             elevation=100 + 50 * (i % 12), habitat="rainforest" if i % 2 else "dry forest",
             method="sifted litter" if i % 3 else "hand collected", microhabitat="ex rotten log",
             ownedby="CASC", locatedat="CASC", museum=s["museum"], collectedby="B.L. Fisher et al.",
@@ -399,7 +416,8 @@ def main():
                    imaged_specimen_count=sum(1 for s in sel_specimens if ant_imgs.get(s["code"], 0)))
         return per, tot
 
-    all_species = [n for n in order if taxa[n]["taxarank"] in ("species", "subspecies")]
+    all_species = [n for n in order if taxa[n]["taxarank"] in ("species", "subspecies")
+                   and not taxa[n].get("current_valid_name")]   # an old name is on no list
     per_all, tot_all = counts(specimens, all_species)
     for n, c in per_all.items():
         taxa[n].update(c)
