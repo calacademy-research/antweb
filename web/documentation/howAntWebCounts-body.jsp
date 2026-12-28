@@ -114,7 +114,7 @@
 <p>A collection, or collecting event, is one sampling at one locality and time, with its own collection code. Two methods used on the same day at the same locality can be two collections. View collections lists the collection codes. Specimens without a code are counted apart there.</p>
 
 <h2 id="cite">Citing a count</h2>
-<p>AntWeb changes every day, as specimens, identifications and names are corrected. Give the inventory and view you used, the AntWeb version, the date of the AntCat names and the day you read the page. &ldquo;Cite this page&rdquo; at the top right of a page gives all four. Keep a download of the list if you need to reproduce a count: an access date alone does not preserve it.</p>
+<p>AntWeb changes every day, as specimens, identifications and names are corrected. Give the inventory and view you used, the AntWeb version, the date of the AntCat names and the day you read the page. &ldquo;Cite this page&rdquo; at the top right of the pages of places, museums and taxa gives all four. For a search, name what you searched for as well (the line &ldquo;Searched&rdquo; over the result). Keep a download of the list if you need to reproduce a count: an access date alone does not preserve it.</p>
 
 <h2 id="wrong">When a number looks wrong</h2>
 <p>The numbers come from the records as their curators uploaded them. A locality recorded under two codes counts twice until its curator corrects the records.</p>

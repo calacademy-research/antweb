@@ -380,13 +380,13 @@
 #place-stats .place_stats { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 760px; }
 #place-stats .place_stats th { text-align: left; padding: 10px 6px 4px; font-size: 1.05em; border-bottom: 1px solid #ccc; }
 #place-stats .place_stats td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid #eee; }
-#place-stats .ps_name { font-weight: bold; white-space: nowrap; }
+#place-stats .ps_name { font-weight: bold; width: 215px; }   /* "Taxa: species, subspecies and morphospecies" on two lines: the explanation beside it had 12 short ones */
 #place-stats .ps_num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #place-stats .ps_def { color: #555; font-size: 0.92em; }
 #place-stats-names { margin: 4px 0 12px; max-width: 760px; color: #555; font-size: 0.92em; }
 #place-stats-intro { margin: 10px 0 0; max-width: 760px; }
 #place-stats .ps_sub .ps_name { font-weight: normal; padding-left: 20px; }
-@media (max-width: 600px) { #place-stats .ps_name { white-space: normal; } }
+@media (max-width: 600px) { #place-stats .ps_name { width: 95px; } #place-stats .place_stats td { padding: 4px 4px; } }
 </style>
 <%-- charts, option A (2026-12-10): bars drawn on the server, no d3; right under the table since 2026-12-11 (design
      review: they came after the page text and the author) --%>

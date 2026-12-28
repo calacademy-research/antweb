@@ -285,12 +285,13 @@ public class ImagingProgressDb {
 
         public int unimaged() { return total - imaged; }
 
-        /** Imaged share in percent, one decimal ("12.3%"), "" when total is 0. */
+        /** Imaged share in percent, one decimal ("12.3%"; "over 99.9%" when one is missing), "" when total is 0. */
         public String percent() { return percent(imaged, total); }
 
         public static String percent(long part, long whole) {
             if (whole <= 0) return "";
-            return String.format(Locale.ROOT, "%.1f%%", 100.0 * part / whole);
+            String share = String.format(Locale.ROOT, "%.1f%%", 100.0 * part / whole);
+            return part < whole && "100.0%".equals(share) ? "over 99.9%" : share;   // 3,614 of 3,615 is not all
         }
 
         /** The name shown: the place's name, the genus capitalised. */

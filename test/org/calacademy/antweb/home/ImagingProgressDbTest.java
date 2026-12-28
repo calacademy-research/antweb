@@ -251,6 +251,8 @@ public class ImagingProgressDbTest extends TestCase {
         assertEquals(22, trend.get(1).validImaged);
         assertEquals(101, trend.get(1).validTotal);
         assertEquals("21.8%", ImagingProgressDb.Row.percent(22, 101));
+        assertEquals("one of 3,615 is missing", "over 99.9%", ImagingProgressDb.Row.percent(3614, 3615));
+        assertEquals("100.0%", ImagingProgressDb.Row.percent(3615, 3615));
         // a server with rows before the date only (staging until its daily update of 11-12): no trend, no error
         exec(connection, "delete from statistics where created >= '2026-11-12'");
         assertTrue(new ImagingProgressDb(connection).trend().isEmpty());
