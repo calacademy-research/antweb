@@ -136,9 +136,12 @@
   &nbsp; <img src="<%= keyImg %>has_type_status_icon.png" width="11" height="12" alt=""> has a type specimen in AntWeb
   &nbsp; <img src="<%= keyImg %>greenE.png" width="11" height="12" alt=""> endemic
   &nbsp; <img src="<%= keyImg %>redI.png" width="11" height="12" alt=""> introduced
-<% if (overview != null && children.stream().anyMatch(c -> c != null && c.getTaxonSet() != null && !c.getTaxonSet().exists())) { %>
-  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
 <% } %>
+<%  // every kind of row can have the yellow ant (isFromSpecimen.jsp); its key only when a row that is shown has it
+    final java.util.Set<String> keyShownOnly = isOnlyShowUnImaged ? unimagedNames : null;
+    if (overview != null && children.stream().anyMatch(c -> c != null && c.getTaxonSet() != null && !c.getTaxonSet().exists()
+        && (keyShownOnly == null || keyShownOnly.contains(c.getTaxonName())))) { %>
+  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
 <% } %>
   &nbsp; (a heading sorts the list; click it again to reverse)
 </div>
