@@ -241,9 +241,16 @@
   // Names that are not identified to species ("Pheidole (indet)") come last in the legend, whatever their number of
   // sites, just before the grey line (2026-12-21).
   function isIndetName(name) { return /\((indet|undet)\)/i.test(name); }
-  function speciesColours(names, what) {
-    const counts = new Map();
-    (names || []).forEach(n => { const k = present(n) || "(no name)"; counts.set(k, (counts.get(k) || 0) + 1); });
+  // places (optional): the placeKey of each dot; a name counts each of its places once (a map point is one pair of
+  // coordinates, D-NUM-11: two localities of a species at the same coordinates are one).
+  function speciesColours(names, what, places) {
+    const counts = new Map(), seen = new Set();
+    (names || []).forEach((n, i) => {
+      const k = present(n) || "(no name)", place = places && places[i] ? k + "\t" + places[i] : "";
+      if (place && seen.has(place)) return;
+      if (place) seen.add(place);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
     const order = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     const colour = {}, legend = [];
     if (order.length < 2) {
@@ -539,7 +546,7 @@
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const byGenus = legendBy === "genus";
     const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
-    const species = speciesColours(groupArray, byGenus ? "genera" : "species");
+    const species = speciesColours(groupArray, byGenus ? "genera" : "species", latArray.map((lat, i) => placeKey(lat, lonArray[i])));
     // The species with fewest sites are drawn last, so a rare one is not hidden under a common one's dots (Brian
     // Fisher, 2026-12-14); the grey "other species" first of all.
     const rank = {};

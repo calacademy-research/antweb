@@ -279,8 +279,8 @@ public final class NumberChecks {
      * statsPage Bioregion Data (row 17) and Museum Data, Valid Extant and Valid Fossil (rows 18, 19): valid subfamilies,
      * genera, species, subspecies on each list (the page's queries, StatisticsDb.getBioregionData, getExtantMuseumData,
      * getFossilMuseumData, grouped for all places at once; test: NumberChecksTest compares the two). They must agree
-     * with the place's own page: extant species + subspecies = its Valid species (row 23); subfamilies and genera
-     * <= its Subfamilies and Genera; valid extant + valid fossil species and subspecies <= its Species; and each
+     * with the place's own page: extant species + subspecies = its Valid species (row 23); valid subfamilies and genera
+     * <= its Subfamilies and Genera (a bioregion's row shows those two numbers of its page, 2026-12-27); valid extant + valid fossil species and subspecies <= its Species; and each
      * <= the Global Data numbers of all AntWeb (rows 11, 12).
      */
     void statsPlaces(String type) {

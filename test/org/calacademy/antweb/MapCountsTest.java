@@ -132,6 +132,18 @@ public class MapCountsTest extends TestCase {
         assertEquals(List.of("a1"), org.calacademy.antweb.search.MapResultsAction.getLocalitiesFromSpecimens(new ArrayList<>(List.of("a1")), rows));
     }
 
+    /** The line of a taxon's map: a map that draws every point says no more, one that cannot says so, one without a point has none. */
+    public void testTheLineOfATaxonsMap() {
+        MapCounts none = new MapCounts();
+        none.add("L1", "Ankerana", "Madagascar", "Toamasina", 0f, 0f);
+        assertTrue(TaxonPages.mapSummary(none, 0), TaxonPages.mapSummary(none, 0).contains("None has coordinates, so there is no map."));
+        MapCounts two = new MapCounts();
+        two.add("L1", "Ankerana", "Madagascar", "Toamasina", 48.5f, -18.5f);
+        two.add("L2", "Ankerana", "Madagascar", "Toamasina", 48.6f, -18.5f);
+        assertFalse(TaxonPages.mapSummary(two, 2).contains("None has coordinates"));
+        assertFalse(TaxonPages.mapSummary(two, 1).equals(TaxonPages.mapSummary(two, 2)));
+    }
+
     /** The lists have one row for each locality and collection the line counts. */
     public void testLocalitiesAndCollections() {
         List<ResultItem> rows = new ArrayList<>();

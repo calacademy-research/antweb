@@ -822,8 +822,9 @@ public final class ListView {
         }
 
         /**
-         * A genus the museum holds without one specimen identified to species: the line "Genera with no species
-         * identified" of its page and the list it opens (Brian Fisher, 27 Dec 2026, D-725). False in every other list.
+         * A genus recorded here without one species-level identification: the line "Genera without species-level
+         * identifications" of a museum's page and the list it opens, and the same part of the genus list's header in All
+         * specimen names of every place and project (Brian Fisher, 27 Dec 2026, D-725, D-728). False in the other views.
          */
         public boolean noSpeciesIdentified(Taxon genusRow) {
             if (identified == null || genusRow == null) return false;

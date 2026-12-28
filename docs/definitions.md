@@ -48,7 +48,7 @@ S-16). The last section lists only what that rule could not settle.
 - **Definition:** "Every number shown on the site must be validated by a test, so new code cannot undo past progress."
   A new number gets a row in numbers.md with its test.
 - **Settled:** 2026-10-20; numbers.md, opening paragraph.
-- **Shown:** every page and API route that shows a number (numbers.md section 2, 130 kinds).
+- **Shown:** every page and API route that shows a number (numbers.md section 2, 134 kinds).
 - **Shared rule:** `tools/numbers/check_numbers_doc.py` (`tools/numbers/check_numbers_doc.py:1`), run by CI.
 - **Test:** CI step "Every number on the site names its test" in `.github/workflows/tests.yaml`.
 
@@ -212,8 +212,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-NUM-11 Unique map points
 
-- **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; a 0 or a missing value
-  is no coordinates. Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
+- **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; an exact 0 or a missing
+  value in either of the two is no coordinates, as on every map before (the code of the maps, not new). Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
   without coordinates", the last a link to those specimens. The numbers in the legend are map points too. REPLACED
   (2026-12-27): "localities" for both coordinate pairs (genus maps) and locality codes (search maps).
 - **Settled:** 2026-12-27 (12:12 and 12:19); D-719.
@@ -398,7 +398,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-NAM-7 Fossil
 
-- **Definition:** fossil taxa are not in place totals ("no"); Valid species are living (non-fossil). Fossils have
+- **Definition:** fossil taxa are not in place totals ("no"), except on a museum's page, whose Genera and Species count
+  everything the museum holds and say how many are fossil (D-725, 2026-12-27); Valid species are extant. Fossils have
   their own list (Fossil Ants) and their own view. On Fossil Ants and the AntCat list the fossil names count, and
   those pages never say "living": "fossil ants are fossil: how can you mention living in the same phrase". A genus
   list's Fossil view is "a list of genera with fossil species, not of fossil genera".
@@ -443,7 +444,7 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ## 4. Species and valid species
 
-### D-SP-1 Species (the count "Species / subspecies / morphospecies")
+### D-SP-1 Species (the count "Species, subspecies and morphospecies")
 
 - **Definition:** names of rank species or subspecies with status valid or morphotaxon only, ants, identified to
   genus. Indetermined, unidentifiable and unrecognized names "never count as species".
@@ -472,8 +473,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 ### D-SP-3 The species lines of a place page, and their order
 
 - **Definition:** "We want valid species first - that is the rule for all lists, after that is with morpho - like in
-  all the lists." First "Valid species / subspecies" (the rows of the list's view Valid), then
-  "Species / subspecies / morphospecies" (the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
+  all the lists." First "Valid species and subspecies" (the rows of the list's view Valid), then
+  "Species, subspecies and morphospecies" (the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
   links on every place page.
 - **Settled:** 2026-11-11; numbers.md "The rule of the place page's list numbers". The order of the groups of a
   place page is of 2026-10-20: Taxonomic diversity; Endemism and introduced species; Specimen holdings; Image
@@ -491,7 +492,7 @@ names; projects; the row for specimens identified only to family) ([decisions.md
   that place only; un-curating it everywhere is an admin action. Any curator may curate and may edit any place's
   list; every change is recorded with the curator and the date.
 - **Settled:** 2026-11-02; list design rules "Curated morphospecies"; numbers.md "Views of lists".
-- **Shown:** the Curated view of every list; "Species / subspecies / morphospecies" of place pages.
+- **Shown:** the Curated view of every list; "Species, subspecies and morphospecies" of place pages.
 - **Shared rule:** `ListView.vettedCondition` (`src/org/calacademy/antweb/ListView.java:104`) with
   `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`).
 - **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`.
@@ -601,7 +602,8 @@ section 1). Label images still show on the specimen page and in View images when
 - **Definition:** a species is imaged when a specimen filed under it has an image of the ant, anywhere in AntWeb;
   label images never count. On the home page: valid living ant species imaged, with its share of valid living
   species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M",
-  the names of the place's list in its default view (valid names and curated morphospecies), not specimens imaged.
+  the names of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
+  and morphospecies it holds, D-725), not specimens imaged.
 - **Settled:** 2026-10-21 (Q6), 2026-11-06 (home page), 2026-12-11 (place pages count species); numbers.md row 3;
   data-model.md `place_view_name`.
 - **Shown:** home page, `statsPage.do`, genus rows' "N species imaged", the images view's header, place charts.
@@ -1112,7 +1114,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
-- **Definition:** Of every place, museum and project since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
+- **Definition:** Of every place, museum and project (`PlaceNameGroups.heldTally`): "308 genera · 5 without species-level
   identifications"; the placeholder rows are not on the list: "Specimens identified only to subfamily or family" is a link
   of its own under the header ("Names are not identified to subfamily or family. Specimens are.", D-727). A genus without a species-level identification is one of the genera, not
   added to them. On a museum's page the first number is the page's Genera (D-725); on a country, adm1, region, bioregion
@@ -1135,11 +1137,10 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Shared rule:** the class PlaceNameGroups of the home package (HeldTally, heldTally: what a genus or subfamily row
   is and the header's words; withoutPlaceholders), which asks `ListView.countsWhatIsHeld` where it holds,
   PlaceTotals.isCountedGenus, and the place rule `PlaceTotals.isIdentifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:313`).
-- **Test:** from the same change: PlaceNameGroupsTest (the words and what a row is), PlaceUnresolvedNamesDbTest
-  (on a country, a museum, a bioregion and a project the parts add up to the rows and the genera are the Curated
-  list and the stored Genera; a placeholder is never a genus) and the browser test
-  test_genus_list_headers_all_specimen_names_counts_genera_only_and_its_parts_add_up; on master: no test yet
-  (the views' headers in general: `e2e:test_status_choice.py`).
+- **Test:** PlaceNameGroupsTest (the words and what a row is), PlaceViewTotalDbTest (a museum's stored Genera are the
+  header's), PlaceUnresolvedNamesDbTest (the rows of a country, a museum, a bioregion and a project; a placeholder is
+  never a genus), `e2e:test_status_choice.py::test_a_museum_shows_what_it_holds` and the browser test
+  test_genus_list_headers_all_specimen_names_counts_genera_only_and_its_parts_add_up.
 
 ## 12. Also settled
 

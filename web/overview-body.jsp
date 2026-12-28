@@ -243,7 +243,7 @@ body.aw-editing #aw_edit_strip { display: block; }
   //  2. The species lines are in the same order on every place page: first "Valid species and subspecies", then
   //     "Species, subspecies and morphospecies".
   //  3. "Valid species and subspecies" = the rows of the list's view Valid (statusSet=valid).
-  //  4. "Species, subspecies and morphospecies" = the rows of the list's default view, Curated (statusSet=curated).
+  //  4. "Species, subspecies and morphospecies" = the rows of the list's default view, Curated (statusSet=curated); a museum's: All specimen names (D-725).
   // The same lines and links on every place page. The AntCat list and Fossil Ants have the same two views, counted
   // with their fossil names (StatusSet.OWN_SET_CHOICES), so only their texts differ: no "living (non-fossil)" (Brian
   // Fisher: "fossil ants are fossil: how can you mention living in the same phrase"), and no mention of the view All
@@ -280,7 +280,7 @@ body.aw-editing #aw_edit_strip { display: block; }
       + ". Excludes morphospecies and unidentified taxa.";
   String speciesDef = ownViews ? "Valid names and the morphospecies on the list."
       : isMuseum ? (held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection."
-          : Formatter.commaFormat(held[2]) + " valid extant " + (held[2] == 1 ? "name" : "names") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - held[3]) + " morphospecies"
+          : Formatter.commaFormat(held[2]) + " valid extant " + (held[2] == 1 ? "name" : "names") + (held[3] > 0 ? ", " : " and ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
             + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil " + (held[3] == 1 ? "name" : "names") : "") + ".")
           + " A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
       : "Valid names and curated morphospecies (morphospecies a curator has added to a list). "

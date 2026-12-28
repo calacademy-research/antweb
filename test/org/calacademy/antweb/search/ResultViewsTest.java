@@ -447,7 +447,7 @@ public class ResultViewsTest extends TestCase {
     public void testAnUnknownOutputIsTheList() {
         assertEquals("list", org.calacademy.antweb.search.Output.known("speciesList"));
         assertEquals("list", org.calacademy.antweb.search.Output.known("<x>"));
-        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download"})
+        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download", "localities", "collections"})
             assertEquals(known, org.calacademy.antweb.search.Output.known(known));
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
