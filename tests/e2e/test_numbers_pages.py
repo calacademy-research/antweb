@@ -114,8 +114,8 @@ def test_unimaged_list_says_anywhere_in_antweb():
     if 'id="unimaged-note"' not in html:
         pytest.skip("taxonomicPage.do without the Q12 note (not deployed yet)")
     assert "no photo of the ant anywhere in AntWeb" in html
-    m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
-    assert m, "isImaged=false: no 'N valid species and subspecies without images (out of M)' header (0 is shown too since 2026-10-22)"
+    m = re.search(r'<span class="numbers">([\d,]+)</span> names without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
+    assert m, "isImaged=false: no 'N names without images (out of M)' header (0 is shown too since 2026-10-22)"
     assert _number(m.group(1)) <= _number(m.group(2))
 
 
