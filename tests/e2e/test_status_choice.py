@@ -357,7 +357,7 @@ def test_a_museum_shows_what_it_holds():
     assert "Valid extant species and subspecies" in page
     said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
     assert said, "the museum's page does not say what its taxa are"
-    fossils = re.search(r"; ([\d,]+) of them (?:is a fossil|are fossils)", said.group(4))
+    fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4))
     assert sum(int(said.group(i)) for i in (1, 2, 3)) == stats["species"], (said.group(0), stats)
     assert int(said.group(1)) + int(said.group(2)) - (ns.n(fossils.group(1)) if fossils else 0) == stats["valid"], (said.group(0), stats)
     valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
@@ -402,7 +402,7 @@ def test_the_numbers_of_every_museum_are_those_of_its_lists():
             wrong.append(f"{p.name}: page {shown}, lists {found}")
         said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
         parts = [int(x) for x in said.groups()[:3]] if said else []
-        fossils = re.search(r"; ([\d,]+) of them (?:is a fossil|are fossils)", said.group(4)) if said else None
+        fossils = re.search(r"; ([\d,]+) of the species and subspecies (?:is a fossil|are fossils)", said.group(4)) if said else None
         if not parts or sum(parts) != stats["species"] or parts[0] + parts[1] - (ns.n(fossils.group(1)) if fossils else 0) != stats.get("valid", 0):
             wrong.append(f"{p.name}: Species {stats['species']}, Valid {stats.get('valid', 0)}, the text says {parts}")
     assert not wrong, "\n".join(wrong)
