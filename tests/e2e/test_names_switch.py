@@ -64,8 +64,9 @@ def test_the_images_page_says_what_is_not_a_species_as_the_list_does():
     species = int(re.search(r'id="all-names-species" data-n="(\d+)"', listed).group(1))
     assert int(re.search(r'class="display_count" data-imaged="\d+" data-total="(\d+)"', images).group(1)) == species
     other = re.search(r'id="all-names-genus-only" data-n="\d+">([^<]+)<', listed)
-    if other:
-        assert other.group(1) in re.search(r'<span id="imaged_also_listed">(.*?)</span>', images, re.S).group(1)
+    if other:   # the names with an image only: on staging 7 of the 8 (those without are said by the line under the header)
+        listed_too = re.search(r'<span id="imaged_also_listed">.*?([\d,]+) names? identified only to genus', images, re.S)
+        assert listed_too and 0 < int(listed_too.group(1)) <= int(other.group(1).split()[0]), (listed_too and listed_too.group(0), other.group(1))
 
 
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
