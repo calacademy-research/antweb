@@ -75,6 +75,18 @@ def test_a_row_of_the_localities_opens_its_specimens(genus_map):
     assert re.search(r"\b%s specimens?\b" % m.group(2), _text(_get(m.group(1).replace("&amp;", "&")))), m.group(2)
 
 
+def test_the_localities_and_the_collections_link_each_other(genus_map):
+    """Reviewers, 27 Dec 2026: the way from one list to the other led over the map."""
+    page = _get(_href(genus_map, "map_localities_link"))
+    other = _get(_href(page, "place_rows_other"))
+    assert _href(other, "place_rows_other").count("output=localities") == 1
+    count = r"([\d,]+) specimens?"
+    lines = [_text(re.search(r'id="place_rows_line".*?</p>', h, re.S).group(0)) for h in (page, other)]
+    said = [re.search(count, line) for line in lines]
+    assert all(said), lines
+    assert said[0].group(1) == said[1].group(1), lines
+
+
 def test_how_these_are_counted():
     page = _text(_get("/mapCounts.do"))
     for words in ("Unique map points", "Recorded localities", "Specimens without coordinates", "AntWeb never merges them"):

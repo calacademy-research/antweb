@@ -519,14 +519,16 @@ public class TaxaPage implements Serializable {
 	 * Species lists (2026-11-02): the place's specimens by name (red-flagged never counted), for the source icon
 	 * (specimens trump literature) and the specimens of the rows added from specimens. Only the names that need it:
 	 * the rows whose list entry is not from specimens and the rows not on the list (a row from specimens shows the
-	 * specimen icon anyway). Null when the place selects none.
+	 * specimen icon anyway), and the "(indet)" rows, whose specimen records the header says (unidentifiedSpecimens). Null when
+	 * the place selects none.
 	 */
 	public void findPlaceSpecimens(Connection connection, Overview overview) {
 		java.util.List<String> names = new java.util.ArrayList<>();
 		if (children != null) {
 			for (Taxon child : children) {
 				TaxonSet ts = child.getTaxonSet();
-				if (ts == null || !ts.exists() || !Source.SPECIMEN.equals(Source.getSourceCanonical(ts.getSource()))) names.add(child.getTaxonName());
+				if (ts == null || !ts.exists() || !Source.SPECIMEN.equals(Source.getSourceCanonical(ts.getSource()))
+					|| org.calacademy.antweb.home.PlaceNameGroups.isUnidentified(child)) names.add(child.getTaxonName());
 			}
 		}
 		if (names.isEmpty()) return;
@@ -543,13 +545,23 @@ public class TaxaPage implements Serializable {
 		}
 	}
 
-	/** The specimen records here of these rows: the place's specimens of the name, else the number of its list row. */
-	public int specimensHere(java.util.Collection<Taxon> rows) {
+	/** The specimen records here of the rows identified only to genus or higher among these (the link under the header). */
+	public int unidentifiedSpecimens(java.util.Collection<Taxon> rows) {
+		return unidentifiedSpecimens(rows, placeSpecimens);
+	}
+
+	/**
+	 * Of the rows identified only to genus or higher ("(indet)", PlaceNameGroups.isUnidentified; no other row counts): the
+	 * place's specimens of the name (0: only red-flagged ones, which never count, D-NUM-6); the number of the list row for
+	 * a name whose specimens were not read. Not for species: their list rows also count the specimens filed under a
+	 * junior synonym (D-SPM-3), which the names read here do not say; an "(indet)" name has no synonyms.
+	 */
+	public static int unidentifiedSpecimens(java.util.Collection<Taxon> rows, ListView.PlaceSpecimens read) {
 		int n = 0;
 		for (Taxon t : rows) {
-			int here = placeSpecimens == null ? 0 : placeSpecimens.count(t.getTaxonName());
-			if (here == 0 && t.getTaxonSet() != null) here = Math.max(0, t.getTaxonSet().getSpecimenCount());
-			n += here;
+			if (!org.calacademy.antweb.home.PlaceNameGroups.isUnidentified(t)) continue;
+			if (read != null && read.covers(t.getTaxonName())) n += read.count(t.getTaxonName());
+			else if (t.getTaxonSet() != null) n += Math.max(0, t.getTaxonSet().getSpecimenCount());
 		}
 		return n;
 	}

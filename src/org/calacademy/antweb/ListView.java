@@ -425,6 +425,20 @@ public final class ListView {
             counts.merge(taxonName, count, Integer::sum);
         }
 
+        /** The names asked for (loadPlaceSpecimens with names); null when every name of the place was read. */
+        private Set<String> asked;
+
+        /** Marks what was read as the specimens of these names only (null: of every name). */
+        public PlaceSpecimens of(java.util.Collection<String> names) {
+            this.asked = names == null ? null : new HashSet<>(names);
+            return this;
+        }
+
+        /** Whether the specimens of the name were read, so that count 0 means none here. */
+        public boolean covers(String taxonName) {
+            return asked == null || asked.contains(taxonName);
+        }
+
         /** The specimens of the name collected here (0 when none). */
         public int count(String taxonName) {
             Integer n = taxonName == null ? null : counts.get(taxonName);
@@ -511,7 +525,7 @@ public final class ListView {
         List<String> parts = PlaceTaxonNotes.placeSpecimenParts(overview);
         boolean bySubfamily = subfamily != null && !subfamily.isEmpty();
         boolean byGenus = genus != null && !genus.isEmpty();
-        PlaceSpecimens out = new PlaceSpecimens();
+        PlaceSpecimens out = new PlaceSpecimens().of(names);
         List<List<String>> chunks = new ArrayList<>();
         if (names == null) {
             chunks.add(null);

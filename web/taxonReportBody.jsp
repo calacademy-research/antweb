@@ -61,6 +61,11 @@
         final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
         children.sort((a, b) -> Integer.compare(sortRows.imaged(b.getSubfamily(), b.getGenus()), sortRows.imaged(a.getSubfamily(), a.getGenus())));
       }
+      // the genera without species-level identifications: the column says their specimens, so it sorts by them
+      if ("species".equals(orderBy) && "nospecies".equals(request.getAttribute("heldOnly"))) {
+        final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
+        children.sort((a, b) -> Integer.compare(sortRows.specimensOf(java.util.Collections.singletonList(b)), sortRows.specimensOf(java.util.Collections.singletonList(a))));
+      }
       // sorting by Not curated (2026-11-02, 21:21: the heading is a sort link like the others): most first
       if ("notCurated".equals(orderBy)) {
         final org.calacademy.antweb.ListView.GenusRows sortRows = genusRows;
@@ -97,6 +102,10 @@
               + " and specimens under names AntCat calls unidentifiable or does not know (unrecognized). Counted once a day (after an upload it catches up the next morning); click the"
               + " number to see those names and their specimens." : "");
       asterixTitle = "The species and subspecies of the genus in this view";
+      if ("nospecies".equals(request.getAttribute("heldOnly"))) {   // the column says Specimens (noSpeciesCellHtml)
+        asterixNote = "Specimens: the specimen records of the genus in " + locale + " (not red-flagged); none has a species-level identification.";
+        asterixTitle = "The specimen records of the genus here";
+      }
     } else if (Rank.SUBFAMILY.equals(pageRank) && subfamilyRows != null) {
       // 2026-11-03 (B77): a subfamily row's Genera are the genus rows of its browse page in this view
       asterixNote = "Genera: the genera of the subfamily in " + locale + " in this view ("
@@ -127,6 +136,9 @@
   &nbsp; <img src="<%= keyImg %>has_type_status_icon.png" width="11" height="12" alt=""> has a type specimen in AntWeb
   &nbsp; <img src="<%= keyImg %>greenE.png" width="11" height="12" alt=""> endemic
   &nbsp; <img src="<%= keyImg %>redI.png" width="11" height="12" alt=""> introduced
+<% if (overview != null && children.stream().anyMatch(c -> c != null && c.getTaxonSet() != null && !c.getTaxonSet().exists())) { %>
+  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
+<% } %>
 <% } %>
   &nbsp; (a heading sorts the list; click it again to reverse)
 </div>
@@ -209,7 +221,7 @@
                 <div class="list_extras specimens"><font size=2><b><a <%= u %> id="sort-genera" href='<%= sortLink + org.calacademy.antweb.ListSort.params("genera", orderBy, orderDir) %>'>Genera</a><%= org.calacademy.antweb.ListSort.arrow("genera", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
          <% } else if (Rank.GENUS.equals(pageRank)) { %>
              <% if ("species".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'>Species</a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
+                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> id="sort-species" href='<%= sortLink + org.calacademy.antweb.ListSort.params("species", orderBy, orderDir) %>'><%= "nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Species" %></a><%= org.calacademy.antweb.ListSort.arrow("species", orderBy, orderDir) %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
              <% if (genusImagedCells && !listOnly) { u = "images".equals(orderBy) ? underline : ""; %>
                 <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Sp. imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
              <% } %>

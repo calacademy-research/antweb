@@ -36,7 +36,7 @@ import org.apache.commons.logging.LogFactory;
  *               bioregion  key the bioregion name; the valid living species and subspecies of its list (the Valid view)
  *               country    key the geolocale id; the same of the country's list
  *               genus      key subfamily + genus (the genus taxon_name); the valid living species and subspecies of it
- *               museum     key the museum code; the valid living species and subspecies with a specimen there
+ *               museum     key the museum code; the valid living species and subspecies with a specimen there (not red-flagged)
  *   total                    the names counted (above)
  *   imaged                   of them, those with a photo of the ant anywhere in AntWeb (not of a red-flagged specimen)
  *   imaged_here              of them, those with a photo of the ant of a specimen collected in this place (bioregion:
@@ -231,7 +231,7 @@ public class ImagingProgressDb {
                     + " where " + living("t") + " and coalesce(t.genus, '') <> ''";
             case MUSEUM:
                 return "select distinct s.museum k, s.taxon_name from specimen s join taxon t on t.taxon_name = s.taxon_name"
-                    + " where " + living("t") + " and coalesce(s.museum, '') <> ''";
+                    + " where " + living("t") + " and coalesce(s.museum, '') <> '' and " + SpecimenDb.notRedFlagged("s");   // as the museum's page (D-NUM-6; CASC 4,250 against 4,247 until 28 Dec 2026)
             default: throw new IllegalArgumentException(kind);
         }
     }

@@ -15,7 +15,7 @@
     String pcSpecies = org.calacademy.antweb.util.PlaceCharts.subfamilies(
         pcFromList ? org.calacademy.antweb.util.PlaceCharts.listSlices(pcBySubfamily)
                    : org.calacademy.antweb.util.PlaceCharts.slices(overview.getTaxonSubfamilyDistJson()),
-        isSpeciesListOnly ? null : org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase, pcFromList);
+        isSpeciesListOnly ? null : org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase, pcFromList, isMuseum);
     String pcSpecimens = "";
     String pcEndemism = showEndemism ? org.calacademy.antweb.util.PlaceCharts.endemism(validShown,
         overview.getEndemicSpeciesCount(), overview.getIntroducedSpeciesCount()) : "";
