@@ -4,7 +4,7 @@
      ruleImaged: the names imaged by the one rule, or null to list the children the page shows no image for). Wording
      decided by Brian Fisher, 2026-10-27 (finding B45). With a caste chosen in the address the line names it ("Species
      with no male image in AntWeb (N)", 2026-12-21: the children then carry images of that caste only).
-     PageScope.noImageHeading. --%><!-- unImagedTaxa.jsp -->
+     PageScope.noImageHeading; the word follows the including page's view, unImagedChoice (D-TAX-1). --%><!-- unImagedTaxa.jsp -->
 
 <%
     ArrayList<Taxon> unImagedTaxa = new ArrayList<Taxon>();
@@ -37,7 +37,7 @@
 		  unImagedOthers = unImagedTally.notSpeciesText();
 		}
 		unImagedList += "<br><details id=\"unimaged_names\" class=\"unimaged_names\"><summary style=\"cursor:pointer;\"><b>"
-		    + Html.esc(org.calacademy.antweb.util.PageScope.noImageHeading(org.calacademy.antweb.Formatter.initCap(pluralUnImagedRank), Caste.getDisplayCaste(request), unImagedSpecies)) + ":</b>"
+		    + Html.esc(org.calacademy.antweb.util.PageScope.noImageHeading(org.calacademy.antweb.Formatter.initCap(pluralUnImagedRank), Caste.getDisplayCaste(request), unImagedSpecies, unImagedChoice, headSaysOtherNames)) + ":</b>"
 		    + (unImagedOthers.isEmpty() ? "" : " also listed: " + Html.esc(unImagedOthers)) + "</summary> ";
 		StringBuilder unImagedNames = new StringBuilder();
 		boolean isTaxonomicPage = HttpUtil.getTarget(request).contains("taxonomicPage");

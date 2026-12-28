@@ -13,7 +13,7 @@
         <% // Then we will do somesomething at least, if only a header with an empty box. %>
         <% // desc, thisDesc and utility are defined in the including jsp (taxonPage-body.jsp) %>
         <div<%= (canEditDesc && !org.calacademy.antweb.TaxonPages.hasText(desc.get(thisDesc)) && !thisDesc.equals(editField)
-              && !(DescEditSafety.result(request) != null && DescEditSafety.result(request).saved)) ? " class=\"aw_edit_only\"" : "" %>>
+              && !(DescEditSafety.result(request) != null && DescEditSafety.result(request).saved && thisDesc.equals(DescEditSafety.result(request).field))) ? " class=\"aw_edit_only\"" : "" %>>
         <a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3>
 <%      String contents = (String) desc.get(thisDesc);     
         if (canEditDesc) { %>     

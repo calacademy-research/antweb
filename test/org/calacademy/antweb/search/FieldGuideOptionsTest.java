@@ -146,7 +146,7 @@ public class FieldGuideOptionsTest extends TestCase {
         assertNull(FieldGuideOptions.note(15, 15, "valid", false, 200));
         assertEquals("None of the 15 species and morphospecies of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
             FieldGuideOptions.note(0, 15, "valid", true, 200));
-        assertEquals("The 1 species of this search is not among the valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
+        assertEquals("The 1 species or morphospecies of this search is not among the valid species. Choose All specimen names to see it.", FieldGuideOptions.note(0, 1, "valid", false, 200));
         assertEquals("None of the 3 species and morphospecies of this search is among the species and morphospecies with images. Switch off Only taxa with images to see them.",
             FieldGuideOptions.note(0, 3, null, true, 200));
         assertEquals("None of the 3 species and morphospecies of this search is among the valid species and curated morphospecies. Choose All specimen names to see them.",

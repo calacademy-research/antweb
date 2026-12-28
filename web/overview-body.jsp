@@ -258,7 +258,7 @@
   String kindsDef = kinds == null ? "" : "<span id=\"taxon-kinds\" data-species=\"" + kinds[0] + "\" data-subspecies=\"" + kinds[1] + "\" data-morphospecies=\"" + kinds[2] + "\">"
       + org.calacademy.antweb.util.TaxonWords.kinds(kinds[0], kinds[1], kinds[2]) + (isMuseum && held[3] > 0 ? "; " + Formatter.commaFormat(held[3]) + (held[3] == 1 ? " of the species and subspecies is a fossil" : " of the species and subspecies are fossils") : "") + "</span>. ";
   String speciesDef = kindsDef + (ownViews ? "Valid species and subspecies, and the morphospecies on the list."
-      : isMuseum ? (kinds != null || held[2] < 0 ? "" : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, " : " valid extant species and subspecies, ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
+      : isMuseum ? (kinds != null ? "" : held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection. " : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, " : " valid extant species and subspecies, ") + Formatter.commaFormat(speciesShown - held[2] - Math.max(0, held[3])) + " morphospecies"
           + (held[3] > 0 ? " and " + Formatter.commaFormat(held[3]) + " valid fossil species" : "") + ". ") + "A museum page documents the collection, so every morphospecies is included, whether or not it is on a curated list."
       : "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "
           + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")

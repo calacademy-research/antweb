@@ -491,7 +491,7 @@ public class StatusSet extends Status {
         java.util.regex.Matcher taxa = java.util.regex.Pattern.compile("^([\\d,]+ (?:taxa|taxon))(?=,|$)").matcher(heading);
         if (taxa.find()) return taxa.group(1) + " (" + kinds + ")" + heading.substring(taxa.end());
         java.util.regex.Matcher valid = java.util.regex.Pattern.compile("^([\\d,]+ Valid (?:extant )?species and subspecies|^[\\d,]+ Fossil species and subspecies)").matcher(heading);
-        if (valid.find() && subspecies > 0) return valid.group(1) + ": " + kinds + heading.substring(valid.end());
+        if (valid.find() && subspecies > 0) return valid.group(1) + ": " + org.calacademy.antweb.util.TaxonWords.kinds(species, subspecies, 0) + heading.substring(valid.end());
         return heading;
     }
 

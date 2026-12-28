@@ -66,6 +66,7 @@ def list_rule(body):
     # non-fossil names and no view they do not have
     # a museum documents its collection, a geographic page the known fauna (Brian Fisher, 27 Dec 2026, 16:19, D-729)
     assert "A museum page documents the collection, so every morphospecies is included" in body
+    assert 'held[2] < 0 ? "Species, subspecies and morphospecies represented in the collection. "' in body   # not counted yet
     assert "because codes assigned independently can stand for the same species" in body
     # "to me that phrase does not make sense" (Brian Fisher, 27 Dec 2026, D-726): one line at the head says it
     assert "the number opens it" not in body.replace('no "(the number opens it)" and', ""), "the phrase is back"
@@ -116,7 +117,7 @@ def main():
     # species, subspecies and morphospecies said apart, on every kind of place page (Brian Fisher, 28 Dec 2026, D-732)
     assert "TaxonWords.kinds(kinds[0], kinds[1], kinds[2])" in body and "if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;" in body
     # a museum whose names are not stored by kind yet keeps the numbers its page had (D-731)
-    assert 'kinds != null || held[2] < 0 ? "" : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, "' in body
+    assert 'in the collection. " : Formatter.commaFormat(held[2]) + (held[2] == 1 ? " valid extant species or subspecies, "' in body
     assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "Counts represent names" not in body
     assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"

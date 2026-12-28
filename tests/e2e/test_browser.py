@@ -2282,7 +2282,7 @@ def test_map_of_a_search_leads_with_its_number_of_names(desktop):
         assert "ticked=1" in page.url, page.url
         line = page.locator("#map_summary").inner_text().strip()
         assert line.startswith("3 taxa · "), line
-        # "species" for a count, "names" only for what was typed or ticked (wording review, 22 Dec 2026)
+        # "taxa" for a count, of ticked rows too (D-732); "names" only for what was typed
         _goto(page, search + "&resultRank=species&output=mapSpecimen")
         line = page.locator("#map_summary").inner_text().strip()
         m = re.match(r"([\d,]+) tax(?:a|on) · [\d,]+ specimens", line)

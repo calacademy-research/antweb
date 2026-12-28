@@ -913,7 +913,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   records\" where a number could be read as individuals."
 - **Shown:** the tooltip of the Types column of a search's species list (branch fix/types-one-rule, held). Still to
   word: "Type specimens:" on taxon pages, "List of type specimens from the museum", the "Has type specimens" icon
-  title. "N with type specimens" in the count lines counts species and stays.
+  title. "N with type specimens" in the count lines counts
+  taxa (the word since 2026-12-28, D-732; until then "species"), not specimens, and stays.
 - **Shared rule:** no shared rule yet: a wording, applied page by page.
 - **Test:** no test yet.
 
@@ -999,7 +1000,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 - **Definition:** a map with one dot per map point, not per species, stays one colour (red). A map of a few names is coloured
   by species with a legend ("why are all the dots red and not colored by species with a legend"). The bold line over
-  the map leads with its number of names ("the number of names should also be listed in bold"), then the numbers of
+  the map leads with its number of taxa ("26 taxa", since 2026-12-28, D-732; until then "names" or "species": "the
+  number of names should also be listed in bold"), then the numbers of
   D-NUM-11 and D-NUM-12. Localities at one map point share a dot, whose popup names them.
 - **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line),
   2026-12-27 (one dot per map point, D-719); flows/search.md.

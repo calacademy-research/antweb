@@ -115,14 +115,28 @@ public final class PageScope {
 
     /**
      * "Taxa with no image in AntWeb (1,482)" (species, subspecies and morphospecies, D-732); with a caste chosen "Taxa with no male image in AntWeb (1,482)".
-     * casteDisplay: the caste's display name, or null or "default" for all castes.
+     * casteDisplay: the caste's display name, or null or "default" for all castes. choice: the view of the list
+     * (noImageWord); taxaCounted: the number counts the taxa alone and the other names are said apart.
      */
-    public static String noImageHeading(String pluralRank, String casteDisplay, int count) {
+    public static String noImageHeading(String pluralRank, String casteDisplay, int count, String choice, boolean taxaCounted) {
         String which = "";
         if (casteDisplay != null && !casteDisplay.trim().isEmpty() && !"default".equalsIgnoreCase(casteDisplay.trim())) {
             which = casteDisplay.trim().toLowerCase() + " ";
         }
-        return ("Species".equalsIgnoreCase(pluralRank) ? "Taxa" : pluralRank) + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
+        return ("Species".equalsIgnoreCase(pluralRank) ? noImageWord(choice, taxaCounted) : pluralRank) + " with no " + which + "image in AntWeb (" + String.format("%,d", count) + ")";
+    }
+
+    /**
+     * The word for the species rows of a view (D-TAX-1): Valid and Fossil hold no morphospecies; Curated, or a page
+     * without views, taxa; All specimen names, Not curated and the lists with views of their own hold names that are no
+     * taxa ("(indet)", unrecognized), so names, unless only the taxa are counted.
+     */
+    static String noImageWord(String choice, boolean taxaCounted) {
+        if (taxaCounted || choice == null) return "Taxa";
+        String view = org.calacademy.antweb.StatusSet.listChoice(choice);
+        if (org.calacademy.antweb.StatusSet.LIST_VALID.equals(view)) return "Valid species and subspecies";
+        if (org.calacademy.antweb.StatusSet.LIST_FOSSIL.equals(view)) return "Fossil species and subspecies";
+        return org.calacademy.antweb.StatusSet.LIST_VETTED.equals(view) ? "Taxa" : "Names";
     }
 
     /**

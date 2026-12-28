@@ -163,7 +163,7 @@ public final class FieldGuideOptions {
         if (kept == 0) {
             String undo = names != null && imagedOnly ? "Choose " + ALL_NAMES_LABEL + ", or switch off " + IMAGED_LABEL + ","
                 : names != null ? "Choose " + ALL_NAMES_LABEL : "Switch off " + IMAGED_LABEL;
-            if (all == 1) return "The 1 species of this search is not among the " + what + ". " + undo + " to see it.";
+            if (all == 1) return "The 1 species or morphospecies of this search is not among the " + what + ". " + undo + " to see it.";
             return String.format("None of the %,d species and morphospecies of this search is among the %s. %s to see them.", all, what, undo);
         }
         // Some names left out, the others shown: the count line says so ("10 valid species of 27 species", ResultCounts.fieldGuide, and the switch Names shows the numbers). It was said here, in a

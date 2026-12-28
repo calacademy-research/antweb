@@ -140,6 +140,7 @@
     <div class="clear"></div>
   </div>
 
+	<% String unImagedChoice = taxaPage.getStatusSetStr(); %>
 	<%@ include file="/unImagedTaxa.jsp" %>  
 
 </div>

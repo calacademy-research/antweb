@@ -181,7 +181,7 @@ public class AuditRowsTest extends TestCase {
             org.calacademy.antweb.search.FieldGuideOptions.note(1104, 2087, "valid", false, 200));
         assertEquals("None of the 15 species and morphospecies of this search is among the valid species with images. Choose All specimen names, or switch off Only taxa with images, to see them.",
             org.calacademy.antweb.search.FieldGuideOptions.note(0, 15, "valid", true, 200));
-        assertEquals("The 1 species of this search is not among the valid species. Choose All specimen names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, "valid", false, 200));
+        assertEquals("The 1 species or morphospecies of this search is not among the valid species. Choose All specimen names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, "valid", false, 200));
     }
 
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and
