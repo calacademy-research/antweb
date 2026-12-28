@@ -628,14 +628,14 @@ section 1). Label images still show on the specimen page and in View images when
 
 - **Definition:** a species is imaged when a specimen filed under it has an image of the ant, anywhere in AntWeb;
   label images never count. On the home page: valid living ant species imaged, with its share of valid living
-  species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M",
-  the taxa of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
+  species. On a place page: "we care how many of the species from that place are imaged": "Species imaged: N of M"
+  (the bar's words until 2026-12-28), the taxa of the place's list in its default view (valid names and curated morphospecies; a museum's: every valid name
   and morphospecies it holds, D-725), not specimens imaged. Since 2026-12-28 (D-732) the bar says "Image coverage — worldwide", and a second one
   "Image coverage — specimens from China" (a museum: "specimens from this collection") the valid species and subspecies with an image of a specimen
   from there, as Imaging progress counts them ("Imaged from here"), of the valid species and subspecies.
 - **Settled:** 2026-10-21 (Q6), 2026-11-06 (home page), 2026-12-11 (place pages count species); numbers.md row 3;
   data-model.md `place_view_name`.
-- **Shown:** home page, `statsPage.do`, genus rows' "N species imaged", the images view's header, place charts.
+- **Shown:** home page, `statsPage.do`, genus rows' "Taxa imaged", the images view's header, place charts.
 - **Shared rule:** `StatisticsDb.LIVING_SPECIES_IMAGED_SQL` (`src/org/calacademy/antweb/home/StatisticsDb.java:581`)
   for the home page; for any set of names `StatisticsDb.antImagedNames`
   (`src/org/calacademy/antweb/home/StatisticsDb.java:391`; a place page reads it through `antImagedNamesKept`).
@@ -1039,7 +1039,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   none." Species list: "below the species, visually separate, a section "Unidentified material" with each "(indet)"
   name, its specimens and its imaged specimens, all clickable. It is never in the species count. The same for
   specimens identified only to subfamily or family." "A result with only unidentified specimens says, for example,
-  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." (these words are kept when nothing is identified to species) The specimens and images
+  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." (since 2026-12-28 these lines say "0 taxa", D-732; Brian's words of 23 December are quoted) The specimens and images
   are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
   line so the numbers add up". "N taxa with images" of a search counts the same taxa (those with an imaged
   specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
