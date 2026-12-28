@@ -68,7 +68,7 @@ def test_on_a_phone_the_links_are_buttons():
 
 def test_the_list_of_genera_without_species_is_headed_specimens_and_the_ant_is_explained():
     page = read("web/taxonReportBody.jsp")
-    assert '"nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Species"' in page
+    assert '"nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : Rank.GENUS.equals(pageRank) ? "Taxa" : "Species"' in page
     key = page[page.index('id="list-icon-key"'):page.index("<!--  Column Headings -->")]
     assert "yellow_ant.png" in key and "added from specimens collected here, not on the list" in key
 
