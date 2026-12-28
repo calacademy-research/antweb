@@ -423,8 +423,10 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-NAM-9 Subfamilies
 
-- **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. The placeholder
-  "(formicidae)" and unknown subfamily names stay on the lists but are not counted.
+- **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. Unknown subfamily names
+  stay on the lists but are not counted. The placeholder "(formicidae)" is not counted either; since 2026-12-27 it is
+  no row of the list in All specimen names: the link "Specimens identified only to subfamily or family" under the
+  header opens those specimens (D-LST-14, D-728: "Names are not identified to subfamily or family. Specimens are.").
 - **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule". See [decisions.md](decisions.md), S-3.
 - **Shown:** Subfamilies of every place and the Formicidae row of every list.
 - **Shared rule:** `PlaceTotals.countsAsSubfamily` (`src/org/calacademy/antweb/home/PlaceTotals.java:205`).

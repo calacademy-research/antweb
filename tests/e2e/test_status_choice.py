@@ -364,6 +364,21 @@ def test_a_museum_shows_what_it_holds():
     assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
 
 
+def test_a_subfamily_list_links_the_specimens_identified_only_to_family():
+    """D-NAM-9 as of 27 Dec 2026 (D-728): "(formicidae)" is no row of the subfamily list of a museum; the link under the
+    header opens the specimens identified only to subfamily or family, so none of them is lost."""
+    html = ns.get("/taxonomicPage.do?rank=subfamily&museumCode=CASC")
+    assert not any(re.search(r">\s*\((?:formicidae|[a-z]+inae)\)", r["html"], re.I) for r in ns.list_rows(html)), "a placeholder row on the subfamily list"
+    link = re.search(r'<a id="held-higher-link" href="([^"]+)"', html)
+    if not link and 'id="held-higher-link"' not in ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC"):
+        pytest.skip("CASC has no specimen identified only to subfamily or family on this server")
+    assert link, "no link to the specimens identified only to subfamily or family"
+    target = unescape(link.group(1))
+    page = ns.get(target[target.index("/taxonomicPage.do"):])
+    assert "identified only to subfamily or family" in ns.header(page)[1], ns.header(page)
+    assert ns.list_rows(page), "the link opens an empty list"
+
+
 def test_the_numbers_of_every_museum_are_those_of_its_lists():
     """Brian Fisher, 27 Dec 2026, 17:50 (D-731): "verify that the museum totals agree with their linked lists". Every
     museum of the Museums page, each its Genera, Species and Valid extant species against the headers of the lists the
