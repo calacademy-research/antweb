@@ -84,6 +84,18 @@ def test_the_key_of_the_yellow_ant_follows_the_rows():
     assert "isOnlyShowUnImaged ? unimagedNames : null" in after, "the key counts rows that are not shown"
 
 
+def test_the_global_column_of_a_row_added_from_specimens():
+    """Reviewers, 27 Dec 2026: "-" under Global beside "3 Specimens" under the place (a morphospecies that is not on the
+    list), as if AntWeb had none. The number is the one the list's own rows show, and the sort by Global uses it."""
+    page = read("web/taxonReportBody.jsp")
+    added = page[page.index("// A row added from specimens collected here"):page.index("title=\"Not on the list: from specimens collected here\"")]
+    assert "getNextGlobalSubtaxon(pageRank)" in added and "getGlobalChildCount() > 0" in added
+    for name in ("OverviewTaxon", "GeolocaleTaxon", "BioregionTaxon"):
+        init = read("src/org/calacademy/antweb/geolocale/%s.java" % name)
+        init = init[init.index("public void init("):]
+        assert "readGlobalOfUnlisted();" in init[:init.index("} catch (SQLException e)")], name
+
+
 def test_the_numbers_doc_names_the_test_of_unidentified_specimens():
     row = next(line for line in read("docs/numbers.md").splitlines() if line.startswith("| 134 |"))
     assert "junit:ListViewTest#testUnidentifiedSpecimensOfNamesNotAskedForAreTheListRowsNumbers" in row
