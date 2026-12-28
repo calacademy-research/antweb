@@ -103,7 +103,7 @@ jobs:
       - name: Nightly image scores (tests/unit/test_image_score_nightly.py)
         run: python3 tests/unit/test_image_score_nightly.py
 
-      - name: Place pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
+      - name: Place, taxon and specimen pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
         run: python3 tests/unit/test_place_edit_toggle.py
 
       - name: Header search boxes without Go buttons (tests/unit/test_header_no_go_buttons.py)
