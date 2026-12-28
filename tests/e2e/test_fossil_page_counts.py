@@ -95,7 +95,7 @@ def test_lines_are_those_of_every_place_page(project):
         headers[stat] = text
     # the headers in the words of every list
     if "valid" in headers:
-        assert re.match(r"[\d,]+ Valid species and subspecies (: [^(]+)?( \(of [\d,]+ taxa, valid and curated\))$", headers["valid"]), headers["valid"]
+        assert re.match(r"[\d,]+ Valid species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa, valid and curated\)$", headers["valid"]), headers["valid"]
     if "species" in headers:
         assert re.match(r"[\d,]+ (taxa|taxon)( \([^)]*\))?, valid and curated$", headers["species"]), headers["species"]
     for stat in ("genera", "subfamilies"):

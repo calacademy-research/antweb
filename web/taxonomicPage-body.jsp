@@ -144,7 +144,13 @@
 	        if (unimagedNames.contains(child.getTaxonName())) ++unImagedCount;
 	    }
 	    childHeadAttrs = "";   // this header counts the unimaged rows, not the parts of All specimen names
-	    childSizeStr = "<span class=\"numbers\">" + unImagedCount + "</span> " + ("species".equals(pageRank) ? "taxa without images" : "Unimaged " + Rank.getPluralRank(pageRank)) + " (out of <span class=\"numbers\">" + childrenCount + "</span>)";
+	    // the words of the view (D-TAX-1): Valid and Fossil have no morphospecies; All specimen names has rows that are no taxa ("(indet)", unrecognized)
+	    String unImagedView = StatusSet.listChoice(taxaPage.getStatusSetStr());
+	    String unImagedWords = !"species".equals(pageRank) ? "Unimaged " + Rank.getPluralRank(pageRank)
+	        : StatusSet.LIST_VALID.equals(unImagedView) ? "valid species and subspecies without images"
+	        : StatusSet.LIST_FOSSIL.equals(unImagedView) ? "fossil species and subspecies without images"
+	        : StatusSet.LIST_VETTED.equals(unImagedView) ? "taxa without images" : "names without images";
+	    childSizeStr = "<span class=\"numbers\">" + unImagedCount + "</span> " + unImagedWords + " (out of <span class=\"numbers\">" + childrenCount + "</span>)";
 	    unImagedNote = "<p id=\"unimaged-note\">Unimaged: no photo of the ant anywhere in AntWeb, from any place. A name whose specimens have only label photos counts as unimaged.</p>";
     }
 

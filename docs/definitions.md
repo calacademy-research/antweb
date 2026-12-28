@@ -48,7 +48,7 @@ S-16). The last section lists only what that rule could not settle.
 - **Definition:** "Every number shown on the site must be validated by a test, so new code cannot undo past progress."
   A new number gets a row in numbers.md with its test.
 - **Settled:** 2026-10-20; numbers.md, opening paragraph.
-- **Shown:** every page and API route that shows a number (numbers.md section 2, 134 kinds).
+- **Shown:** every page and API route that shows a number (numbers.md section 2, 136 kinds).
 - **Shared rule:** `tools/numbers/check_numbers_doc.py` (`tools/numbers/check_numbers_doc.py:1`), run by CI.
 - **Test:** CI step "Every number on the site names its test" in `.github/workflows/tests.yaml`.
 
@@ -282,7 +282,7 @@ names; projects; the row for specimens identified only to family) ([decisions.md
   D4): a country's or state's list has rows only for valid names and curated morphospecies, so that sum left the
   other specimens out, and no list count left out red-flagged specimens.
 - **Settled:** 2026-12-24 (Brian Fisher, 07:05 and 07:21 Pacific).
-- **Shown:** place pages, lists of places, the chart "Species and specimens per subfamily", the API's place counts.
+- **Shown:** place pages, lists of places, the chart "Taxa and specimens by subfamily" (until 2026-12-28 "Species and specimens per subfamily", D-732), the API's place counts.
 - **Shared rule:** `PlaceSpecimens.counted` (`src/org/calacademy/antweb/home/PlaceSpecimens.java:75`): `counted`, `of`, `count`,
   `slices`; the images through `PlaceImageCountDb.sources`.
 - **Test:** `junit:PlaceEqualsSearchDbTest`; `inv:place.totals.specimens`; `inv:place.pies`;
@@ -458,9 +458,10 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
   | Word | Used for |
   |---|---|
   | taxa | species, subspecies and morphospecies counted one by one |
-  | species | counts at species rank only; the name of lists and buttons |
-  | valid species and subspecies | counts of both, without morphospecies |
-  | names | synonyms, combinations, unidentifiable and unrecognized names; a list a visitor pastes |
+  | species | counts at species rank only; the names of the list and the navigation ("Species"); a field guide's number under Valid, which gives a species and its subspecies one page |
+  | One per taxon, Only taxa with images | the switches of View images and the field guide (until 2026-12-28 "One per species", "Only species with images") |
+  | valid species and subspecies | counts of both, without morphospecies (also "N valid species and subspecies without images") |
+  | names | synonyms, combinations, "(indet)", unidentifiable and unrecognized names; rows of All specimen names that hold any of these; a list a visitor pastes |
   | specimens | specimen records |
 
 - **Settled:** 2026-12-28 05:09 (Brian Fisher; it replaces "names" and "species, subspecies and morphospecies" of 27 December in the count lines).
@@ -500,7 +501,7 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 
 - **Definition:** "We want valid species first - that is the rule for all lists, after that is with morpho - like in
   all the lists." First "Valid species and subspecies" (the rows of the list's view Valid), then
-  "Species, subspecies and morphospecies" (the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
+  "Taxa: species, subspecies and morphospecies" (until 2026-12-28 "Species, subspecies and morphospecies", D-732; the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
   links on every place page.
 - **Settled:** 2026-11-11; numbers.md "The rule of the place page's list numbers". The order of the groups of a
   place page is of 2026-10-20: Taxonomic diversity; Endemism and introduced species; Specimen holdings; Image
@@ -518,7 +519,7 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
   that place only; un-curating it everywhere is an admin action. Any curator may curate and may edit any place's
   list; every change is recorded with the curator and the date.
 - **Settled:** 2026-11-02; list design rules "Curated morphospecies"; numbers.md "Views of lists".
-- **Shown:** the Curated view of every list; "Species, subspecies and morphospecies" of place pages.
+- **Shown:** the Curated view of every list; the row "Taxa: species, subspecies and morphospecies" of place pages (D-732).
 - **Shared rule:** `ListView.vettedCondition` (`src/org/calacademy/antweb/ListView.java:104`) with
   `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`).
 - **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`.
@@ -671,7 +672,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Definition:** where one specimen stands for a species, it is the curator's pick, else the specimen AntWeb
   suggests, labelled "suggested". The suggested worker by default; the suggested major only when the caste selector
   selects major. Compare images shows picked images first, then types. View images opens with one specimen per
-  species: "which I think is what most people want to see first, and then give the option for all specimens".
+  taxon ("One per taxon" since 2026-12-28, D-732, before "One per species"): "which I think is what most people want to see first, and then give the option for all specimens".
 - **Settled:** 2026-12-12 (picked before types), 2026-12-14 and 2026-12-15 (suggested), 2026-12-22 (View images
   default); data-model.md; flows/search.md.
 - **Shown:** species pages, place image lists, Compare images, View images, field guides.
@@ -943,22 +944,22 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-2 The Images column of a list
 
-- **Definition:** a genus row shows "N species imaged": "of the species of the genus in the view, how many have at
+- **Definition:** a genus row shows, in the column "Taxa imaged" (until 2026-12-28 "Sp. imaged", "N species imaged"; D-732), "of the species of the genus in the view, how many have at
   least one image of the ant (labels never count)"; the link opens the genus's images page. A species row shows the
   images of the ant (D-IMG-2) of the name in all of AntWeb (D-IMG-7), "N Images" or "No Images", never a dash:
   "we will go crazy if we are not consistent". See [decisions.md](decisions.md), S-14.
 - **Settled:** 2026-10-27, 2026-10-28, 2026-11-02 (18:40, "N species imaged"), 2026-11-05 (rows added from
   specimens); list design rules "Images column"; numbers.md rows 41, 44.
-- **Shown:** every list with an Images column; the images view's header ("N Valid species imaged (out of M valid
-  species)").
+- **Shown:** every list with an Images column; the images view's header ("17 of 28 taxa have images (61%), valid and curated"; Valid: "40 of 98 valid species and
+  subspecies have images (41%)"; until 2026-12-28 "N Valid species imaged (out of M valid species)", D-732).
 - **Shared rule:** `StatisticsDb.ANT_IMAGES_OF_SPECIMEN` (`src/org/calacademy/antweb/home/StatisticsDb.java:371`);
   the header: `StatusSet.imagedHeading` (`src/org/calacademy/antweb/StatusSet.java:621`).
 - **Test:** `inv:list.images`; `e2e:test_numbers_images.py::test_images_page_child_counts_equal_the_list_rows`.
 
 ### D-LST-3 Genus rows and the source of a row
 
-- **Definition:** one line per row; columns Taxon name, Author date, Species (count, or a dash), Not curated
-  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Species column (since 2026-12-27 only on the
+- **Definition:** one line per row; columns Taxon name, Author date, Taxa (count, or a dash; headed "Species" until 2026-12-28, D-732), Not curated
+  (D-LST-9), Images, Map, Source. A placeholder row for a subfamily shows "N Specimens" in its Taxa column (since 2026-12-27 only on the
   list of its own that the header links, "Specimens identified only to subfamily or family": D-LST-14). "A genus stays on a place's list only with a
   species row of that genus or a specimen of it there." In the views Valid and Curated a genus row is shown when the
   genus has species in the view, or is a valid genus with a valid name or a morphospecies on the list or collected
@@ -984,7 +985,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   and Compare images are different tools. A tool with a different function is not removed until its replacement is
   live.
 - **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
-  with the number of species (on the first two: with images) on each button; they open with the choice of the page they were opened
+  with the number of taxa (on the first two: with images) on each button; they open with the choice of the page they were opened
   from, and with All specimen names from a search (decision D-715, 2026-12-27).
 - **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
@@ -1031,16 +1032,16 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 - **Definition:** the result views of a search follow the general rule of taxonomic counts (D-NUM-5): the species
   counted are the distinct names of the search's specimens that are identified to species: species, subspecies and
-  morphospecies, said as "26 taxa (9 species, 1 subspecies, 16 morphospecies)" since 2026-12-28 (D-732, D-TAX-1; before: "4 species (2 named, 2 morphospecies)", as the examples below). "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
-  or unrecognized are never among them. Count line, for example: "4 species (2 named, 2 morphospecies) · 220
-  specimens · 14 imaged specimens" and "3 species with images · 50 specimens identified only to genus (4 imaged):
+  morphospecies, said as "26 taxa (9 species, 1 subspecies, 16 morphospecies)" since 2026-12-28 (D-732, D-TAX-1; before: "4 species (2 named, 2 morphospecies)" and "3 species with images"). "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
+  or unrecognized are never among them. Count line, for example: "4 taxa (2 species, 2 morphospecies) · 220
+  specimens · 14 imaged specimens" and "3 taxa with images · 50 specimens identified only to genus (4 imaged):
   show them". "Say "identified to genus or higher" when the ranks are mixed. Leave the part out when there are
   none." Species list: "below the species, visually separate, a section "Unidentified material" with each "(indet)"
   name, its specimens and its imaged specimens, all clickable. It is never in the species count. The same for
   specimens identified only to subfamily or family." "A result with only unidentified specimens says, for example,
   "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." The specimens and images
   are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
-  line so the numbers add up". "N species with images" of a search counts the same species (those with an imaged
+  line so the numbers add up". "N taxa with images" of a search counts the same taxa (those with an imaged
   specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
   REPLACED (2026-12-23, see [decisions.md](decisions.md), S-16): the wording of 2026-12-22 that counted "(indet)" names among the
   species of a search, "27 species (10 named, 16 morphospecies, 1 not identified)", after the "Species /

@@ -34,7 +34,7 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
     html = _page("/country.do?name=Madagascar")
     assert 'id="place_charts"' in html
     # one chart, two columns (Brian Fisher 2026-12-12), not two long charts
-    assert "Taxa and specimens by subfamily" in html and "per subfamily" not in html
+    assert "Taxa and specimens by subfamily" in html and "specimens per subfamily" not in html
     assert "d3pie" not in html
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', html)]
     assert nums, "no bars"

@@ -136,9 +136,10 @@ public final class FieldGuideOptions {
         return kept;
     }
 
-    /** What a choice of names shows: "taxa", "valid and curated taxa" or "valid species and subspecies" (D-732). */
+    /** What a choice of names shows: "taxa", "valid and curated taxa" or "valid species" (D-732): the guide gives a species and its
+     *  subspecies one page, so its number under Valid is of species, never "species and subspecies". */
     static String what(String names, boolean imagedOnly) {
-        return (names == null ? "taxa" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid and curated taxa" : "valid species and subspecies")
+        return (names == null ? "taxa" : org.calacademy.antweb.StatusSet.LIST_VETTED.equals(names) ? "valid and curated taxa" : "valid species")
             + (imagedOnly ? " with images" : "");
     }
 

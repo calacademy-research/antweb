@@ -355,12 +355,13 @@ def test_a_museum_shows_what_it_holds():
     assert stats["genera"] == ns.header_counts(html), (stats, text)
     # D-731: "4,247 valid extant species and subspecies, 4,633 morphospecies and 1 valid fossil species" add up to Species
     assert "Valid extant species and subspecies" in page
-    said = re.search(r"([\d,]+) valid extant species and subspecies(?:,| and) ([\d,]+) morphospecies(?: and ([\d,]+) valid fossil species)?\.", page)
-    assert said, "the museum's page does not say what its species are"
-    assert ns.n(said.group(1)) == stats["valid"], (said.group(0), stats)
-    assert sum(ns.n(x) for x in said.groups() if x) == stats["species"], (said.group(0), stats)
+    said = re.search(r'id="taxon-kinds" data-species="(\d+)" data-subspecies="(\d+)" data-morphospecies="(\d+)">([^<]*)<', page)   # D-732
+    assert said, "the museum's page does not say what its taxa are"
+    fossils = re.search(r"; ([\d,]+) of them (?:is a fossil|are fossils)", said.group(4))
+    assert sum(int(said.group(i)) for i in (1, 2, 3)) == stats["species"], (said.group(0), stats)
+    assert int(said.group(1)) + int(said.group(2)) - (ns.n(fossils.group(1)) if fossils else 0) == stats["valid"], (said.group(0), stats)
     valid = ns.header(ns.get("/taxonomicPage.do?rank=species&museumCode=CASC&statusSet=valid"))[1]
-    assert re.match(r"[\d,]+ Valid extant species and subspecies \(of [\d,]+ names held\)$", valid), valid
+    assert re.match(r"[\d,]+ Valid extant species and subspecies(?:: [^(]+)? \(of [\d,]+ taxa held\)$", valid), valid
     assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)
 
 

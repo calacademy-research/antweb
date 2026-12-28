@@ -24,7 +24,7 @@ if (org.calacademy.antweb.ListView.hasViews(overview)
     aboutList.append("</ul><p>Red-flagged specimens never count, in any view.</p>");
     if (Rank.GENUS.equals(aboutRowRank)) {
         // 2026-11-02 (19:44 and 18:40): Not curated replaces Other specimens; Images on genus rows is "N species imaged".
-        aboutList.append("<p><b>Columns.</b> <b>Taxa</b>: the species, subspecies and morphospecies of the genus in the chosen view (a dash when none).");
+        aboutList.append("<p><b>Columns.</b> <b>Taxa</b>: the species, subspecies and morphospecies of the genus in the chosen view (Valid has no morphospecies; a dash when none).");
         if (org.calacademy.antweb.home.PlaceGenusCurationDb.typeAndKey(overview) != null) {
             aboutList.append(" <b>Not curated</b> (views Valid and Curated): the specimens of the genus collected here (not red-flagged) whose"
                 + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus, and specimens"

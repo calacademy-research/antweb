@@ -173,7 +173,7 @@ def test_views_header_and_about_this_list():
         assert current_view(page) == "all", old
         count, text = ns.header(page)
         # 2026-12-23: "N species · M names identified only to genus · K unidentifiable or unrecognized names"
-        assert re.match(r"^[\d,]+ species, subspecies (and|or) morphospecies( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
+        assert re.match(r"^[\d,]+ (taxa|taxon)( \([^)]*\))?( · [\d,]+ [a-z ]+)*$", text) and "all specimen names" not in text, text
     # the views nest; All specimen names adds the names of every specimen collected here
     numbers = {v: ns.header(ns.get(MOZ_SPECIES + "&statusSet=" + v, s))[0] for v in ("valid", "curated", "all")}
     assert None not in numbers.values() and numbers["valid"] <= numbers["curated"] <= numbers["all"], numbers

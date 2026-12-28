@@ -189,6 +189,25 @@ public class AuditRowsDbTest extends TestCase {
 
     // ---- item 5: "Field guide: "of N species", with the same number as the other views."
 
+    /** The taxa of a search counted by the database (species + subspecies + morphospecies). */
+    private static int taxa(AdvancedSearch search) throws Exception {
+        int[] kinds = search.countTaxaOfSearch();
+        return kinds[0] + kinds[1] + kinds[2];
+    }
+
+    /** The kinds counted by the database are those of the tally of the specimens (D-732): the field guide and the Species list say the same. */
+    public void testTheKindsOfTheFieldGuideAreThoseOfTheSpeciesList() throws Exception {
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, caste, access_group, collectioncode)"
+            + " values ('ax-ssp', 'dorylinaeooceraea biroi minor', 'valid', 'Madagascar', 'formicidae', 'dorylinae', 'ooceraea', 'biroi', 'minor', 'worker', 1, 'AUDITFX-D')");
+        for (String code : new String[] {"AUDITFX-D", "AUDITFX-E"}) {
+            SearchTally tally = SearchTally.of(results(collection(code, "formicidae")).getResults());
+            int[] kinds = collection(code, "formicidae").countTaxaOfSearch();
+            assertEquals(code + " species and subspecies", tally.named, kinds[0] + kinds[1]);
+            assertEquals(code + " subspecies", tally.subspecies, kinds[1]);
+            assertEquals(code + " morphospecies", tally.morpho, kinds[2]);
+        }
+    }
+
     public void testTheFieldGuideCountsTheSpeciesOfTheSearchAsTheSpeciesListDoes() throws Exception {
         // a subspecies: its own name on the Species list, one page with its species in the guide
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, caste, access_group, collectioncode)"
@@ -196,12 +215,12 @@ public class AuditRowsDbTest extends TestCase {
         for (String family : new String[] {"formicidae", null}) {
             int list = SearchTally.of(results(collection("AUDITFX-D", family)).getResults()).species();
             assertEquals("Ooceraea biroi and Ooceraea biroi minor", 2, list);
-            assertEquals("the number of the Species list (family " + family + ")", list, collection("AUDITFX-D", family).countSpeciesNamesOfSearch());
+            assertEquals("the number of the Species list (family " + family + ")", list, taxa(collection("AUDITFX-D", family)));
             assertEquals("the pages of the guide", 1, collection("AUDITFX-D", family).countSpeciesOfSearch());
         }
         // "(indet)", names not recognized and other families are not among them
-        assertEquals(10, collection("AUDITFX-E", "formicidae").countSpeciesNamesOfSearch());
-        assertEquals(SearchTally.of(results(collection("AUDITFX-E", "formicidae")).getResults()).species(), collection("AUDITFX-E", "formicidae").countSpeciesNamesOfSearch());
+        assertEquals(10, taxa(collection("AUDITFX-E", "formicidae")));
+        assertEquals(SearchTally.of(results(collection("AUDITFX-E", "formicidae")).getResults()).species(), taxa(collection("AUDITFX-E", "formicidae")));
     }
 
     // ---- item 4: non-ant genera stored with the status "unrecognized" (Teleogryllus, Pristocera): "A search that

@@ -115,13 +115,15 @@ def main():
     assert 'String validName = isMuseum ? "Valid extant species and subspecies" : "Valid species and subspecies";' in body
     # species, subspecies and morphospecies said apart, on every kind of place page (Brian Fisher, 28 Dec 2026, D-732)
     assert "TaxonWords.kinds(kinds[0], kinds[1], kinds[2])" in body and "if (kinds != null && kinds[0] + kinds[1] + kinds[2] != speciesShown) kinds = null;" in body
+    # a museum whose names are not stored by kind yet keeps the numbers its page had (D-731)
+    assert 'kinds != null || held[2] < 0 ? "" : Formatter.commaFormat(held[2]) + " valid extant species and subspecies, "' in body
     assert "TaxonWords.noteHtml(AntwebProps.getDomainApp(), true)" in body and "Counts represent names" not in body
     assert "boolean museumNotCounted = isMuseum && generaShown > 0 && (viewTotals == null || viewTotals[0] < 0);" in body
     assert ">Species / subspecies<" not in body, "the old label is still on the place pages"
     list_rule(body)
     for page in PLACE_PAGES:
         assert 'value="/overview-body.jsp"' in read(page), page + " does not use overview-body.jsp"
-    assert "it should equal Species, subspecies and morphospecies on the" in read("taxonReportBody.jsp")
+    assert "it should equal Taxa on the" in read("taxonReportBody.jsp")
     print(f"Species, subspecies and morphospecies on {len(PLACE_PAGES)} kinds of place page; Valid species and subspecies kept.")
 
 

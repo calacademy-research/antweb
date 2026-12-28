@@ -141,6 +141,8 @@ def test_rows_nest_and_a_bioregion_opens_its_unimaged_list():
             assert imaged <= total, (kind, key, v)
             if kind != "genus":
                 assert v[4] <= imaged, (kind, key, "imaged from here", v)
+                if v[4] >= 0 and total > 0:   # the column "% from here" (28 Dec 2026)
+                    assert abs(v[5] - 100.0 * v[4] / total) < 0.01, (kind, key, "% from here", v)
     bio = [r for r in _rows(html, "bioregion") if r[2] and r[1][0] > 0]
     if not bio:
         pytest.skip("no bioregion with unimaged names")
@@ -149,8 +151,8 @@ def test_rows_nest_and_a_bioregion_opens_its_unimaged_list():
     lst = new_session().get(link if link.startswith("http") else BASE_URL + link, timeout=300)
     if classify(lst).category != "ok":
         pytest.skip(f"{link}: {classify(lst).category}")
-    m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', lst.text)
-    assert m, f"{link}: no 'U taxa without images (out of N)'"
+    m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', lst.text)
+    assert m, f"{link}: no 'U valid species and subspecies without images (out of N)'"
     assert int(m.group(2).replace(",", "")) == int(v[0]), f"{key}: out of {m.group(2)}, imaging progress total {int(v[0])}"
     assert int(m.group(1).replace(",", "")) == int(v[0] - v[1]), f"{key}: {m.group(1)} unimaged, imaging progress {int(v[0] - v[1])}"
 

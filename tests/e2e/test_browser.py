@@ -5738,7 +5738,7 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         _goto(page, search + "&output=mapSpecimen")
         page.wait_for_timeout(SETTLE_MS)
         line = page.locator("#map_summary").inner_text()
-        if re.match(r"[\d,]+ species", line):   # a search with no coordinates has no such line
+        if re.match(r"[\d,]+ tax(?:a|on)", line):   # a search with no coordinates has no such line
             assert _first_number(line, r"^([\d,]+) tax(?:a|on)") == species, f"Map: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
         line = page.locator("#fg_counts").inner_text()
@@ -5838,7 +5838,7 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
 # tools/localsite/place-names-fixture.sql; a server has its own.
 ALL_NAMES_LIST = "/taxonomicPage.do?rank=species&countryName=Madagascar&statusSet=all"
 ALL_NAMES_HEADER = re.compile(
-    r"^[\d,]+ species, subspecies (and|or) morphospecies"
+    r"^[\d,]+ (taxa|taxon)( \([^)]*\))?"
     r"( · [\d,]+ unidentifiable or unrecognized names?)?"
     r"( · [\d,]+ other names?)?$")
 

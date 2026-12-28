@@ -242,9 +242,9 @@ def test_unimaged_names_equal_the_api():
         full = ns.fetch(p.list_url("species", "valid"))
         if not stats.get("valid") or html is None or full is None:
             continue
-        m = re.search(r'<span class="numbers">([\d,]+)</span> taxa without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
+        m = re.search(r'<span class="numbers">([\d,]+)</span> valid species and subspecies without images \(out of <span class="numbers">([\d,]+)</span>\)', html)
         if not m:
-            wrong.append(f"{p}: isImaged=false without 'U taxa without images (out of N)'")
+            wrong.append(f"{p}: isImaged=false without 'U valid species and subspecies without images (out of N)'")
             continue
         unimaged, total = ns.n(m.group(1)), ns.n(m.group(2))
         shown = {r["name"] for r in ns.list_rows(html) if r["name"]}

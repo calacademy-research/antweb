@@ -543,7 +543,11 @@ public final class OverviewAction extends DescriptionAction {
             org.calacademy.antweb.home.PlaceViewTotalDb viewTotals = new org.calacademy.antweb.home.PlaceViewTotalDb(connection);
             request.setAttribute("placeViewTotals", viewTotals.read(overview));
             if (overview instanceof Museum) request.setAttribute("museumHeld", viewTotals.readHeld(overview));   // D-725
-            request.setAttribute("placeImagingRow", imagingRow(connection, overview));   // images of specimens from here (D-732)
+            try {   // images of specimens from here (D-732); without them the page keeps its other charts
+                request.setAttribute("placeImagingRow", imagingRow(connection, overview));
+            } catch (SQLException e) {
+                s_log.warn("setPlaceImages() imagingRow " + type + " " + key + " e:" + e);
+            }
             // the bar of species imaged (2026-12-11): the stored names of the list, the imaged ones counted now
             java.util.List<String> speciesNames = viewTotals.speciesNames(overview);
             if (!speciesNames.isEmpty()) {
@@ -565,9 +569,10 @@ public final class OverviewAction extends DescriptionAction {
 
     /**
      * {species, subspecies, morphospecies} of the stored names of a place's default list: the taxa its page counts, by kind (Brian
-     * Fisher, 28 Dec 2026, D-732). Null when not stored (yet). Read here, not in PlaceViewTotalDb: no nightly code changes.
+     * Fisher, 28 Dec 2026, D-732). Null when not stored (yet). A name without a taxon row (renamed since the daily update) is in none of the three: the page then
+     * leaves the kinds out, because they do not add up to its number. Read here, not in PlaceViewTotalDb: no nightly code changes.
      */
-    static int[] taxonKinds(Connection connection, Overview overview) throws SQLException {
+    public static int[] taxonKinds(Connection connection, Overview overview) throws SQLException {
         String[] tk = org.calacademy.antweb.home.PlaceViewTotalDb.typeAndKey(overview);
         if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return null;
         try (PreparedStatement stmt = connection.prepareStatement(
@@ -587,7 +592,7 @@ public final class OverviewAction extends DescriptionAction {
      * species and subspecies, and those with an image of a specimen from there; null for another place, or one not counted, or a country with
      * none: "0 of 805" for Borneo would mislead, its specimens are recorded under Malaysia, Indonesia and Brunei (the table's Images says 0).
      */
-    static org.calacademy.antweb.home.ImagingProgressDb.Row imagingRow(Connection connection, Overview overview) throws SQLException {
+    public static org.calacademy.antweb.home.ImagingProgressDb.Row imagingRow(Connection connection, Overview overview) throws SQLException {
         String kind = null, key = null;
         if (overview instanceof Museum) { kind = org.calacademy.antweb.home.ImagingProgressDb.MUSEUM; key = ((Museum) overview).getCode(); }
         else if (overview instanceof Bioregion) { kind = org.calacademy.antweb.home.ImagingProgressDb.BIOREGION; key = overview.getName(); }
