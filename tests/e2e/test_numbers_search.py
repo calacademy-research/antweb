@@ -515,7 +515,8 @@ def test_collection_counts_equal_a_search_and_the_api():
 
 def test_locality_collections_equal_the_codes_of_its_specimens():
     """Row 66: locality.do "N collections" = the collections listed = the distinct collection codes of the locality's
-    specimens (the search by its locality code, as the page's "Show All Specimens" link; B51)."""
+    specimens (the search by its locality code, as the page's "Show All Specimens" link; B51), red-flagged ones left
+    out (D-NUM-6), and the Specimens column never adds up to more than that search finds."""
     country, genus, codes = _collections_of_sample()
     wrong, checked = [], []
     for code in codes:
@@ -532,10 +533,13 @@ def test_locality_collections_equal_the_codes_of_its_specimens():
         data = html[m.end():]
         rows = len(re.findall(r'<tr class="collection_row">', data))   # a table since 2026-12-21 (floated divs before)
         listed = sorted({unquote(unescape(c)).strip().lower() for c in re.findall(r'collection\.do\?name=([^"\'&<> ]+)', data)})
-        pages, total = _search_pages(f"&localityCodeSearchType=equals&localityCode={quote_plus(chr(34) + lcode + chr(34))}")
+        pages, total = _search_pages(f"&localityCodeSearchType=equals&localityCode={quote_plus(chr(34) + lcode + chr(34))}&redFlagOption=exclude")
         if pages is None:
             continue
         checked.append(lcode)
+        in_rows = sum(int(v) for v in re.findall(r'<td class="num" data-v="(\d+)">', data))
+        if in_rows > total:
+            wrong.append(f"locality {lcode}: its collections add up to {in_rows} specimens, its search finds {total}")
         expected = sorted({c for p in pages for c in collection_codes_of_rows(p)})
         if rows != n:
             wrong.append(f"locality {lcode}: {n} collections, {rows} rows listed")

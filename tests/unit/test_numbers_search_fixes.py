@@ -45,6 +45,19 @@ def test_locality_lists_each_collection_once():
     print("B51: one row per collection code on the locality page.")
 
 
+def test_locality_leaves_red_flagged_specimens_out():
+    """D-NUM-6 and D-571 (28 Dec 2026, Galoko_520: 464 on the locality page, 461 in the list of localities)."""
+    src = read("src/org/calacademy/antweb/home/LocalityDb.java")
+    body = src[src.index("String collectionQuery"):]
+    body = body[:body.index("executeQuery(collectionQuery)")]
+    assert 'SpecimenDb.notRedFlagged("sp")' in body, "the locality's collections count red-flagged specimens (D-NUM-6)"
+    assert "setRedFlagged(" in src and "setSpecimenCount(" in src, "the page cannot say how many red-flagged specimens are left out"
+    jsp = read("web/locality-body.jsp")
+    assert jsp.count("SpecimenShow.localitySearchHref(") >= 3, "Show All Species, Show All Specimens and 'show them' use the one link"
+    assert 'id="red_flags_not_shown"' in jsp and "ResultCounts.redFlaggedNotShown(" in jsp, "no line for the red-flagged specimens left out"
+    print("D-NUM-6: the locality page and its searches leave red-flagged specimens out and say so.")
+
+
 def test_collection_species_are_identified_to_genus():
     jsp = read("web/collection-body.jsp")
     loop = jsp[jsp.index("HashSet speciesSet"):jsp.index("speciesCount = speciesSet.size()")]
@@ -101,6 +114,7 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
 def main():
     test_by_taxon_header_after_preparation()
     test_locality_lists_each_collection_once()
+    test_locality_leaves_red_flagged_specimens_out()
     test_collection_species_are_identified_to_genus()
     test_map_preparation_reads_decimal_coordinates()
     test_search_species_list_leaves_out_names_not_identified_to_genus()
