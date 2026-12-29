@@ -12,6 +12,7 @@ import junit.framework.TestCase;
 import org.calacademy.antweb.upload.SpecimenNameUpdateDb;
 import org.calacademy.antweb.util.ChangedPlaces;
 import org.calacademy.antweb.util.CountCheck;
+import org.calacademy.antweb.util.CountCheckAction;
 
 /**
  * The count check (countCheck.do) against a database: stored list counts are compared with a
