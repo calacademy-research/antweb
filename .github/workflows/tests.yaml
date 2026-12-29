@@ -815,6 +815,21 @@ jobs:
             grep -q "^OK (16 tests)" /tmp/out.txt
           '
 
+      - name: Something amiss opens the feedback form, the curator of the record is told, a curator handles the own group (FeedbackReportTest)
+        # 2026-12-29 (Brian Fisher, D-743): the email link gave the curator no link and AntWeb no record.
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/FeedbackReports.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/FeedbackReportTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackReportTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
+          '
+
       - name: Feedback answers have status values and changes, a note, badge and its kept count, digest of open answers, tsv lines (FeedbackStatusTest)
         # 2026-12-23 (Brian Fisher): a red dot for new answers and a mark that an answer was dealt with.
         run: |
