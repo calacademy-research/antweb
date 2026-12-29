@@ -269,3 +269,5 @@
 2026-12-29T06:23:59Z	52463966855	audit	0.4849	core-1 batch msgbatch_01WduAbGcA7vzab6ujafqrGC
 2026-12-29T08:20:20Z	52480536898	audit-timeout	0.5476	core-2 batch msgbatch_014SBgadFqc5QEpEdctSJKJz upper estimate
 2026-12-29T08:20:20Z	52480536898	audit-timeout	0.5769	core-3 batch msgbatch_014SBgadFqc5QEpEdctSJKJz upper estimate
+2026-12-29T13:20:47Z	52498953848	audit	0.5741	jsp-curate-1 batch msgbatch_01Ya1bsZhuNdHYqXqaEhSdyY
+2026-12-29T13:20:47Z	52498953848	audit	0.3204	jsp-curate-2 batch msgbatch_01Ya1bsZhuNdHYqXqaEhSdyY
