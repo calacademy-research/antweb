@@ -83,6 +83,13 @@ def test_a_visitor_opens_the_overview_of_all_species():
     assert ('id="status_toggle"' in r.text or 'id="fourth_image"' in r.text) and 'name="userName"' not in r.text, f"{url}: not the Images tab"
 
 
+def test_a_shot_on_the_images_tab_is_not_a_blank_page():
+    """images.do?shot=h was an empty page: only the old one-view page takes shot= (29 Dec 2026)."""
+    url = "/images.do?genus=mystrium&rank=genus&shot=h"
+    r = _visitor(url)
+    assert 'id="status_toggle"' in r.text or 'id="fourth_image"' in r.text, f"{url}: not the Images tab"
+
+
 @pytest.mark.parametrize("url", [
     "/mapComparison.do?genus=mystrium&rank=genus&countryName=Madagascar",
     "/mapcomparison.do?genus=mystrium&rank=genus&countryName=Madagascar",

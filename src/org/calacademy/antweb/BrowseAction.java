@@ -789,7 +789,9 @@ We are showin the full map of ponerinae for every adm1.
                 if (logTimes) A.log("execute() return specimen time:" +  AntwebUtil.millisSince(startTime));
 
                 return mapping.findForward("specimen");
-            } else if (request.getParameter("shot") != null) {
+            // only the old one-view page (getComparison.do?shot=, oneView.do) has that forward: images.do?shot=h was a
+            // blank page (29 Dec 2026)
+            } else if (request.getParameter("shot") != null && mapping.findForward("oneView") != null) {
                 if (logTimes) A.log("execute() return oneView time:" +  AntwebUtil.millisSince(startTime));
 
                 return mapping.findForward("oneView");
