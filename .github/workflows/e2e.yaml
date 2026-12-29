@@ -40,9 +40,10 @@ permissions:
   checks: read
 
 jobs:
-  # A full run asked for by the label full-e2e waits here, not in the queue of staging, until staging has the pull
-  # request's head and the code review of that head has no blocking issue (tools/release/wait_ready.py, 29 Dec 2026).
-  # Every other run passes at once.
+  # Every run of a pull request with the label full-e2e is a full run, and waits here, not in the queue of staging,
+  # until staging has the pull request's head and the code review of that head has no blocking issue
+  # (tools/release/wait_ready.py, 29 Dec 2026): the run the label starts and the run a later push starts.
+  # Every other run passes at once (one short job more before the tests).
   ready:
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'full-e2e' }}
     runs-on: ubuntu-24.04
@@ -54,13 +55,12 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: tools/release
           persist-credentials: false
-      - name: Wait for staging and the code review (only for the label full-e2e)
+      - name: Wait for staging and the code review (only for a pull request with the label full-e2e)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
-          LABEL: ${{ github.event.label.name }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |

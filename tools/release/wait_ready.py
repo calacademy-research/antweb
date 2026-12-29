@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Before a full end-to-end run that the label full-e2e asked for: wait, on GitHub, until
+"""Before a full end-to-end run of a pull request with the label full-e2e: wait, on GitHub, until
   1. branch staging holds this pull request's head and its "Deploy Staging" run succeeded four minutes ago, and
   2. the code review of this same head has no blocking issue (rule of 27 Dec 2026).
 Every other run (quick runs, the nightly run, runs by hand, correction runs) does not wait.
@@ -9,7 +9,8 @@ turn ends, so a staged pull request sat without its full run until somebody look
 label is all that is needed; the run starts by itself.
 
 Exit 0: go on. Exit 1: the review blocks, the staging deploy failed, or nothing was ready in time (said in an ::error::).
-Environment: GH_TOKEN, REPO, EVENT, ACTION, LABEL, PR, HEAD; WAIT_MINUTES (default 80).
+Environment: GH_TOKEN, REPO, EVENT, LABELLED (true when the pull request has the label), PR, HEAD; WAIT_MINUTES (default 80).
+Staging must be this head or a commit that merges it directly (as the staging step makes it).
 Tests: tests/unit/test_wait_ready.py."""
 import datetime
 import json
@@ -20,25 +21,30 @@ import sys
 import time
 
 SETTLE_SECONDS = 240      # the site loads its caches after a deploy
-BLOCKS = re.compile(r"^(#+ .*: )?blocking issues|^### Blocking|^#+ .*\bblocking issues\b", re.I | re.M)
-NO_BLOCK = re.compile(r"^#+ *No blocking issues", re.I | re.M)
+# A line that opens with "Blocking" at any heading level, in bold, or after "Part 4 of 4:"; "No blocking issues" is not one.
+BLOCKS = re.compile(r"^\s*(#+\s*|\*\*)?((part \d+ of \d+|review)\s*:\s*)?blocking\b", re.I | re.M)
+NO_BLOCK = re.compile(r"\bno blocking issues\b", re.I)
 
 
-def must_wait(event, action, label):
-    return event == "pull_request" and action == "labeled" and label == "full-e2e"
+def must_wait(event, labelled):
+    """Every run of a pull request that has the label full-e2e is a full run (the step "Choose the tests"), so every
+    one of them waits: the one the label starts and the one a later push starts."""
+    return event == "pull_request" and str(labelled).lower() == "true"
 
 
 def review(comment_bodies, head):
-    """clean, blocks or none (no review of this head yet), from the bodies of the pull request's comments."""
+    """clean, blocks, unclear or none (no review of this head yet), from the bodies of the pull request's comments in
+    the order GitHub gives them (oldest first): the newest review of this head decides. A review without a verdict this
+    script knows is "unclear" and starts no full run."""
     short = head[:7]
-    for body in comment_bodies:
+    for body in reversed(list(comment_bodies)):
         if "claude-review" not in body or "claude-review-stale" in body:
             continue
         if ("Automatic review of " + short) not in body:
             continue
-        if NO_BLOCK.search(body):
-            return "clean"
-        return "blocks" if BLOCKS.search(body) else "clean"
+        if BLOCKS.search(body):
+            return "blocks"
+        return "clean" if NO_BLOCK.search(body) else "unclear"
     return "none"
 
 
@@ -61,34 +67,53 @@ def staged(staging_commit, runs, head, now):
     return "ready" if (_time(now) - _time(run["updated_at"])).total_seconds() >= SETTLE_SECONDS else "wait"
 
 
-def _api(path, jq=None):
-    cmd = ["gh", "api", path] + (["--jq", jq] if jq else [])
-    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+class Refused(Exception):
+    """GitHub answered that the request itself is wrong or not allowed: waiting does not help."""
+
+
+def _api(path, *more):
+    done = subprocess.run(["gh", "api", path] + list(more), capture_output=True, text=True)
+    if done.returncode != 0:
+        m = re.search(r"HTTP (4\d\d)", done.stderr or "")
+        if m and m.group(1) != "429":
+            raise Refused("%s: %s" % (path, (done.stderr or "").strip()[:200]))
+        raise subprocess.CalledProcessError(done.returncode, "gh api " + path)
+    return done.stdout
 
 
 def main():
     env = os.environ
-    if not must_wait(env.get("EVENT", ""), env.get("ACTION", ""), env.get("LABEL", "")):
-        print("no wait: not a full run asked for by the label full-e2e")
+    if not must_wait(env.get("EVENT", ""), env.get("LABELLED", "")):
+        print("no wait: not a full run of a pull request with the label full-e2e")
         return 0
     repo, pr, head = env["REPO"], env["PR"], env["HEAD"]
     until = time.time() + 60 * int(env.get("WAIT_MINUTES", "80"))
-    last = None
+    last, staging_sha = None, "?"
     while True:
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         try:
             commit = json.loads(_api("repos/%s/commits/staging" % repo))
-            runs = json.loads(_api("repos/%s/actions/runs?branch=staging&per_page=10" % repo))["workflow_runs"]
-            bodies = json.loads(_api("repos/%s/issues/%s/comments?per_page=100" % (repo, pr), "[.[].body]"))
+            staging_sha = commit.get("sha", "?")
+            # the deploy workflow's own runs of that commit: a list of all runs on staging can leave it out
+            runs = json.loads(_api("repos/%s/actions/workflows/deploy-staging.yaml/runs?head_sha=%s&per_page=5" % (repo, staging_sha)))["workflow_runs"]
+            # every page of comments, oldest first, one JSON text a line
+            lines = _api("repos/%s/issues/%s/comments?per_page=100" % (repo, pr), "--paginate", "--jq", ".[] | .body | @json")
+            bodies = [json.loads(line) for line in lines.splitlines() if line.strip()]
             site, rev = staged(commit, runs, head, now), review(bodies, head)
-        except (subprocess.CalledProcessError, ValueError, KeyError) as e:   # GitHub did not answer: try again
+        except Refused as e:
+            print("::error::GitHub refused a request, no full run: %s" % e)
+            return 1
+        except (subprocess.CalledProcessError, ValueError, KeyError, OSError) as e:   # GitHub did not answer: try again
             site, rev = "wait", "none"
-            print("no answer from GitHub (%s), trying again" % type(e).__name__)
+            print("no answer from GitHub (%s), trying again" % type(e).__name__, flush=True)
         if (site, rev) != last:
-            print("%s  staging: %s  code review of %s: %s" % (now, site, head[:7], rev), flush=True)
+            print("%s  staging (%s): %s  code review of %s: %s" % (now, staging_sha[:8], site, head[:7], rev), flush=True)
             last = (site, rev)
         if rev == "blocks":
             print("::error::the code review of %s has a blocking issue: no full run. Fix what is real and push." % head[:7])
+            return 1
+        if rev == "unclear":
+            print("::error::the code review of %s has no verdict this script knows (neither a line that opens with Blocking nor the words no blocking issues): no full run. Read the review." % head[:7])
             return 1
         if site == "failed":
             print("::error::the staging deploy of this head failed: no full run")
@@ -96,7 +121,7 @@ def main():
         if site == "ready" and rev == "clean":
             return 0
         if time.time() > until:
-            print("::error::not ready in time (staging: %s, code review: %s): no full run. Stage the head and ask for the review, then add the label again." % (site, rev))
+            print("::error::not ready in time (staging is at %s: %s; code review of %s: %s): no full run. Stage the head and ask for the review; a push or adding the label again starts the wait anew." % (staging_sha[:8], site, head[:7], rev))
             return 1
         time.sleep(30)
 
