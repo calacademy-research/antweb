@@ -18,7 +18,7 @@ import org.calacademy.antweb.util.*;
 
 /**
  * Pre-computed maps (table object_map, one row per country, adm1, museum or group). Nightly set 5 (genObjectMaps)
- * makes the country, adm1 and museum maps; a specimen upload makes its group's map (UploadAction). Read by the
+ * makes the country, adm1 and museum maps, and again those of the groups that have one; a specimen upload makes its group's map (UploadAction). Read by the
  * place and museum pages (OverviewAction), the group page (group.do) and the big map (bigMap.do).
  * Docs: docs/flows/places.md, docs/flows/nightly.md (set 5), docs/data-model.md (object_map).
  */
@@ -37,7 +37,46 @@ public class ObjectMapDb extends AntwebDb {
       
       genAdm1ObjectMaps();
 
-     // genGroupObjectMaps();
+      // Since 2026-12-28 (Brian Fisher, 27 Dec 2026: "verify that the stored maps display the correct counts"): a group's map was
+      // made only by its own uploads, so its numbers stayed those of the day of the last upload (group 8: 5,135 localities).
+      genStoredGroupObjectMaps();
+    }
+
+    /**
+     * The groups that have a stored map, each made again. Each group has its own commit and rollback (set 5 is one
+     * transaction): genGroupObjectMap deletes the old row before it writes the new one, so a group that fails is rolled
+     * back and keeps its map; the maps made before are committed first, so a deadlock here (MySQL rolls back the whole
+     * transaction) does not undo them. One line for compute.log. A connection that is gone is thrown: the set fails.
+     */
+    public void genStoredGroupObjectMaps() throws SQLException {
+      long start = System.currentTimeMillis();
+      boolean inTransaction = !getConnection().getAutoCommit();
+      if (inTransaction) getConnection().commit();
+      ArrayList<Integer> ids = storedGroupIds();
+      ArrayList<Integer> failed = new ArrayList<>();
+      for (int groupId : ids) {
+        try {
+          genGroupObjectMap(groupId);
+          if (inTransaction) getConnection().commit();
+        } catch (SQLException | RuntimeException e) {
+          if (inTransaction) getConnection().rollback();
+          failed.add(groupId);
+          s_log.error("genStoredGroupObjectMaps() group " + groupId + " keeps its stored map: " + e);
+        }
+      }
+      LogMgr.appendLog("compute.log", "  Group maps: " + ids.size() + " stored, "
+          + (failed.isEmpty() ? "none failed" : failed.size() + " FAILED and kept the old map (groups " + failed + ")")
+          + ", in " + (System.currentTimeMillis() - start) / 1000 + " s", true);
+    }
+
+    /** The ids of the groups with a row in object_map. */
+    ArrayList<Integer> storedGroupIds() throws SQLException {
+      ArrayList<Integer> ids = new ArrayList<>();
+      try (Statement stmt = getConnection().createStatement();
+           ResultSet rset = stmt.executeQuery("select distinct group_id from object_map where group_id is not null and group_id > 0 order by group_id")) {
+        while (rset.next()) ids.add(rset.getInt(1));
+      }
+      return ids;
     }
 
     public void genMuseumObjectMaps() throws SQLException {
