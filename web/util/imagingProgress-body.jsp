@@ -200,12 +200,12 @@
 <dl class="ip-columns">
 <dt>Valid living species and subspecies</dt><dd>Bioregions and countries: the valid living species and subspecies on the place's list
   (its Valid view). Genera: those of the genus. Museums: those with at least one specimen at the museum.</dd>
-<dt>Imaged, worldwide</dt><dd>Image coverage, worldwide, of the valid living species and subspecies only (the pages of places and museums count their morphospecies too, so their share is lower): of those, the species and subspecies with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
+<dt>Imaged, worldwide</dt><dd>Image coverage, worldwide, of the valid living species and subspecies only (the pages of places and museums count their morphospecies too, so the two can show different shares): of those, the species and subspecies with a photo of the ant anywhere in AntWeb (any specimen, from any place). Label photos never count,
   and photos of red-flagged specimens are not counted.</dd>
 <dt>Imaged from here</dt><dd>Image coverage, specimens from here: of those, the species and subspecies with a photo of the ant of a specimen collected in this place (museums: a specimen of this museum),
   not red-flagged, and their share.
   A species can be imaged but not imaged from here, when its only photos are of specimens from elsewhere.</dd>
-<dt>Unimaged</dt><dd>Valid living species and subspecies minus imaged. For bioregions and countries the number links to the list of these names.</dd>
+<dt>Unimaged</dt><dd>Valid living species and subspecies minus imaged. For bioregions, countries and genera the number links to the list of these names.</dd>
 <dt>Unimaged but with specimens in AntWeb</dt><dd>Of the unimaged names, those with at least one specimen record in AntWeb, in any museum
   (red-flagged specimens included: they are still specimens): they can be imaged now. "At CASC": of those, the names with a specimen at CASC. A museum's own row leaves out names whose only specimens there are red-flagged, so it can be a little lower than the numbers for all of AntWeb.</dd>
 </dl>

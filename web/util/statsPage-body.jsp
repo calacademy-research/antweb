@@ -66,7 +66,7 @@
    int institutions = MuseumMgr.getMuseumCount(); %>
 <br>&nbsp;&nbsp;Specimen records from <% if (institutions > 0) { %>AntWeb's <span data-stat="institutions"><%= A.commaFormat(institutions) %></span> collaborating institutions (the <a href="<%= AntwebProps.getDomainApp() %>/museums.do">Museums</a> list)<% } else { %>AntWeb's collaborating institutions (the <a href="<%= AntwebProps.getDomainApp() %>/museums.do">Museums</a> list; their number is <%= starting %>)<% } %>.
 
-<br><br><b><%= liveImagedSpecies > 0 ? A.commaFormat(liveImagedSpecies) : starting %> taxa imaged (species, subspecies and morphospecies)</b>
+<br><br><b><%= liveImagedSpecies > 0 ? A.commaFormat(liveImagedSpecies) : starting %>  species + ssp. imaged </b>
 <br>&nbsp;&nbsp;Ant species and subspecies that are valid names or morphospecies, with at least one photo of the ant (label photos and photos of red-flagged specimens do not count). Names identified to genus only (indetermined, unidentifiable) and names not in AntCat (unrecognized) are not counted as species (since 2026-10-28).
 <br>&nbsp;&nbsp;<span id="stats-imaged-note">Not the sum of the Imaged Species table below: that table counts names of any rank and family by status, this number only ant species and subspecies identified to genus, so its Valid and Morphotaxon rows can add up to more.</span>
 
@@ -147,7 +147,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br><br>
 <h2>Imaged Species:</h2>
-<p id="stats-imaged-table-note">Names of any rank and family with at least one specimen that has a photo of the ant, by the name's status; photos of red-flagged specimens do not count. "Taxa imaged" above counts only ant species, subspecies and morphospecies.</p>
+<p id="stats-imaged-table-note">Names of any rank and family with at least one specimen that has a photo of the ant, by the name's status; photos of red-flagged specimens do not count. "Species + ssp. imaged" above counts only ant species and subspecies identified to genus.</p>
 <table border=1>
 <tr><th>Species Status</th><th>Species</th></tr>
 <%

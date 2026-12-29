@@ -29,16 +29,17 @@ def test_imaging_tables_say_that_they_scroll_and_drop_the_bar_on_a_phone():
     page = read("util/imagingProgress-body.jsp")
     assert '<div id="imaging-progress" class="aw-say-scroll">' in page
     assert page.count('class="ip-share"') == 2 and "@media (max-width: 760px) { #imaging-progress .ip-share { display: none; } }" in page
-    assert "count their morphospecies too" in page, "the two shares called worldwide are not told apart"
+    assert "count their morphospecies too, so the two can show different shares" in page, "the two shares called worldwide are not told apart"
+    assert "For bioregions, countries and genera the number links" in page
 
 
 def test_words_of_a_count_fit_what_is_counted():
-    stats = read("util/statsPage-body.jsp")
-    assert "taxa imaged (species, subspecies and morphospecies)" in stats and "ssp. imaged" not in stats
+    # the Statistics headline keeps "species + ssp. imaged" until it can give the three kinds apart (D-TAX-1; code review of #556)
+    assert "species + ssp. imaged" in read("util/statsPage-body.jsp")
     place = read("overview-body.jsp")
     assert '"bioregion".equals(pw) ? " in AntWeb and the type localities in AntCat."' in place
     how = read("documentation/howAntWebCounts-body.jsp")
-    assert "for valid species and subspecies only; the pages of places and museums" in how and "The one exception" in how
+    assert "for valid species and subspecies only; the pages of places and museums" in how and "An exception: Imaging progress counts them" in how and "The one exception" not in how
 
 
 def test_citing_a_search():
