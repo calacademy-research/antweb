@@ -5170,7 +5170,7 @@ def test_zoomed_images_move_together_or_one_alone(desktop, layout):
     try:
         assert page.locator("#ci_zoom_bar").is_visible()
         assert page.locator("#ci_zoom_bar .ci_label").inner_text().strip() == "Move"
-        assert [b.strip() for b in page.locator("#ci_zoom_bar button").all_inner_texts()] == ["All together", "One image", "", "Whole images"]   # the third shows only after an image was moved by itself
+        assert [b.strip() for b in page.locator("#ci_zoom_bar button:visible").all_inner_texts()] == ["All together", "One image", "Whole images"]   # "Put back in line" shows only after an image was moved by itself
         assert page.get_attribute("#ci_move_all", "aria-pressed") == "true" and page.get_attribute("#ci_move_one", "aria-pressed") == "false"
         assert page.get_attribute("#ci_unzoom", "aria-pressed") is None, "Whole images looks pressed"
         assert page.locator("#ci_reset").is_disabled() and not page.locator("#ci_reset").is_visible()

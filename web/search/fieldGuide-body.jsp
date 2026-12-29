@@ -95,7 +95,7 @@
 <%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 species", and as
      plain text on the same line how to see the species without images (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
-<div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p><%@ include file="/search/namesSwitch.jsp" %></div>
+<div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p><% request.setAttribute("namesSwitchOfFieldGuide", Boolean.TRUE);   // its numbers count every name of the choice, not only those with images %><%@ include file="/search/namesSwitch.jsp" %></div>
 <%       if (request.getAttribute("fieldGuideEntries") != null) { %>
 <p id="fg_entries" style="clear:both; margin:4px 0 0; font-size:13px; color:#555;"><%= Html.esc((String) request.getAttribute("fieldGuideEntries")) %></p>
 <%       } %>

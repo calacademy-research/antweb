@@ -274,8 +274,9 @@ public class BrowseAction extends DescriptionAction {
         // getComparison.do (Overview of all species) and mapComparison.do (Maps by species) are open to every visitor
         // since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly): a visitor without a login
         // gets the first taxa and a line that says so (util.VisitorLimits, below), a few such pages at a time.
-        // The old overview is the Images tab now (D-739, 29 Dec 2026): old links and bookmarks land there.
-        if ("getComparison".equals(cacheType) && TaxonPages.oldOverviewGoesToImagesTab(request.getParameter("shot"), browseForm.getChosen())) {
+        // The old overview is the Images tab now (D-739, 29 Dec 2026): old links and bookmarks land there. The ticked
+        // names are read from the request: the form is kept in the session and may still hold an earlier choice.
+        if ("getComparison".equals(cacheType) && TaxonPages.oldOverviewGoesToImagesTab(request.getParameter("shot"), request.getParameterValues("chosen"))) {
             HttpUtil.sendRedirect(AntwebProps.getDomainApp() + "/" + TaxonPages.imagesTabOfOldOverview(HttpUtil.getQueryStringNoQuestionMark(request)), request, response);
             return null;
         }

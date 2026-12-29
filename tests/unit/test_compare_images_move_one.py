@@ -167,14 +167,6 @@ def test_tips_say_what_the_tool_does_in_one_line():
     assert page.index('<span class="ci_label">Move</span>') < page.index(">All together</button>") < page.index(">One image</button>") < page.index(">Put back in line</button>") < page.index(">Whole images</button>")
 
 
-if __name__ == "__main__":
-    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
-    for t in tests:
-        t()
-        print("ok", t.__name__)
-    print("%d tests passed" % len(tests))
-
-
 def test_the_button_that_puts_images_back_shows_only_when_one_was_moved():
     """Michele Esposito, feedback of 28 Dec 2026: "Once the Zoom tool is used, the Reset button appears but is
     inoperable. Is the purpose of the Reset button the same as the Whole images button?" It was greyed out until an
@@ -183,3 +175,11 @@ def test_the_button_that_puts_images_back_shows_only_when_one_was_moved():
     page = (Path(__file__).resolve().parents[2] / "web/search/compareImages-body.jsp").read_text(encoding="utf-8")
     assert "#ci_reset[disabled] { display:none; }" in page
     assert ">Reset</button>" not in page and 'id="ci_reset" disabled title="Put the images you moved one by one back in line with the others"' in page
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for t in tests:
+        t()
+        print("ok", t.__name__)
+    print("%d tests passed" % len(tests))

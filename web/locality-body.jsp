@@ -167,7 +167,8 @@
      if (specimenSearchUrl != null) {
        out.println("<br><br><b><a rel='nofollow' href='" + Html.escAttr(speciesSearchUrl) + "'>Show All Species</a></b>");
        out.println(" | <b><a rel='nofollow' href='" + Html.escAttr(specimenSearchUrl) + "'>Show All Specimens</a></b>");
-       if (locality.getRedFlagged() > 0) {
+       // only where the two links above leave them out (a locality with red-flagged specimens only shows them already)
+       if (locality.getRedFlagged() > 0 && locality.getSpecimenCount() > 0) {
          String withRedFlagged = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), codeSearched, locality.getLocalityName(), "specimen", org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE);
          out.println("<p id=\"red_flags_not_shown\">" + Html.esc(org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown(locality.getRedFlagged()))
            + " <a rel='nofollow' href='" + Html.escAttr(withRedFlagged) + "'>" + org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink(locality.getRedFlagged()) + "</a>.</p>");

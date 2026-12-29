@@ -328,6 +328,19 @@ public class IslandParseLineTest extends TestCase {
         return codes == null ? 0 : ((org.calacademy.antweb.util.SpecimenCodes) codes).count();
     }
 
+    /** Two long values with the same damaged place and different endings are two values for the email's count: the
+     *  report shortens only what it shows (D-735; review of #557). */
+    public void testLongGarbledValuesAreCountedByTheWholeValue() throws Exception {
+        MessageMgr messages = ((AntwebUpload) upload).getMessageMgr();
+        StringBuilder same = new StringBuilder("Li\u221a\u00a8ge ");
+        while (same.length() < 150) same.append("the same words ");
+        parse("United States", same + "ending one");
+        parse("United States", same + "ending two");
+        assertEquals("two different values", 2, messages.getGarbledCount());
+        parse("United States", same + "ending one");
+        assertEquals("a repeat is not counted again", 2, messages.getGarbledCount());
+    }
+
     /**
      * Damaged accents (#420, reviews): each different value is counted once for the email and listed once in the report,
      * with the codes of every line that has it; a refused line is not counted; past GARBLED_SHOWN values only the count

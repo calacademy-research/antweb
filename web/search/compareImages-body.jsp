@@ -122,7 +122,7 @@
    image alone (the ants differ in size in the photos); the frame keeps its size. */
 #ci_controls #ci_zoom_bar { flex:0 0 100%; }
 #ci_controls #ci_zoom_bar[hidden] { display:none; }
-/* on a phone Reset and Whole images take the second line together (24 Dec 2026: "Whole images" wrapped alone) */
+/* on a phone "Put back in line" (when shown) and Whole images take the second line together (24 Dec 2026: "Whole images" wrapped alone; alone again while no image was moved by itself) */
 #ci_zoom_bar .ci_break { display:none; }
 @media (max-width: 700px) { #ci_zoom_bar .ci_break { display:block; flex:0 0 100%; height:0; } }
 #ci_controls #ci_reset { margin-left:12px; }

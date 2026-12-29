@@ -309,7 +309,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### search (111)
 
 - D-739 · 2026-12-29 · current · The button "Overview of all species" stays and opens the Images tab of the taxon; the old address is redirected there...
-- D-738 · 2026-12-29 · current · On View images and Compare images the switch is labelled "Names with images:"; its numbers count only the names that have an image...
+- D-738 · 2026-12-29 · current · On View images and Compare images the switch Names is labelled "Names (taxa with images):"; its numbers count only the taxa that have an image...
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
 - D-086 · 2026-10-26 · current · Search fixes: Sort by keeps the search; pasted code lists split on line breaks and tabs; the specimen code...
@@ -6598,11 +6598,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-738 · 2026-12-29 05:03 · search
 
-- **Decision:** On View images and Compare images the switch is labelled "Names with images:" (it was "Names:"). Its numbers count only the names that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
+- **Decision:** On View images and Compare images the switch Names says what its numbers count: "Names (taxa with images):" (it was "Names:"). The numbers count only the taxa that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
 - **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689"
-- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images.
-- **Status:** current; adds to D-715. (D-737 is recorded in the pull request of the countries page.)
-- **Applied:** `web/search/namesSwitch.jsp`; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
+- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images. The words shown are "taxa with images", not his "Names with images": the terminology policy D-732 keeps "names" for names and calls the counted units taxa (D-TAX-1 has "Only taxa with images"), and the code review held the first wording for that. He was asked on 29 Dec 06:55 whether he prefers his own wording; if so, that is a revision of D-732 and a new decision.
+- **Status:** current; adds to D-715, follows D-732.
+- **Applied:** `web/search/namesSwitch.jsp`, `web/search/fieldGuide-body.jsp`; definition D-LST-4; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
 
 
 ### D-739 · 2026-12-29 04:55 · search
