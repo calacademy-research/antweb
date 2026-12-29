@@ -350,4 +350,24 @@ public class RegionCountDbTest extends TestCase {
         }
         return list;
     }
+
+    /** Brian Fisher, 28 Dec 2026 (D-737): the countries page showed "Republic of Moldova 25,944 specimens", an old
+     *  name of Moldova under which no specimen is stored: 8 such rows carried 115,733 specimens. The daily update
+     *  sets the counts of country rows that are not valid to 0; valid countries keep theirs. */
+    public void testCountryRowsThatAreNotValidCarryNoCounts() throws Exception {
+        exec("update geolocale set specimen_count = 25944, image_count = 7, imaged_specimen_count = 3 where id = " + OLD_NAME);
+        exec("update geolocale set specimen_count = 11, image_count = 5, imaged_specimen_count = 2 where id = " + KENYA);
+        int cleared = new GeolocaleDb(connection).clearCountsOfNotValidCountries();
+        assertEquals(1, cleared);
+        try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery(
+                "select id, specimen_count, image_count, imaged_specimen_count from geolocale where id in (" + OLD_NAME + ", " + KENYA + ") order by id")) {
+            assertTrue(r.next());
+            assertEquals(KENYA, r.getInt(1));
+            assertEquals(11, r.getInt(2)); assertEquals(5, r.getInt(3)); assertEquals(2, r.getInt(4));
+            assertTrue(r.next());
+            assertEquals(OLD_NAME, r.getInt(1));
+            assertEquals(0, r.getInt(2)); assertEquals(0, r.getInt(3)); assertEquals(0, r.getInt(4));
+        }
+        assertEquals("a second run has nothing to clear", 0, new GeolocaleDb(connection).clearCountsOfNotValidCountries());
+    }
 }
