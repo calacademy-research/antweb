@@ -118,6 +118,29 @@ public final class NotFound {
         }
     }
 
+    /**
+     * What a text that is no taxon may be (HTML; 28 Dec 2026: "Mont Galoko", the name of 5 localities, and "MCZC" answered
+     * only "AntWeb has no taxon named ..."): the museum of a code (museums stay out of the box itself, D-498), and a search of
+     * the localities with the text in their name. "" for a text that does not read as a name.
+     */
+    public static String elsewhere(String typed, String museumCode, String museumName, String domainApp) {
+        String t = typed == null ? "" : typed.trim().replaceAll("\\s+", " ");
+        if (!readsAsName(t)) return "";
+        String museum = museumCode == null ? "" : "<p id=\"not_found_museum\">" + Html.esc(museumCode) + " is the code of a museum: <a href=\""
+            + Html.escAttr(SpecimenShow.museumHref(domainApp, museumCode)) + "\">" + Html.esc(museumName == null || museumName.isBlank() ? museumCode : museumName) + "</a>.</p>";
+        String localities = domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&localityNameSearchType=contains&localityName="
+            + java.net.URLEncoder.encode(t, java.nio.charset.StandardCharsets.UTF_8) + "&resultRank=specimen&redFlagOption=exclude&output=localities";
+        return museum + "<p id=\"not_found_locality\">The search box finds names of ants, countries, regions and their provinces, and specimen codes. For a locality: <a rel=\"nofollow\" href=\""
+            + Html.escAttr(localities) + "\">search the localities with " + Html.esc(t) + " in their name</a>.</p>";
+    }
+
+    /** elsewhere() with the museum whose code the text is, from the list in memory. A page asked for by genus is no typed text: "". */
+    private static String elsewhere(HttpServletRequest request, String typed) {
+        if (typed == null || request.getParameter("genus") != null) return "";
+        org.calacademy.antweb.Museum museum = MuseumMgr.getMuseum(typed.trim().toUpperCase(java.util.Locale.ROOT));
+        return elsewhere(typed, museum == null ? null : museum.getCode(), museum == null ? null : museum.getName(), AntwebProps.getDomainApp());
+    }
+
     /** The page text (HTML): the sentence, then where to go on. */
     public static String body(String sentenceHtml, String domainApp) {
         return "<p>" + sentenceHtml + "</p>"
@@ -130,7 +153,7 @@ public final class NotFound {
         request.setAttribute("header", TITLE);
         request.setAttribute("awNotFound", Boolean.TRUE);
         if (typed != null) request.setAttribute("awSearchText", typed.trim());
-        request.setAttribute("message", body(sentenceHtml, AntwebProps.getDomainApp()));
+        request.setAttribute("message", body(sentenceHtml, AntwebProps.getDomainApp()) + elsewhere(request, typed));
         return mapping.findForward("message");
     }
 }

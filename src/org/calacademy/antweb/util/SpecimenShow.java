@@ -335,11 +335,10 @@ public final class SpecimenShow {
      * does (D-571; without the option an address runs as it did and lists them), FLAG_INCLUDE shows them.
      */
     public static String localitySearchHref(String domainApp, String localityCode, String localityName, String resultRank, String redFlagOption) {
-        boolean byCode = localityCode != null;
-        if (!byCode && localityName == null) return null;
-        String field = byCode ? "localityCode" : "localityName";
+        if (localityCode == null && localityName == null) return null;
+        String quoted = URLEncoder.encode("\"" + (localityCode != null ? localityCode : localityName) + "\"", StandardCharsets.UTF_8);
         return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
-            + "&" + field + "SearchType=equals&" + field + "=" + URLEncoder.encode("\"" + (byCode ? localityCode : localityName) + "\"", StandardCharsets.UTF_8)
+            + (localityCode != null ? "&localityCodeSearchType=equals&localityCode=" : "&localityNameSearchType=equals&localityName=") + quoted
             + "&resultRank=" + resultRank + "&redFlagOption=" + redFlagOption;
     }
 
