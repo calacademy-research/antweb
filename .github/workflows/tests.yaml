@@ -516,7 +516,7 @@ jobs:
             test -f /usr/local/antweb/specimen-body.jsp
             java -Dantweb.web=/usr/local/antweb -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.UploadLineColumnsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (9 tests)" /tmp/out.txt
+            grep -q "^OK (10 tests)" /tmp/out.txt
           '
 
       - name: Java unit test of the upload report's garbled-text check (accents damaged before the upload, 2026-11-25)

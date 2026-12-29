@@ -171,7 +171,9 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   Introduced Map Manager: the daily update checks every specimen again, not only at upload. The scope is lists and
   the numbers of places and names. Search: as the search returns; nothing is settled for it. As found in the code
   on 2026-12-23, a search leaves red-flagged specimens out unless its red flag option asks for them
-  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`).
+  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`). As found in the code on 2026-12-28, Imaging
+  progress counts red-flagged specimens in one number only, "Unimaged but with specimens" of all of AntWeb ("they
+  are still specimens": they can be photographed); a museum's own row leaves them out, as the museum's page does.
 - **Settled:** 2026-10-30 (lists), 2026-11-02 (follows the current map), 2026-11-09 (images); numbers.md "Red
   flags"; list design rules "Red flags and the biogeographic rules".
 - **Shown:** every list from specimens; every Images, Imaged and species imaged number.
@@ -1223,7 +1225,8 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Definition:** any curator can open the upload line behind a specimen, for any group. The owning group and
   administrators see every column and the raw text of the line. A curator of another group sees only the columns
   AntWeb uses: a column counts as used when the upload reads it into a specimen field and the public specimen page
-  prints that field. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
+  prints that field; of the classification, the ranks its Classification line prints (order, family, subfamily,
+  genus, species, subspecies), not kingdom, phylum, class, tribe, subgenus or species group. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
   by", dataGeneralizations) and the raw text are left out, with one sentence saying so. DNANotes is shown: the
   public specimen page prints it. Whole upload files, their downloads and the upload lists are own group only,
   administrators all. Upload reports stay public.
@@ -1231,7 +1234,8 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
   D-554): "a curator of another group sees only the columns AntWeb uses."
 - **Shown:** `logMgr.do` (the specimen page's "Upload File Line", the line links of an upload report).
 - **Shared rule:** `UploadLineColumns` (`src/org/calacademy/antweb/upload/UploadLineColumns.java:22`) decides the
-  columns; `UploadFileAction.mayReadLine` decides who may open a line.
+  columns; `UploadFileAction.mayReadLine` decides who may open a line; `UploadLineColumns.seesWholeLine` (by the
+  file) and `seesWholeDetails` (a specimen's stored details, by the specimen's group) decide who sees everything.
 - **Test:** `junit:UploadLineColumnsTest`; `tests/e2e/test_upload_line_columns.py`.
 
 ## Not settled by the notes

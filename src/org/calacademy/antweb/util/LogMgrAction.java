@@ -225,7 +225,7 @@ public final class LogMgrAction extends AntwebAction {
         if (specimen == null) return "Specimen not found: " + Html.esc(code);
         // The stored details hold the file's other columns, the ones AntWeb does not read: whole for the owning group
         // and administrators; a curator of another group sees the keys of UploadLineColumns only (2026-12-24).
-        boolean whole = reader != null && (LoginMgr.isAdmin(reader) || (reader.getGroupId() > 0 && reader.getGroupId() == specimen.getGroupId()));
+        boolean whole = UploadLineColumns.seesWholeDetails(reader, specimen.getGroupId());
         String specimenDetail = parseXMLIntoHtmlMessage(specimen, specimenDetailXml, whole);
         return specimenDetail;
     }

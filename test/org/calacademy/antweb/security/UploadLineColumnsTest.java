@@ -40,13 +40,15 @@ public class UploadLineColumnsTest extends TestCase {
         for (String shown : new String[] {"SpecimenCode", "subfamily", "Genus", "SpeciesName", "TypeStatus", "Country",
                  "Adm1", "LocalityName", "LocLatitude", "LocLongitude", "Elevation", "CollectedBy", "SpecimenNotes",
                  "DateCollectedStart", "datecollected(start)", "LifeStageSex", "OwnedBy", "LocatedAt", "DeterminedBy",
-                 "Habitat", "Method", "Medium", " collectioncode "})
+                 "Habitat", "Method", "Medium", " collectioncode ", "Order", "Family", "Subspecies", "\"SpecimenCode\""})
             assertTrue(shown, UploadLineColumns.shownToOtherGroups(shown));
     }
 
     public void testColumnsOnlyForTheOwningGroup() {
         for (String hidden : new String[] {"UnpublishedType", "OnLoan", "DNA prepared by", "dataGeneralizations",
-                 "TOC", "TaxonWorks_CO_ID", "AnythingElse", "", null})
+                 "TOC", "TaxonWorks_CO_ID", "AnythingElse", "", null,
+                 // stored, but not on the specimen page's Classification line (code review of #556)
+                 "Kingdom", "Phylum", "Class", "Tribe", "Subgenus", "SpeciesGroup"})
             assertFalse(String.valueOf(hidden), UploadLineColumns.shownToOtherGroups(hidden));
     }
 
@@ -55,7 +57,7 @@ public class UploadLineColumnsTest extends TestCase {
         for (String head : SpecimenUploadParse.knownHeaders()) {
             boolean shown = UploadLineColumns.shownToOtherGroups(head);
             boolean named = UploadLineColumns.STORED_NOT_ON_THE_SPECIMEN_PAGE.contains(SpecimenUploadParse.specimenColumnForHeader(head));
-            assertTrue(head + ": shown and named as not shown", shown != named);
+            assertTrue(head + (shown ? ": shown and named as not shown" : ": neither shown nor named as not shown"), shown != named);
         }
     }
 
@@ -72,10 +74,17 @@ public class UploadLineColumnsTest extends TestCase {
         for (java.util.Map.Entry<String, String> e : UploadLineColumns.PAGE_FIELD.entrySet())
             if (!publicPart.contains(e.getValue())) missing.add(e.getKey() + " (" + e.getValue() + ")");
         assertTrue("no longer printed in the public part of specimen-body.jsp: " + missing, missing.isEmpty());
+        // the ranks counted as shown are the ones the page's Classification line prints
+        Path line = jsp.resolveSibling("common").resolve("taxonomicHierarchy.jsp");
+        if (Files.exists(line)) {
+            String classification = new String(Files.readAllBytes(line), StandardCharsets.UTF_8);
+            for (java.util.Map.Entry<String, String> e : UploadLineColumns.TAXONOMY.entrySet())
+                assertTrue(e.getKey() + " is not printed by taxonomicHierarchy.jsp (" + e.getValue() + ")", classification.contains(e.getValue()));
+        }
         // every stored column is either tied to something the page prints, taxonomy of the title, or named as not shown
         for (String head : SpecimenUploadParse.knownHeaders()) {
             String col = SpecimenUploadParse.specimenColumnForHeader(head);
-            assertTrue(col, UploadLineColumns.PAGE_FIELD.containsKey(col) || UploadLineColumns.TAXONOMY.contains(col)
+            assertTrue(col, UploadLineColumns.PAGE_FIELD.containsKey(col) || UploadLineColumns.TAXONOMY.containsKey(col)
                 || UploadLineColumns.STORED_NOT_ON_THE_SPECIMEN_PAGE.contains(col));
         }
     }
@@ -122,5 +131,14 @@ public class UploadLineColumnsTest extends TestCase {
         assertTrue(UploadLineColumns.detailShownToOtherGroups("loclatitude"));
         assertFalse(UploadLineColumns.detailShownToOtherGroups("unpublishedtype"));
         assertFalse(UploadLineColumns.detailShownToOtherGroups("DNApreparedby"));
+    }
+
+    /** The stored details of a specimen have no file name: the same people by the specimen's group (code review of #556). */
+    public void testWhoSeesTheWholeDetails() {
+        assertTrue(UploadLineColumns.seesWholeDetails(login(2, false), 2));
+        assertTrue(UploadLineColumns.seesWholeDetails(login(1, true), 2));
+        assertFalse(UploadLineColumns.seesWholeDetails(login(3, false), 2));
+        assertFalse(UploadLineColumns.seesWholeDetails(login(0, false), 0));
+        assertFalse(UploadLineColumns.seesWholeDetails(null, 2));
     }
 }

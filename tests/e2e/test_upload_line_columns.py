@@ -60,9 +60,9 @@ def _columns(html):
 def views():
     up, token, _ = login("uploader")
     require_test_group(up)            # an upload replaces all of a group's specimens: the test group only
-    r = upload_specimens(up, token, _file(extra=True))
-    assert_upload_complete(r)
     try:
+        r = upload_specimens(up, token, _file(extra=True))
+        assert_upload_complete(r)   # inside the try: a failed upload still puts the plain baseline back
         url = _line_url(up)
         admin, _, _ = login("admin")
         other = new_session()
