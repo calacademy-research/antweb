@@ -555,7 +555,7 @@ def review(api_key, token, repo, pr, sha):
 
     usage = result.get("usage", {})
     tin, tout = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
-    cost_text = f"${cost(usage, batch=True):.3f}"
+    cost_text = f"${cost(usage, batch=not NOW):.3f}"
     lines.append(f"- Model reported: `{result.get('model', '?')}`; stop reason: {result.get('stop_reason')}")
     lines.append(f"- Tokens: {tin:,} input, {tout:,} output")
     lines.append(f"- Estimated cost: {cost_text} (Batch API: {BATCH_FACTOR:.0%} of ${PRICE_IN}/${PRICE_OUT} "
@@ -763,7 +763,7 @@ def finish_parts(repo, pr, token, sha, arranged, unreviewed, footnotes, batch_id
         info = {"index": index, "total": total, "files": names, "text": "", "error": error}
         if message is not None:
             usage = message.get("usage") or {}
-            a, b, c = usage.get("input_tokens", 0), usage.get("output_tokens", 0), cost(usage, batch=True)
+            a, b, c = usage.get("input_tokens", 0), usage.get("output_tokens", 0), cost(usage, batch=not NOW)
             tin, tout, dollars = tin + a, tout + b, dollars + c
             blocks = describe_blocks(message.get("content", []))
             lines.append(f"- Part {index}: {a:,} input, {b:,} output tokens, ${c:.3f}; stop reason "
@@ -837,15 +837,51 @@ def run_batch(api_key, repo, pr, token, full_sha, user_content, lines):
     return message, error, batch_id
 
 
+def now_asked(environ):
+    """True when the run was asked to skip the batch queue (workflow input "now")."""
+    return str(environ.get("REVIEW_NOW", "")).strip().lower() in ("1", "true", "yes")
+
+
+# Brian Fisher, 29 Dec 2026 ("OK"): a pull request that is already waiting on staging may be reviewed at once, at the
+# full price; the batch queue (50%) stays the default. The batch of #557 had not ended after 60 minutes.
+NOW = now_asked(os.environ)
+NOW_TIMEOUT_S = 900   # one request without the queue; a part's answer takes minutes
+
+
+def run_now(api_key, batch_id, requests, lines):
+    """{custom_id: result} in the shape of a batch's results, each request sent to the Messages API at once. A batch an
+    earlier run left waiting for this commit is cancelled first (its unprocessed requests are not billed)."""
+    if batch_id:
+        cancelled = cb.cancel(api_key, batch_id)
+        lines.append(f"- The waiting batch `{batch_id}` was {'cancelled' if cancelled else 'asked to be cancelled (no confirmation)'}")
+    lines.append(f"- Sent at once, at the full price (${PRICE_IN}/${PRICE_OUT} per million input/output tokens), not through "
+                 "the batch queue: asked for with the input \"now\"")
+    found = {}
+    for custom_id, params in requests:
+        try:
+            status, text = cb.send("POST", API_URL, api_key, params, timeout=NOW_TIMEOUT_S)
+            if status == 200:
+                found[custom_id] = {"type": "succeeded", "message": json.loads(text)}
+                continue
+            why = cb.describe_error(status, text)
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            why = repr(e)
+        found[custom_id] = {"type": "errored", "error": {"error": {"type": "request failed", "message": why}}}
+    return found
+
+
 def run_parts(api_key, repo, pr, token, full_sha, requests, lines):
     """({custom_id: result} or None, error text or "pending" or None, batch id or None). Collects the batch of an
     earlier run for the same head commit when the comment names one, else sends requests ([(custom_id, params)],
-    one per part) as ONE new batch."""
+    one per part) as ONE new batch. With REVIEW_NOW the requests go to the Messages API at once, at the full price.
+    """
     try:
         batch_id = pending_batch(find_comment(repo, pr, token), full_sha)
     except Exception as e:  # noqa: BLE001  (no comment readable: send a new request)
         print(f"::warning::Could not read the review comment: {e!r}")
         batch_id = None
+    if NOW:
+        return run_now(api_key, batch_id, requests, lines), None, None
     if batch_id:
         lines.append("- Collecting the batch sent by an earlier run for this commit (no new request)")
     else:

@@ -41,6 +41,10 @@ on:
       pr:
         description: "Pull request number"
         required: true
+      now:
+        description: "At once, at the full price, without the batch queue (for a pull request that is waiting on staging)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -104,6 +108,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number || inputs.pr }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_NOW: ${{ inputs.now }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPO_CONTEXT: >-
             AntWeb (www.antweb.org), the ant specimen database of the California Academy of
