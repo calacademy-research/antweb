@@ -114,8 +114,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (30)
+### images (31)
 
+- D-736 · 2026-12-28 · current · Imaging progress keeps counting red-flagged specimens in "Unimaged but with specimens" and "At CASC": they can still be photographed.
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
 - D-037 · 2026-10-20 · current · Place and project Images are counted from the image table; the statistics table has four sections with...
@@ -549,8 +550,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (73)
+### uploads (74)
 
+- D-735 · 2026-12-28 · current · Public upload reports stay as they are; one change: the section of damaged text shows the damaged place, not the whole value.
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
 - D-024 · 2026-10-18 · current · Keep and test the online Species List Tool ("Edit Species List" on country pages); remove...
@@ -6564,6 +6566,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The older text said 96% endemic. Its morning version, "estimated to be more than 485 undescribed species", disagreed with How AntWeb counts (D-732): a count of morphospecies is no estimate of species.
 - **Status:** current
 - **Applied:** page text on production, 28 December 06:39, 11:36 and 11:45, older texts in the page's history; recorded in: chat of 2026-12-28
+
+### D-735 · 2026-12-28 14:57 · uploads
+
+- **Decision:** The check of the public upload reports asked for in D-635 is done: 16 reports of 16 groups and 28 of their detail pages were read on production, and none shows unpublished type designations, loans, DNA or working notes. The reports stay public and as they are. One change: the section "Garbled characters" printed each damaged value whole (40 notes of one group, one of them a letter) under the file's own column name CollXYAccuracy, which reads as a coordinate column. It now shows the damaged place with about 90 characters around it, and names the column "CollXYAccuracy (read as Collection notes)". Reports already written do not change.
+- **Brian's words:** "regarding reports this is the only issue that should be addressed"
+- **Reason:** The values are collection notes, which the public specimen page prints, so nothing was exposed that the specimen page does not show; but a report needs only enough of a value to find it in the source file.
+- **Status:** current (closes the check of D-635)
+- **Applied:** `GarbledText.excerpt`, `GarbledText.columnLabel`, `SpecimenUploadParse`; `GarbledTextTest`, `IslandParseLineTest`; class 1; recorded in: chat of 2026-12-28
+
+### D-736 · 2026-12-28 17:46 · images
+
+- **Decision:** Imaging progress keeps counting red-flagged specimens in "Unimaged but with specimens" and "At CASC" of every row, and in its download. This is an exception to D-NUM-6 ("A red-flagged specimen never counts, in any view, on any list"), found in the code on 28 December 2026 by the code review of pull request #556 and until then recorded nowhere. Everything else on the page follows D-NUM-6: photos of red-flagged specimens do not make a name imaged, and a museum's "Valid living species and subspecies" leaves out names whose only specimens there are red-flagged.
+- **Brian's words:** "I think it is fine to keep counting them as imaged specimens" (answering: "Should Imaging progress keep counting red-flagged specimens in "Unimaged but with specimens" and "At CASC" (a red-flagged specimen can still be photographed), or should they be left out there too, as everywhere else?")
+- **Reason:** These two numbers say what can be photographed now; a red-flagged specimen is still a specimen in a drawer.
+- **Status:** current
+- **Applied:** no code change (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`); definition D-NUM-6 names the exception; docs/definitions.md "Not settled by the notes" point 3 marked settled; How AntWeb counts says it; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
