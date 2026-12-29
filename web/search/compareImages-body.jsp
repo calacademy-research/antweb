@@ -115,12 +115,14 @@
 /* the same on a page of rows (a pasted list of codes, View images): the images of one column zoom together */
 #compare_images .ci_srow .ci_zoom img { position:absolute; display:block; width:auto; height:auto; max-width:none; min-height:0; cursor:inherit; }
 #ci_unzoom[hidden] { display:none; }
+/* nothing to put back until an image was moved by itself: not shown then (Michele Esposito, 28 Dec 2026: a greyed "Reset" read as broken) */
+#ci_reset[disabled] { display:none; }
 /* While images are zoomed (23 Dec 2026): a row of its own under the controls, so the row above stays as it is:
-   Move: All together | One image, Reset, Whole images. With One image, + and - on each zoomed image zoom that
+   Move: All together | One image, Put back in line (once an image was moved by itself), Whole images. With One image, + and - on each zoomed image zoom that
    image alone (the ants differ in size in the photos); the frame keeps its size. */
 #ci_controls #ci_zoom_bar { flex:0 0 100%; }
 #ci_controls #ci_zoom_bar[hidden] { display:none; }
-/* on a phone Reset and Whole images take the second line together (24 Dec 2026: "Whole images" wrapped alone) */
+/* on a phone "Put back in line" (when shown) and Whole images take the second line together (24 Dec 2026: "Whole images" wrapped alone; alone again while no image was moved by itself) */
 #ci_zoom_bar .ci_break { display:none; }
 @media (max-width: 700px) { #ci_zoom_bar .ci_break { display:block; flex:0 0 100%; height:0; } }
 #ci_controls #ci_reset { margin-left:12px; }
@@ -282,7 +284,7 @@
   <%-- The row of the zoom, shown while images are zoomed (Brian Fisher, 23 Dec 2026: "moving one image alone is part
        of getting the search tools right"). All together is the default; Shift and drag is the shortcut for One image.
        Whole images is a plain button here (a reviewer the same day: shown pressed it read as a switch that was on). --%>
-  <div class="ci_group" id="ci_zoom_bar" role="group" aria-label="Zoomed images" hidden><span class="ci_label">Move</span><button type="button" id="ci_move_all" data-move="all" aria-pressed="true" title="A drag on a zoomed image moves every image of that view. Hold Shift to move only that image.">All together</button><button type="button" id="ci_move_one" data-move="one" aria-pressed="false" title="A drag moves only that image, and + and - on it zoom only that image: to line up a part in a photo that is framed differently.">One image</button><span class="ci_break" aria-hidden="true"></span><button type="button" id="ci_reset" disabled title="Put every image back in line">Reset</button><button type="button" id="ci_unzoom" title="Show the whole images again">Whole images</button></div>
+  <div class="ci_group" id="ci_zoom_bar" role="group" aria-label="Zoomed images" hidden><span class="ci_label">Move</span><button type="button" id="ci_move_all" data-move="all" aria-pressed="true" title="A drag on a zoomed image moves every image of that view. Hold Shift to move only that image.">All together</button><button type="button" id="ci_move_one" data-move="one" aria-pressed="false" title="A drag moves only that image, and + and - on it zoom only that image: to line up a part in a photo that is framed differently.">One image</button><span class="ci_break" aria-hidden="true"></span><button type="button" id="ci_reset" disabled title="Put the images you moved one by one back in line with the others">Put back in line</button><button type="button" id="ci_unzoom" title="Show the whole images again">Whole images</button></div>
 </div>
 
 <%-- The help, closed behind "Tips" (the pattern of "How to search" on the search form); the script writes View

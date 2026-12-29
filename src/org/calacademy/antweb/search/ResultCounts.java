@@ -723,6 +723,15 @@ public final class ResultCounts {
         return imagedOnly && kept > 0 && kept < named ? "Switch off " + FieldGuideOptions.IMAGED_LABEL + " to see the others." : null;
     }
 
+    /**
+     * Under the switch Names of a field guide whose search has subspecies: why Valid can be smaller than the species and
+     * subspecies of the count line ("105 species, 2 subspecies", Valid 106; review of 28 Dec 2026). kinds: {species,
+     * subspecies, morphospecies} of the search; no subspecies: null.
+     */
+    public static String fieldGuideEntries(int[] kinds) {
+        return kinds == null || kinds[1] <= 0 ? null : "Valid and Curated count entries of the guide: a species and its subspecies share one entry.";
+    }
+
     /** "26 taxa · ", before the numbers of the map, ticked names or not; nothing counted: "". */
     static String mapLead(int names, boolean ticked) {
         if (names <= 0) return "";

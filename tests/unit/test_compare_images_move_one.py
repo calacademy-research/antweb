@@ -163,8 +163,18 @@ def test_tips_say_what_the_tool_does_in_one_line():
     page = read(*PAGE)
     line = "Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image."
     assert page.count(line) == 2, "Tips of both layouts"
-    assert ">All together</button>" in page and ">One image</button>" in page and ">Reset</button>" in page
-    assert page.index('<span class="ci_label">Move</span>') < page.index(">All together</button>") < page.index(">One image</button>") < page.index(">Reset</button>") < page.index(">Whole images</button>")
+    assert ">All together</button>" in page and ">One image</button>" in page and ">Put back in line</button>" in page
+    assert page.index('<span class="ci_label">Move</span>') < page.index(">All together</button>") < page.index(">One image</button>") < page.index(">Put back in line</button>") < page.index(">Whole images</button>")
+
+
+def test_the_button_that_puts_images_back_shows_only_when_one_was_moved():
+    """Michele Esposito, feedback of 28 Dec 2026: "Once the Zoom tool is used, the Reset button appears but is
+    inoperable. Is the purpose of the Reset button the same as the Whole images button?" It was greyed out until an
+    image had been moved by itself. Now it is not shown until then, and its name says what it does."""
+    from pathlib import Path
+    page = (Path(__file__).resolve().parents[2] / "web/search/compareImages-body.jsp").read_text(encoding="utf-8")
+    assert "#ci_reset[disabled] { display:none; }" in page
+    assert ">Reset</button>" not in page and 'id="ci_reset" disabled title="Put the images you moved one by one back in line with the others"' in page
 
 
 if __name__ == "__main__":

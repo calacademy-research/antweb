@@ -284,9 +284,13 @@ function selectAll(thisForm) {
 <div class="clear"></div>
 <div id="page_data">
 <br /><br />
+<%-- Red-flagged specimens are not counted or listed (D-NUM-6), as in every search; the line says how many and shows them. --%>
+<% if (collection.getRedFlagged() > 0 && !HttpUtil.isBot(request)) { %>
+<p id="red_flags_not_shown"><%= Html.esc(org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown(collection.getRedFlagged())) %> <a rel="nofollow" href="<%= Html.escAttr(SpecimenShow.collectionSearchHref(AntwebProps.getDomainApp(), collection.getCode(), org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE)) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink(collection.getRedFlagged()) %></a>.</p>
+<% } %>
 <% if (collection.getResults().size() < 1) { //.getSpecimens() %>
 
-No specimens in this collection.
+<%= collection.getRedFlagged() > 0 ? "All specimens of this collection are red-flagged; they are not counted." : "No specimens in this collection." %>
 
 <% } else if (collection.getResults().size() > 0) { //getSpecimens(). 
 
@@ -335,7 +339,7 @@ No specimens in this collection.
 <label for="specimen_filter">Filter these specimens: </label><input type="search" id="specimen_filter" data-filter-for="specimen_table" placeholder="code, taxon, caste, type" autocomplete="off">
 <span id="specimen_filter_count" data-filter-count="specimen_table" aria-live="polite"></span>
 <% if (!HttpUtil.isBot(request)) { %>
-<a id="collection_in_search" rel="nofollow" href="<%= Html.escAttr(SpecimenShow.collectionSearchHref(AntwebProps.getDomainApp(), collection.getCode())) %>">Open these specimens in search</a> (map, images, download)
+<a id="collection_in_search" rel="nofollow" href="<%= Html.escAttr(SpecimenShow.collectionSearchHref(AntwebProps.getDomainApp(), collection.getCode(), org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE)) %>">Open these specimens in search</a> (map, images, download)
 <% } %>
 </p>
 

@@ -171,7 +171,10 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   Introduced Map Manager: the daily update checks every specimen again, not only at upload. The scope is lists and
   the numbers of places and names. Search: as the search returns; nothing is settled for it. As found in the code
   on 2026-12-23, a search leaves red-flagged specimens out unless its red flag option asks for them
-  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`).
+  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`). One exception (2026-12-28, Brian Fisher, D-736: "I
+  think it is fine to keep counting them"): Imaging progress counts red-flagged specimens in "Unimaged but with
+  specimens" and "At CASC" of every row and in its download, because they can still be photographed
+  (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`).
 - **Settled:** 2026-10-30 (lists), 2026-11-02 (follows the current map), 2026-11-09 (images); numbers.md "Red
   flags"; list design rules "Red flags and the biogeographic rules".
 - **Shown:** every list from specimens; every Images, Imaged and species imaged number.
@@ -986,7 +989,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   and Compare images are different tools. A tool with a different function is not removed until its replacement is
   live.
 - **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
-  with the number of taxa (on the first two: with images) on each button; they open with the choice of the page they were opened
+  with the number of taxa (on the first two: with images) on each button; on the first two the switch is labelled
+  "Names (taxa with images)" so that its numbers are not read as all taxa of the search (decision D-738, 2026-12-29); they open with the choice of the page they were opened
   from, and with All specimen names from a search (decision D-715, 2026-12-27).
 - **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
@@ -1249,9 +1253,6 @@ one.
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
    images chooser. It stays in this list only so its number is not reused.
-3. **Red-flagged specimens on Imaging progress.** Found in the code on 2026-12-28 (code review of #556): Imaging
-   progress counts red-flagged specimens in "Unimaged but with specimens" and "At CASC" of every row and in its
-   download (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`; the page says "red-flagged specimens included: they are
-   still specimens"), while D-NUM-6 says a red-flagged specimen never counts on the numbers of places and names. No
-   decision records this exception. To be put to Brian Fisher: keep it and record it, or leave them out there too.
-
+3. **Red-flagged specimens on Imaging progress.** SETTLED 2026-12-28 (Brian Fisher, decision D-736): Imaging progress
+   keeps counting them in "Unimaged but with specimens" and "At CASC"; the exception is written in D-NUM-6. It stays
+   in this list only so its number is not reused.

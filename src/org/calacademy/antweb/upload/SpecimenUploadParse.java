@@ -68,6 +68,7 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
 
     /** The garbled values (GarbledText) already said in this upload's report, "column: value"; no more than GARBLED_SHOWN. */
     private final HashSet<String> garbledSeen = new HashSet<>();      // every different "column: value" of the upload
+    private static final char GARBLED_SPLIT = '\u0001';   // between the whole "column: value" and what the report shows of it
     private final ArrayList<String> garbledPending = new ArrayList<>(); // those of the line being read
     static final int GARBLED_SHOWN = 40;
     private final HashSet<String> garbledListed = new HashSet<>();   // the values listed in the report (the first GARBLED_SHOWN)
@@ -202,7 +203,7 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
                         // uploaded as sent. The first GARBLED_SHOWN distinct values only: a whole damaged file would fill the report.
                         // The columns AntWeb maps only: the others go unread into the record's other columns.
                         // The report names the column as the curator's file does (LifeStageSex, not caste; review of #420).
-                        if (GarbledText.is(element, !GarbledText.isNameColumn(col))) garbledPending.add(fileHeader(colIndex, col) + ": " + element);   // said once the line's code is known
+                        if (GarbledText.is(element, !GarbledText.isNameColumn(col))) garbledPending.add(GarbledText.columnLabel(fileHeader(colIndex, col), col) + ": " + element + GARBLED_SPLIT + GarbledText.columnLabel(fileHeader(colIndex, col), col) + ": " + GarbledText.excerpt(element, !GarbledText.isNameColumn(col)));   // said once the line's code is known
  
                         /* This code block handles columns and headers as listed and defined in AntwebUpload */
                     if (taxonomyHeaders.contains(col)) {
@@ -990,13 +991,19 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
         // (A line processLine skips later keeps its damaged values counted and listed: they are in the curator's file.)
         if (errorMessage != null) getMessageMgr().uncountRefusedPlaces(placeAtLineStart);
         if (errorMessage == null) {
-            for (String value : garbledPending) {
+            for (String pending : garbledPending) {
+                // counted by the whole value, shown as its excerpt (D-735 shortens only what is shown: two long notes
+                // with the same damaged place are two values; review of #557)
+                int split = pending.indexOf(GARBLED_SPLIT);
+                String whole = pending.substring(0, split), value = pending.substring(split + 1);
                 String shown = Html.esc(value);
-                if (garbledSeen.add(value)) {
+                if (garbledSeen.add(whole)) {
                     getMessageMgr().countGarbled();
                     if (!isGarbledShown(value) && garbledListed.size() < GARBLED_SHOWN) {
                         garbledListed.add(value);
                         getMessageMgr().addToMessages(MessageMgr.garbledText, shown);
+                    } else if (isGarbledShown(value)) {
+                        getMessageMgr().addRepeat(MessageMgr.garbledText, shown);
                     }
                 } else if (isGarbledShown(value)) {
                     getMessageMgr().addRepeat(MessageMgr.garbledText, shown);

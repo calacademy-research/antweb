@@ -416,8 +416,10 @@ public final class UploadReportPage {
         b.append("</tbody></table></div>\n");
     }
 
-    /** The row's lines, each linked to the line as uploaded; past SHOWN_LINES the rest under "+N more". */
-    static String lineLinks(MessageMgr.ReportRow r, Facts f, String app) {
+    /** The row's lines, each linked to the line as uploaded; past SHOWN_LINES the rest under "+N more". The report's number
+     *  counts a record broken over two lines once (LineNumMgr.getDisplayLineNum, the row of a spreadsheet); where it is not
+     *  the line the link opens, both are said (28 Dec 2026: 9373 opened line 9380). */
+    public static String lineLinks(MessageMgr.ReportRow r, Facts f, String app) {
         if (r.lines.isEmpty() || f.uploadFileName == null) return "";
         StringBuilder b = new StringBuilder();
         String base = app + "/logMgr.do?action=uploadLog&file=" + Html.url(f.uploadFileName) + "&line=";
@@ -425,7 +427,9 @@ public final class UploadReportPage {
         for (int[] line : r.lines) {
             if (i == SHOWN_LINES) b.append("<details class=\"rep-lines\"><summary>+").append(String.format("%,d", r.lineCount - SHOWN_LINES)).append(" more</summary>");
             if (i > 0 && i != SHOWN_LINES) b.append(", ");
-            b.append("<a href=\"").append(Html.escAttr(base + line[0])).append("\" title=\"This line as uploaded\">").append(line[1]).append("</a>");
+            b.append("<a href=\"").append(Html.escAttr(base + line[0])).append("\" title=\"This line as uploaded")
+             .append(line[0] == line[1] ? "" : "; a record broken over two lines counts as one in the number " + line[1]).append("\">")
+             .append(line[1]).append(line[0] == line[1] ? "" : " (opens as line " + line[0] + ")").append("</a>");
             ++i;
         }
         if (r.lineCount > r.lines.size()) b.append(" ... and ").append(String.format("%,d", r.lineCount - r.lines.size())).append(" more");

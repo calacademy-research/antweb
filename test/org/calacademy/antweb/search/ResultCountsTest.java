@@ -154,6 +154,14 @@ public class ResultCountsTest extends TestCase {
         assertEquals("No specimens match this search.", ResultCounts.map(0, false, new org.calacademy.antweb.MapCounts(), 0, true, null));
     }
 
+    /** 105 species and 2 subspecies are 107 taxa, and Valid says 106: the guide gives a species and its subspecies one entry
+     *  (28 Dec 2026, Comoros and Mayotte). Said only where the search has subspecies. */
+    public void testFieldGuideSaysThatSubspeciesShareAnEntry() {
+        assertEquals("Valid and Curated count entries of the guide: a species and its subspecies share one entry.", ResultCounts.fieldGuideEntries(new int[] {105, 2, 41}));
+        assertNull(ResultCounts.fieldGuideEntries(new int[] {105, 0, 41}));
+        assertNull(ResultCounts.fieldGuideEntries(null));
+    }
+
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
     public void testFieldGuide() {
         // Names: Valid (the default)

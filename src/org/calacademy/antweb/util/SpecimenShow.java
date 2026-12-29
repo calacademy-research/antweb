@@ -323,10 +323,23 @@ public final class SpecimenShow {
     }
 
     /** The advanced search for the specimens of a collection code (exact match): map, images and download are there. */
-    public static String collectionSearchHref(String domainApp, String collectionCode) {
+    public static String collectionSearchHref(String domainApp, String collectionCode, String redFlagOption) {
         String quoted = "\"" + (collectionCode == null ? "" : collectionCode.replace("\"", "")) + "\"";
         return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
-            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
+            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8) + "&redFlagOption=" + redFlagOption;
+    }
+
+    /**
+     * The advanced search for a locality's specimens (resultRank specimen or species): by its code, without one by its
+     * name; null with neither. redFlagOption: SpecimenDb.FLAG_EXCLUDE leaves red-flagged specimens out as every view
+     * does (D-571; without the option an address runs as it did and lists them), FLAG_INCLUDE shows them.
+     */
+    public static String localitySearchHref(String domainApp, String localityCode, String localityName, String resultRank, String redFlagOption) {
+        if (localityCode == null && localityName == null) return null;
+        String quoted = URLEncoder.encode("\"" + (localityCode != null ? localityCode : localityName) + "\"", StandardCharsets.UTF_8);
+        return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
+            + (localityCode != null ? "&localityCodeSearchType=equals&localityCode=" : "&localityNameSearchType=equals&localityName=") + quoted
+            + "&resultRank=" + resultRank + "&redFlagOption=" + redFlagOption;
     }
 
     /** The dates of a collection as stored (ISO): the start, "start to end" when the end is another day, "" for none. */

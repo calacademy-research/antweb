@@ -65,4 +65,37 @@ public final class GarbledText {
         for (int i = 0; i < text.length() && ascii; i++) ascii = text.charAt(i) < 0x80;
         return !ascii && (GARBLED.matcher(text).find() || !freeText && MIDDLE_DOT.matcher(text).find());
     }
+
+    /** The most characters of a damaged value the upload report shows (Brian Fisher, 28 Dec 2026, D-735: the public
+     *  report printed whole notes, one of them a letter; the damaged place and a few words around it are enough to
+     *  find and correct it in the source file). */
+    public static final int EXCERPT = 90;
+
+    /** The value as the report shows it: whole when short, else the first damaged place with the text around it,
+     *  with an ellipsis where text was left out. */
+    public static String excerpt(String text, boolean freeText) {
+        if (text == null || text.length() <= EXCERPT) return text;
+        int at = -1;
+        java.util.regex.Matcher m = GARBLED.matcher(text);
+        if (m.find()) at = m.start();
+        if (!freeText) {
+            java.util.regex.Matcher d = MIDDLE_DOT.matcher(text);
+            if (d.find() && (at < 0 || d.start() < at)) at = d.start();
+        }
+        if (at < 0) at = 0;
+        int from = Math.max(0, Math.min(at - EXCERPT / 2, text.length() - EXCERPT));
+        int to = Math.min(text.length(), from + EXCERPT);
+        // not through the middle of a pair of characters
+        if (from > 0 && Character.isLowSurrogate(text.charAt(from))) from++;
+        if (to < text.length() && Character.isLowSurrogate(text.charAt(to))) to--;
+        return (from > 0 ? "\u2026" : "") + text.substring(from, to) + (to < text.length() ? "\u2026" : "");
+    }
+
+    /** The column as the report names it: the file's own header, and what AntWeb reads it as where the header says
+     *  something else (CollXYAccuracy, Biota's old name, is read as the collection notes). */
+    public static String columnLabel(String fileHeader, String antwebColumn) {
+        if (fileHeader != null && "collxyaccuracy".equalsIgnoreCase(fileHeader.trim()) && "collectionnotes".equals(antwebColumn))
+            return fileHeader + " (read as Collection notes)";
+        return fileHeader;
+    }
 }
