@@ -52,8 +52,9 @@ public final class LogMgrAction extends AntwebAction {
         // Log files can contain visitor IPs, logins and internal paths: admin only.
         // The specimen page links curators to one line of an upload file, a specimen's
         // stored details and one Worldants line, and the upload reports link one stored upload
-        // line (uploadLine); those are curator data and open to curators (upload lines: only
-        // their own group's files, as UploadFileAction.mayRead decides).
+        // line (uploadLine); those are curator data and open to curators: any curator opens a line
+        // (UploadFileAction.mayReadLine), but a curator of another group sees only the columns AntWeb reads
+        // and shows, never the ignored columns or the raw text (UploadLineColumns, 2026-12-24).
         String requestedAction = (String) ((DynaActionForm) form).get("action");
         if (requestedAction != null && REMOVED_ACTIONS.contains(requestedAction)) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -103,16 +104,22 @@ public final class LogMgrAction extends AntwebAction {
 
         if ("uploadLog".equals(action)) { // One line of an archived upload file (specimen page, curator section).
           // Any curator or admin sees one line of any group's upload file (2026-10-24; the whole file stays own-group).
-          message = UploadFileAction.mayReadLine(LoginMgr.getAccessLogin(request), file)
-              ? getUploadLog(file, lineNum) : "Not available.";
+          // A curator of another group sees only the columns AntWeb reads and shows; the owning group and admins see the whole line (2026-12-24).
+          Login reader = LoginMgr.getAccessLogin(request);
+          message = UploadFileAction.mayReadLine(reader, file)
+              ? getUploadLog(file, lineNum, UploadLineColumns.seesWholeLine(reader, file)) : "Not available.";
         } else if ("worldants".equals(action)) {
             message = getWorldantsLine(lineNum);
         } else if ("specimenDetails".equals(action)) {
-          message = getSpecimenDetails(request, code);
+          message = getSpecimenDetails(request, code, LoginMgr.getAccessLogin(request));
           //A.log("execute() specimenDetails:" + message);
         } else if ("uploadLine".equals(action)) { // One stored line of an upload (linked from upload reports).
-          if (!UploadFileAction.mayReadLine(LoginMgr.getAccessLogin(request), file)) {
+          Login reader = LoginMgr.getAccessLogin(request);
+          if (!UploadFileAction.mayReadLine(reader, file)) {
             message = "Not available.";
+          } else if (!UploadLineColumns.seesWholeLine(reader, file)) {
+            // The stored line is raw text without its header: the owning group and administrators only (2026-12-24).
+            message = "<p id=\"upload-line-other-group\">" + UploadLineColumns.OTHER_GROUP_NOTE + "</p>";
           } else {
 		    uploadLine = getUploadLine(request, file, lineNum);
             message = uploadLine == null ? "Line not found." : "<pre>" + Html.esc(uploadLine.getLine()) + "</pre>";
@@ -197,7 +204,7 @@ public final class LogMgrAction extends AntwebAction {
         return mapping.findForward("success");
     }
 
-    private String getSpecimenDetails(HttpServletRequest request, String code) {
+    private String getSpecimenDetails(HttpServletRequest request, String code, Login reader) {
         String specimenDetailXml = null;
         Specimen specimen = null;
         Connection connection = null;
@@ -216,16 +223,20 @@ public final class LogMgrAction extends AntwebAction {
         }
 
         if (specimen == null) return "Specimen not found: " + Html.esc(code);
-        String specimenDetail = parseXMLIntoHtmlMessage(specimen, specimenDetailXml);
+        // The stored details hold the file's other columns, the ones AntWeb does not read: whole for the owning group
+        // and administrators; a curator of another group sees the keys of UploadLineColumns only (2026-12-24).
+        boolean whole = UploadLineColumns.seesWholeDetails(reader, specimen.getGroupId());
+        String specimenDetail = parseXMLIntoHtmlMessage(specimen, specimenDetailXml, whole);
         return specimenDetail;
     }
 
-    private String parseXMLIntoHtmlMessage(Specimen specimen, String theXML) {
+    private String parseXMLIntoHtmlMessage(Specimen specimen, String theXML, boolean whole) {
         Hashtable detailHash = Specimen.getDetailHash(specimen.getCode(), theXML);
 
         String message = "<H2>Specimen Description for <a href='" + AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.escAttr(Html.url(specimen.getCode())) + "'>" + Html.esc(specimen.getCode()) + "</a></h2><br>";
 
-        message += "<br><br>" + Html.esc(specimen.getDetailHash()) + "<br><br>";
+        if (whole) message += "<br><br>" + Html.esc(specimen.getDetailHash()) + "<br><br>";
+        else message += "<p id=\"upload-line-other-group\">" + UploadLineColumns.OTHER_GROUP_NOTE + "</p>";
 
         message += "<table border=1>";
 
@@ -237,6 +248,7 @@ public final class LogMgrAction extends AntwebAction {
         while (keys.hasNext()) {
             String key = (String) keys.next();
             String value = (String) detailHash.get(key);
+            if (!whole && !UploadLineColumns.detailShownToOtherGroups(key)) continue;
 
             try {
                 message += "<tr><td>" + Html.esc(key) + "</td><td>" + Html.esc(value) + "</td></tr>";
@@ -272,10 +284,10 @@ public final class LogMgrAction extends AntwebAction {
 		return null;
     }
           
-    private String getUploadLog(String fileName, int lineNum) {
+    private String getUploadLog(String fileName, int lineNum, boolean wholeLine) {
         if (fileName == null || fileName.contains("/") || fileName.contains("\\") || fileName.contains("..")) return "Invalid file name.";
         String path = AntwebProps.getWebDir() + "upload/";
-        return getLogLine(path, fileName, lineNum);
+        return getLogLine(path, fileName, lineNum, wholeLine);
     }
     private String getWorldantsLine(int lineNum){
         // The worldants gets copied here before being archived. This is the easy way.
@@ -283,9 +295,9 @@ public final class LogMgrAction extends AntwebAction {
         String fileName = "worldants_speciesList.txt";
 
         lineNum = lineNum - 1; // Because of the header.
-        return getLogLine(path, fileName, lineNum);
+        return getLogLine(path, fileName, lineNum, true);
     }
-    private String getLogLine(String path, String fileName, int lineNum) {
+    private String getLogLine(String path, String fileName, int lineNum, boolean wholeLine) {
 	    String message = "Line:<b>" + lineNum + "</b> of file:<b>" + Html.esc(fileName) + "</b><br><br>";
         String filePathName = path + fileName;
 		BufferedReader br = null;
@@ -321,32 +333,7 @@ public final class LogMgrAction extends AntwebAction {
 			message += "<br><br>Unable to read the file:" + Html.esc(fileName);
 		}
 
-		if (gotIt) {
-			String[] headerCols = header.split("\t");
-			String[] lineCols = theLine.split("\t");
-
-			message += "<table border=1>";
-
-			int i = 0;
-			for (String col : headerCols) {
-			  try {
-			    if ("SpecimenCode".equals(col)) {
-			    String codeUrl = "<a href='" + AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.escAttr(Html.url(lineCols[i])) + "'>" + Html.esc(lineCols[i]) + "</a>";
-  				  message += "<tr><td>" + Html.esc(col) + "</td><td>" + codeUrl + "</td></tr>";			    
-			    } else {
-  				  message += "<tr><td>" + Html.esc(col) + "</td><td>" + Html.esc(lineCols[i]) + "</td></tr>";
-				}
-				++i;
-			  } catch (ArrayIndexOutOfBoundsException e) {
-				s_log.debug("LogMgrAction.getUploadLog() i:" + i + " col:" + col + " e:" + e);
-			  }			      
-			}
-			message += "</table>";
-
-			message += "<br><br><b>raw text:</b>";
-			message += "<br><pre>" + Html.esc(header) + "</pre>";
-			message += "<br><pre>" + Html.esc(theLine) + "</pre>";
-		}            
+		if (gotIt) message += UploadLineColumns.table(header, theLine, wholeLine, AntwebProps.getDomainApp());
 		return message;  
     }
 
