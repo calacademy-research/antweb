@@ -388,6 +388,13 @@ def test_statspage_tables_equal_the_recount():
         # [10, 64, 283, 4], recount [10, 63, 282, 4]). Count again once and compare with a fresh page; a real
         # difference stays.
         s = _s or login("admin")[0]
+        # The page keeps the copy it counted at the end of the daily update, at its first visit after a restart, or
+        # after an administrator's "Update statistics" of a museum or bioregion; an upload after that moment is not in
+        # it (28 Dec 2026: counted at 15:19, a later upload of another test made it one image short in two runs). Make
+        # the page count again, as an administrator does, then compare with a fresh check: a real difference stays.
+        from test_place_recalc import _press
+        _press(s, "/museum.do?code=BPPC")   # the smallest museum (1 specimen): the page forgets its copy
+        new_session().get(BASE_URL + "/statsPage.do", timeout=max(TIMEOUT, 300))   # this visit counts the tables
         r = run_count_check(s)
         m = re.search(r'<script type="application/json" id="count-check-expected">(.*?)</script>', r.text, re.S)
         if m:
