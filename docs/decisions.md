@@ -6599,8 +6599,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### D-738 · 2026-12-29 05:03 · search
 
 - **Decision:** On View images and Compare images the switch Names says what its numbers count: "Names (taxa with images):" (it was "Names:"). The numbers count only the taxa that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
-- **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689"
-- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images. The words shown are "taxa with images", not his "Names with images": the terminology policy D-732 keeps "names" for names and calls the counted units taxa (D-TAX-1 has "Only taxa with images"), and the code review held the first wording for that. He was asked on 29 Dec 06:55 whether he prefers his own wording; if so, that is a revision of D-732 and a new decision.
+- **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689" (05:03); "yes: Shall I use "Names (taxa with images):" instead of "Names with images:"?" (07:49)
+- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images. The words shown are "taxa with images", not his "Names with images": the terminology policy D-732 keeps "names" for names and calls the counted units taxa (D-TAX-1 has "Only taxa with images"), and the code review held the first wording for that. Asked on 29 Dec 06:55 ("Shall I use "Names (taxa with images):" instead of "Names with images:"?") he answered at 07:49: "yes".
 - **Status:** current; adds to D-715, follows D-732.
 - **Applied:** `web/search/namesSwitch.jsp`, `web/search/fieldGuide-body.jsp`; definition D-LST-4; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
 
