@@ -514,6 +514,7 @@ jobs:
             # The test also reads the public part of specimen-body.jsp (-Dantweb.web: the page as built into the image).
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/security/UploadLineColumnsTest.java
             test -f /usr/local/antweb/specimen-body.jsp
+            test -f /usr/local/antweb/common/taxonomicHierarchy.jsp
             java -Dantweb.web=/usr/local/antweb -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.UploadLineColumnsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (10 tests)" /tmp/out.txt

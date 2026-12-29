@@ -172,8 +172,10 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   the numbers of places and names. Search: as the search returns; nothing is settled for it. As found in the code
   on 2026-12-23, a search leaves red-flagged specimens out unless its red flag option asks for them
   (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`). As found in the code on 2026-12-28, Imaging
-  progress counts red-flagged specimens in one number only, "Unimaged but with specimens" of all of AntWeb ("they
-  are still specimens": they can be photographed); a museum's own row leaves them out, as the museum's page does.
+  progress counts red-flagged specimens in "Unimaged but with specimens" and "At CASC" of every row (all of AntWeb,
+  bioregions, countries, genera, museums) and in its download: the page says they are still specimens that can be
+  photographed. Its "Valid living species and subspecies" of a museum's row leaves them out, as the museum's page
+  does (`ImagingProgressDb`).
 - **Settled:** 2026-10-30 (lists), 2026-11-02 (follows the current map), 2026-11-09 (images); numbers.md "Red
   flags"; list design rules "Red flags and the biogeographic rules".
 - **Shown:** every list from specimens; every Images, Imaged and species imaged number.

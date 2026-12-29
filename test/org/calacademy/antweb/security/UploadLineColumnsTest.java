@@ -76,11 +76,10 @@ public class UploadLineColumnsTest extends TestCase {
         assertTrue("no longer printed in the public part of specimen-body.jsp: " + missing, missing.isEmpty());
         // the ranks counted as shown are the ones the page's Classification line prints
         Path line = jsp.resolveSibling("common").resolve("taxonomicHierarchy.jsp");
-        if (Files.exists(line)) {
-            String classification = new String(Files.readAllBytes(line), StandardCharsets.UTF_8);
-            for (java.util.Map.Entry<String, String> e : UploadLineColumns.TAXONOMY.entrySet())
-                assertTrue(e.getKey() + " is not printed by taxonomicHierarchy.jsp (" + e.getValue() + ")", classification.contains(e.getValue()));
-        }
+        assertTrue("common/taxonomicHierarchy.jsp is not beside specimen-body.jsp: the ranks shown to other groups are not checked", Files.exists(line));
+        String classification = new String(Files.readAllBytes(line), StandardCharsets.UTF_8);
+        for (java.util.Map.Entry<String, String> e : UploadLineColumns.TAXONOMY.entrySet())
+            assertTrue(e.getKey() + " is not printed by taxonomicHierarchy.jsp (" + e.getValue() + ")", classification.contains(e.getValue()));
         // every stored column is either tied to something the page prints, taxonomy of the title, or named as not shown
         for (String head : SpecimenUploadParse.knownHeaders()) {
             String col = SpecimenUploadParse.specimenColumnForHeader(head);
