@@ -362,7 +362,11 @@ public final class OverviewAction extends DescriptionAction {
         }   
 
         if (uri.contains("/countries.do")) {          
-            ArrayList<Geolocale> geolocales = GeolocaleMgr.getCountries();
+            // Valid countries only (Brian Fisher, 2026-12-28, D-737): the list also held the rows of old names and
+            // other spellings ("Republic of Moldova", "Cape Verde"), which have no page of their own.
+            ArrayList<Geolocale> geolocales = GeolocaleMgr.getValidGeolocales("country");
+            if (geolocales == null) geolocales = new ArrayList<>();   // start-up: the places are not loaded yet
+            java.util.Collections.sort(geolocales);
             request.setAttribute("overviews", geolocales);
             return mapping.findForward("countries");
         }  

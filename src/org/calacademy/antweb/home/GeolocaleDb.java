@@ -976,6 +976,22 @@ select g.bioregion from geolocale where name in ('Comoros', 'Ethiopia', 'Macaron
 
 // ------------- Populate Geolocale_Taxon -----------------------
 
+    /**
+     * Sets specimen_count, image_count and imaged_specimen_count of the country rows that are not valid to 0, and
+     * returns how many rows it changed. Such a row is an old name or another spelling of a valid country
+     * (valid_name): no specimen is stored under it and no count job visits it, so a number it once got stayed
+     * for good (28 Dec 2026: 8 rows with 115,733 specimens, "Republic of Moldova 25,944" on the countries page).
+     * Brian Fisher, 2026-12-28, D-737. The row itself stays: old names keep leading to the right country.
+     */
+    public int clearCountsOfNotValidCountries() throws SQLException {
+        String dml = "update geolocale set specimen_count = 0, image_count = 0, imaged_specimen_count = 0"
+            + " where georank = 'country' and (is_valid = 0 or is_valid is null)"
+            + " and (coalesce(specimen_count, 0) <> 0 or coalesce(image_count, 0) <> 0 or coalesce(imaged_specimen_count, 0) <> 0)";
+        try (Statement stmt = getConnection().createStatement()) {
+            return stmt.executeUpdate(dml);
+        }
+    }
+
     /*
     Note that Geolocale are handled differently from Museums.  Taxa in the geolocales on the
     subregion level are stored in the geolocale_taxon table.
@@ -994,6 +1010,10 @@ select g.bioregion from geolocale where name in ('Comoros', 'Ethiopia', 'Macaron
 
       s_log.info("updateCounts() Countries...");
       updateCountryCounts();
+
+      // country rows that are not valid (old names, aliases) are counted by nobody: their old numbers go (D-737)
+      int cleared = clearCountsOfNotValidCountries();
+      if (cleared > 0) LogMgr.appendLog("compute.log", "  Counts of " + cleared + " country rows that are not valid set to 0", true);
 
       s_log.info("updateCounts() Subregions...");
       updateSubregionCounts();
