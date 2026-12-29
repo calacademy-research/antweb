@@ -54,6 +54,12 @@ public class Locality {
         this.elevation = elevation;
     }
 
+    private boolean foundByName = false;
+
+    /** Found by its name, not its code: the page's numbers are of every locality of that name (LocalityDb.getLocalityByName). */
+    public boolean isFoundByName() { return foundByName; }
+    public void setFoundByName(boolean foundByName) { this.foundByName = foundByName; }
+
     /** The locality's specimens that are not red-flagged (LocalityDb). */
     public int getSpecimenCount() { return specimenCount; }
     public void setSpecimenCount(int specimenCount) { this.specimenCount = specimenCount; }

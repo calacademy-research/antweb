@@ -42,7 +42,9 @@ public class LocalityDb extends AntwebDb {
     
     public Locality getLocalityByName(String name) throws SQLException {
       String clause = "sp.localityname = " + DBUtil.sqlLiteral(name);
-      return getLocality(clause);
+      Locality locality = getLocality(clause);
+      if (locality != null) locality.setFoundByName(true);
+      return locality;
     }     
     
     public Locality getLocality(String clause) throws SQLException {

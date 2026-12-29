@@ -323,10 +323,10 @@ public final class SpecimenShow {
     }
 
     /** The advanced search for the specimens of a collection code (exact match): map, images and download are there. */
-    public static String collectionSearchHref(String domainApp, String collectionCode) {
+    public static String collectionSearchHref(String domainApp, String collectionCode, String redFlagOption) {
         String quoted = "\"" + (collectionCode == null ? "" : collectionCode.replace("\"", "")) + "\"";
         return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
-            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
+            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8) + "&redFlagOption=" + redFlagOption;
     }
 
     /**

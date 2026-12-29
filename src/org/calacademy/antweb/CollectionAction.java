@@ -96,6 +96,7 @@ public final class CollectionAction extends AntwebAction {
               return mapping.findForward("message");
 			}			
 			
+            collection.leaveOutRedFlagged();   // D-NUM-6: never counted or listed; the page says how many
             session.setAttribute("advancedSearchResults", collection);
             session.removeAttribute("advancedSearchPaging");  // the Download Data box reads this collection, not an earlier search
             //session.setAttribute("activeSession", new Object());

@@ -159,14 +159,16 @@
    // (D-571, D-NUM-6), and the line under them says how many, with a link that shows them. A locality with red-flagged
    // specimens only opens its searches with them, never an empty list.
    if (!HttpUtil.isBot(request)) {
+     // Found by its name, the page counts every locality of that name: its searches go by the name too.
+     String codeSearched = locality.isFoundByName() ? null : locality.getLocalityCode();
      String redFlagOption = locality.getSpecimenCount() == 0 && locality.getRedFlagged() > 0 ? org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE : org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE;
-     String speciesSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "species", redFlagOption);
-     String specimenSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "specimen", redFlagOption);
+     String speciesSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), codeSearched, locality.getLocalityName(), "species", redFlagOption);
+     String specimenSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), codeSearched, locality.getLocalityName(), "specimen", redFlagOption);
      if (specimenSearchUrl != null) {
        out.println("<br><br><b><a rel='nofollow' href='" + Html.escAttr(speciesSearchUrl) + "'>Show All Species</a></b>");
        out.println(" | <b><a rel='nofollow' href='" + Html.escAttr(specimenSearchUrl) + "'>Show All Specimens</a></b>");
        if (locality.getRedFlagged() > 0) {
-         String withRedFlagged = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "specimen", org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE);
+         String withRedFlagged = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), codeSearched, locality.getLocalityName(), "specimen", org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE);
          out.println("<p id=\"red_flags_not_shown\">" + Html.esc(org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown(locality.getRedFlagged()))
            + " <a rel='nofollow' href='" + Html.escAttr(withRedFlagged) + "'>" + org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink(locality.getRedFlagged()) + "</a>.</p>");
        }
