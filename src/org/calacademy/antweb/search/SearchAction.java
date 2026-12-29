@@ -800,6 +800,7 @@ public final class SearchAction extends DispatchAction {
         CompareImages namesSwitch = new CompareImages(null);
         namesSwitch.setNames(options.names, namesCounts);
         if (namesSwitch.getNamesCounts() != null && !"1".equals(request.getParameter("ticked"))) request.setAttribute("namesSwitch", namesSwitch);
+        if (request.getAttribute("namesSwitch") != null) request.setAttribute("fieldGuideEntries", ResultCounts.fieldGuideEntries(taxaOfSearch));
         request.setAttribute("fieldGuideCasteNotes", casteNotes);
 
         request.setAttribute("fieldGuide", fieldGuide);

@@ -96,6 +96,9 @@
      plain text on the same line how to see the species without images (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
 <div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p><%@ include file="/search/namesSwitch.jsp" %></div>
+<%       if (request.getAttribute("fieldGuideEntries") != null) { %>
+<p id="fg_entries" style="clear:both; margin:4px 0 0; font-size:13px; color:#555;"><%= Html.esc((String) request.getAttribute("fieldGuideEntries")) %></p>
+<%       } %>
 <%     } %>
 <div id="fg_options" class="result_controls">
   <span id="fg_images"><span class="fourth_switch"><a id="fg_imaged" rel="nofollow" role="button" aria-pressed="<%= fgOptions.imagedOnly %>"<%= fgOptions.imagedOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.IMAGED_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.imaged(!fgOptions.imagedOnly).query(fgQuery)) %>"><%= FieldGuideOptions.IMAGED_LABEL %></a></span></span>
