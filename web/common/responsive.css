@@ -952,7 +952,9 @@ body #adv_try_new { clear: both; }
        (reviewers of the release of 27 Dec 2026). */
     body #map_links a { display: inline-block; padding: 8px 10px; margin: 0 2px 6px 0; border: 1px solid #b8c0c4; border-radius: 4px; }
     /* "82 specimens here, 140 images in AntWeb" was cut at "140 image..." */
-    body .tile_counts { white-space: normal; line-height: 14px; }
+    body .tile_counts { white-space: normal; line-height: 12px; }
+    /* both lines inside the 30 px strip: the second one was cut by the tile's edge (reviewers, 28 Dec 2026) */
+    body .data_left:has(.tile_counts) { padding-top: 3px; padding-bottom: 0; }
     /* the whole hint in the search box: "Search a name, place or specimen co" */
     body .smart_box_input::placeholder { font-size: 13px; }
 }

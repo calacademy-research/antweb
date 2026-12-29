@@ -180,8 +180,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (119)
+### places (120)
 
+- D-734 · 2026-12-28 · current · Madagascar's page text: today's numbers, endemism of the native species, and 485 curated morphospecies "many of which may be undescribed species", no estimate.
 - D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
 - D-045 · 2026-10-20 · current · Every number on a page carries its definition on the page.
@@ -6555,6 +6556,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** A correction meant for about a hundred specimens had changed about 3,000. A place that is not on the label is not by itself an error.
 - **Status:** current
 - **Applied:** data in TaxonWorks, no code; the work is done in the chats for type specimens and for georeferencing; recorded in: chat of 2026-12-28
+
+### D-734 · 2026-12-28 11:36 · places
+
+- **Decision:** The text (Contents) of Madagascar's page gives today's numbers: 869 valid species and subspecies, 829 of them native, 731 of these (88%) endemic, 40 introduced. The number of morphospecies is not given as an estimate of undescribed species: "AntWeb also lists 485 curated morphospecies from Madagascar, many of which may be undescribed species."
+- **Brian's words:** "yes update like this: As of December 2026, 869 valid species …" (06:36); "perfect: "AntWeb also lists 485 curated morphospecies from Madagascar, many of which may be undescribed species."" (11:36); "just replace: a recent with the" (11:44)
+- **Reason:** The older text said 96% endemic. Its morning version, "estimated to be more than 485 undescribed species", disagreed with How AntWeb counts (D-732): a count of morphospecies is no estimate of species.
+- **Status:** current
+- **Applied:** page text on production, 28 December 06:39, 11:36 and 11:45, older texts in the page's history; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

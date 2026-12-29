@@ -141,7 +141,7 @@
     final java.util.Set<String> keyShownOnly = isOnlyShowUnImaged ? unimagedNames : null;
     if (overview != null && children.stream().anyMatch(c -> c != null && c.getTaxonSet() != null && !c.getTaxonSet().exists()
         && (keyShownOnly == null || keyShownOnly.contains(c.getTaxonName())))) { %>
-  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here, not on the list
+  &nbsp; <img src="<%= keyImg %>yellow_ant.png" width="11" height="12" alt=""> added from specimens collected here
 <% } %>
 <% if (!isMuseum) { %>
   &nbsp; Source: <%= org.calacademy.antweb.ListView.sourceIconHtml(org.calacademy.antweb.ListView.SOURCE_SPECIMEN) %> specimen
