@@ -90,7 +90,8 @@ def test_image_comparison_of_a_genus(curator, genus_page):
     r = fetch(old, session=curator)
     assert_ok(r, old)
     assert "/images.do?" in r.url and "pr=d" not in r.url, f"{old}: went to {r.url}"
-    assert 'id="overview_of_all_heading"' not in r.text and 'name="chosen"' not in r.text, f"{old}: the old page is back"
+    # (the Images tab has hidden fields named "chosen" too, so they do not tell the pages apart)
+    assert 'id="overview_of_all_heading"' not in r.text, f"{old}: the old page is back"
 
 
 @needs("noupload")
