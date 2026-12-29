@@ -35,6 +35,8 @@ public class Locality {
     private String elevation = "";
     private ArrayList<Collection> collections = new ArrayList<>();
     private String other="";
+    private int specimenCount = 0;   // the locality's specimens that are not red-flagged (D-NUM-6)
+    private int redFlagged = 0;      // its red-flagged specimens: not counted, the page says how many
 
     protected String localityNotes = "";
     protected String elevationMaxError = "";
@@ -51,6 +53,20 @@ public class Locality {
     public void setElevation(String elevation) {
         this.elevation = elevation;
     }
+
+    private boolean foundByName = false;
+
+    /** Found by its name, not its code: the page's numbers are of every locality of that name (LocalityDb.getLocalityByName). */
+    public boolean isFoundByName() { return foundByName; }
+    public void setFoundByName(boolean foundByName) { this.foundByName = foundByName; }
+
+    /** The locality's specimens that are not red-flagged (LocalityDb). */
+    public int getSpecimenCount() { return specimenCount; }
+    public void setSpecimenCount(int specimenCount) { this.specimenCount = specimenCount; }
+
+    /** The locality's red-flagged specimens, which no number of its page counts (LocalityDb). */
+    public int getRedFlagged() { return redFlagged; }
+    public void setRedFlagged(int redFlagged) { this.redFlagged = redFlagged; }
 
     public String getOther() {
         return other;

@@ -64,8 +64,13 @@ public final class CountCheckAction extends AntwebAction {
             // Read the latest job and its report once: a job finishing in between could change or drop them.
             int latest = CountCheckJob.latest();
             String latestReport = latest > 0 ? CountCheckJob.report(latest) : null;
-            if (!"1".equals(request.getParameter("run")) && latestReport != null) {
-                request.setAttribute("html", runLink(domainApp) + "<p>Latest check: job " + latest + ".</p>" + latestReport);
+            // A plain visit only shows: the latest report, or (none kept, as after a restart) that there is none. It
+            // never starts a check (28 Dec 2026: a visit of the Curate page's link started one on production).
+            if (!startsACheck(request.getParameter("run"))) {
+                request.setAttribute("html", runLink(domainApp) + (latestReport != null ? "<p>Latest check: job " + latest + ".</p>" + latestReport
+                    : "<p id=\"count-check-none\">No report of a check is kept (the reports of the last " + CountCheckJob.KEEP
+                      + " checks are kept, none after a restart of the site). The daily update runs the check each morning; "
+                      + "&ldquo;Run the check now&rdquo; starts one, which takes some minutes and only reads.</p>"));
                 return mapping.findForward("success");
             }
             int seconds = CountCheckJob.SECONDS;
@@ -232,6 +237,11 @@ public final class CountCheckAction extends AntwebAction {
         else if (g.isCountedFromCountries()) return CountCheck.Place.region("" + g.getId(), g.getName() + " (" + g.getGeorank() + ")");
         else if (!Georank.COUNTRY.equals(g.getGeorank())) return null;
         return new CountCheck.Place(CountCheck.GEOLOCALE, "" + g.getId(), g.getName(), column, g.getName());
+    }
+
+    /** Only the link "Run the check now" (run=1) starts a check; a plain visit never does. */
+    public static boolean startsACheck(String run) {
+        return "1".equals(run);
     }
 
     static String runLink(String domainApp) {

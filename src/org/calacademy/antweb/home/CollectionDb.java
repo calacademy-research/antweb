@@ -41,6 +41,7 @@ public class CollectionDb extends AntwebDb {
             + ", sp.decimal_latitude, sp.decimal_longitude, sp.elevation, sp.elevationmaxerror, sp.latlonmaxerror, sp.localitynotes"
             + ", ant_group.name as groupname, ownedby"
                 
+            + ", max(if(" + SpecimenDb.redFlagged("sp") + ", 1, 0)) as redflagged"
             + ", count(image.image_of_id) as images " 
             // the label images among them (ImageCounts: images of the ant and labels are shown apart)
             + ", sum(if(lower(trim(coalesce(image.shot_type, ''))) = 'l', 1, 0)) as labelcount "
@@ -114,6 +115,7 @@ public class CollectionDb extends AntwebDb {
                 ResultItem resultItem = Collection.makeResultItem(rset);
                 //A.log("getCollection() add rset:" + rset + " resultItem:" + resultItem);
                 resultsList.add(resultItem);
+                if (rset.getInt("redflagged") == 1) collection.addRedFlagged(resultItem.getCode());
               }
             }
         } catch (SQLException e1) {

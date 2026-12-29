@@ -449,4 +449,16 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Field Guide for Species of Genus Mystrium in Comoros - AntWeb", TaxonPages.fieldGuideTitle("for Species of Genus Mystrium  in Comoros"));
         assertEquals("Field Guide - AntWeb", TaxonPages.fieldGuideTitle(null));
     }
+    public void testTheOldOverviewGoesToTheImagesTab() {
+        // D-739 (Brian Fisher, 29 Dec 2026): the old address opens the Images tab of the same taxon
+        assertEquals("images.do?subfamily=dorylinae&genus=eburopone&rank=genus",
+                TaxonPages.imagesTabOfOldOverview("subfamily=dorylinae&genus=eburopone&rank=genus&pr=d"));
+        assertEquals("images.do?genus=mystrium&rank=genus&countryName=Madagascar",
+                TaxonPages.imagesTabOfOldOverview("pr=i&genus=mystrium&rank=genus&countryName=Madagascar"));
+        assertEquals("images.do", TaxonPages.imagesTabOfOldOverview(null));
+        assertTrue(TaxonPages.oldOverviewGoesToImagesTab(null, null));
+        assertTrue(TaxonPages.oldOverviewGoesToImagesTab(null, new String[0]));
+        assertFalse(TaxonPages.oldOverviewGoesToImagesTab("h", null));           // the old one-view page
+        assertFalse(TaxonPages.oldOverviewGoesToImagesTab(null, new String[] {"a"}));
+    }
 }

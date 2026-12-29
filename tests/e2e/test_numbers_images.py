@@ -432,17 +432,20 @@ def test_browse_imaged_count_equals_the_children_with_pictures():
 
 
 def test_comparison_has_one_box_per_child_with_pictures():
-    """Row 60: getComparison.do lists one name per child with pictures = the children of images.do's All view (a
-    tick box each until 2026-12-21, when the old Compare Selected tool was removed)."""
+    """Row 60: getComparison.do listed one name per child with pictures = the children of images.do's All view. Since
+    29 Dec 2026 (D-739) the address is redirected to the Images tab, so what it shows must BE that view: the same
+    children as images.do's All view."""
     wrong, checked = [], []
     for p, g in each_genus():
-        html = ns.fetch("/getComparison.do?" + g["params"] + "&statusSet=all")
+        # the same choices as images_all above (every child on one page, View: All): the redirect keeps them
+        html = fetch_all_view("/getComparison.do?" + g["params"] + "&statusSet=all&imgPage=all")
         if html is None or not g["images_all"] or VISITOR_CUT in html:
             continue
-        boxes = len(re.findall(r'<div class="ratio_name">', html))
-        shown = len(all_view_children(g["images_all"]))
-        if boxes != shown:
-            wrong.append(f"{g['where']}: getComparison.do {boxes} children, images.do All view {shown} children with pictures")
+        if 'id="overview_of_all_heading"' in html:
+            wrong.append(f"{g['where']}: getComparison.do still shows the old page")
+        elif all_view_children(html) != all_view_children(g["images_all"]):
+            wrong.append(f"{g['where']}: getComparison.do {len(all_view_children(html))} children,"
+                         f" images.do All view {len(all_view_children(g['images_all']))} children with pictures")
         checked.append(g["where"])
     if not checked:
         pytest.skip("no comparison page read " + ns.day_note())

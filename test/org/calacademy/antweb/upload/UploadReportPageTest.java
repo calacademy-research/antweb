@@ -768,4 +768,19 @@ public class UploadReportPageTest extends TestCase {
             java.nio.file.Files.writeString(dir.resolve(e.getKey() + "-before.html"), oldPage(e.getValue()));
         }
     }
+
+    /** After records broken over two lines the report's number (a broken record counts once) is not the line the link opens:
+     *  both are said (28 Dec 2026, Vi\u00e7osa: 9373 opened line 9380). */
+    public void testALineNumberThatDiffersFromTheLineOpenedSaysBoth() {
+        MessageMgr.ReportRow r = new MessageMgr.ReportRow();
+        r.lines.add(new int[] {926, 926});
+        r.lines.add(new int[] {9380, 9373});
+        r.lineCount = 2;
+        UploadReportPage.Facts f = new UploadReportPage.Facts();
+        f.uploadFileName = "x.txt";
+        String links = UploadReportPage.lineLinks(r, f, APP);
+        assertTrue(links, links.contains("title=\"This line as uploaded\">926</a>, "));
+        assertTrue(links, links.contains("line=9380\" title=\"This line as uploaded; a record broken over two lines counts as one in the number 9373\">9373 (opens as line 9380)</a>"));
+    }
+
 }

@@ -71,7 +71,8 @@ def _rows(text):
     rows = []
     for taxon, place_key, state, inner in ROW.findall(text):
         cells = inner.split("<td")
-        codes = re.findall(r"/specimen\.do\?code=([^\"&]+)\"", cells[6]) if len(cells) > 6 else []
+        # the 7th cell: species, answer (beside the species since 28 Dec 2026), country, bioregion, coordinates, specimens, codes
+        codes = re.findall(r"/specimen\.do\?code=([^\"&]+)\"", cells[7]) if len(cells) > 7 else []
         rows.append({"taxon": unescape(taxon), "place": unescape(place_key), "state": state,
                      "codes": [unescape(c).lower() for c in codes], "html": inner})
     return rows
