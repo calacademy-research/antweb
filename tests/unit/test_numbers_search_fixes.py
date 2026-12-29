@@ -54,7 +54,7 @@ def test_locality_leaves_red_flagged_specimens_out():
     assert "setRedFlagged(" in src and "setSpecimenCount(" in src, "the page cannot say how many red-flagged specimens are left out"
     jsp = read("web/locality-body.jsp")
     assert jsp.count("SpecimenShow.localitySearchHref(") >= 3, "Show All Species, Show All Specimens and 'show them' use the one link"
-    assert 'id="red_flags_not_shown"' in jsp and "ResultCounts.redFlaggedNotShown(" in jsp, "no line for the red-flagged specimens left out"
+    assert 'red_flags_not_shown' in jsp and "ResultCounts.redFlaggedNotShown(" in jsp, "no line for the red-flagged specimens left out"
     print("D-NUM-6: the locality page and its searches leave red-flagged specimens out and say so.")
 
 

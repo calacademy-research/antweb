@@ -66,6 +66,7 @@ public class LocalityDb extends AntwebDb {
         ResultSet localityRset=null;
         Statement locStmt = getConnection().createStatement();
         Statement colStmt = null;
+        Statement totalStmt = null;
         localityRset = locStmt.executeQuery(localityQuery);
 
         try { 
@@ -130,7 +131,8 @@ public class LocalityDb extends AntwebDb {
 				+ ", min(sp.datecollectedstart) as datecollectedstart, max(sp.datecollectedend) as datecollectedend"
 				+ ", count(*) as specimens"   // the Specimens column of the page's table (2026-12-21): no query per row
 				+ " from specimen as sp "
-				+ " where " + clause + " and sp.collectioncode is not null and sp.collectioncode != ''"
+				// red-flagged specimens never count (D-NUM-6; 28 Dec 2026: 464 here, 461 in the list of localities)
+				+ " where " + clause + " and " + SpecimenDb.notRedFlagged("sp") + " and sp.collectioncode is not null and sp.collectioncode != ''"
 				+ " group by sp.collectioncode order by sp.collectioncode";
 			  ResultSet collectionRset = null;
 			  colStmt = getConnection().createStatement();
@@ -142,10 +144,19 @@ public class LocalityDb extends AntwebDb {
 					locality.getCollections().add(collection.makeCollectionFromRset(collectionRset));
 				}
 			  }
+			  // How many are counted, and how many red-flagged ones are not: the page says so (web/locality-body.jsp).
+			  totalStmt = getConnection().createStatement();
+			  ResultSet totalRset = totalStmt.executeQuery("select count(*) as specimens"
+				+ ", coalesce(sum(if(" + SpecimenDb.redFlagged("sp") + ", 1, 0)), 0) as redflagged from specimen as sp where " + clause);
+			  if (totalRset.next()) {
+				locality.setRedFlagged(totalRset.getInt("redflagged"));
+				locality.setSpecimenCount(totalRset.getInt("specimens") - totalRset.getInt("redflagged"));
+			  }
            }        
         } finally {
           locStmt.close();            
           if (colStmt != null) colStmt.close();
+          if (totalStmt != null) totalStmt.close();
         }
 
         return locality;

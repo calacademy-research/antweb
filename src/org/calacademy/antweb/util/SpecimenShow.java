@@ -329,6 +329,20 @@ public final class SpecimenShow {
             + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
     }
 
+    /**
+     * The advanced search for a locality's specimens (resultRank specimen or species): by its code, without one by its
+     * name; null with neither. redFlagOption: SpecimenDb.FLAG_EXCLUDE leaves red-flagged specimens out as every view
+     * does (D-571; without the option an address runs as it did and lists them), FLAG_INCLUDE shows them.
+     */
+    public static String localitySearchHref(String domainApp, String localityCode, String localityName, String resultRank, String redFlagOption) {
+        boolean byCode = localityCode != null;
+        if (!byCode && localityName == null) return null;
+        String field = byCode ? "localityCode" : "localityName";
+        return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
+            + "&" + field + "SearchType=equals&" + field + "=" + URLEncoder.encode("\"" + (byCode ? localityCode : localityName) + "\"", StandardCharsets.UTF_8)
+            + "&resultRank=" + resultRank + "&redFlagOption=" + redFlagOption;
+    }
+
     /** The dates of a collection as stored (ISO): the start, "start to end" when the end is another day, "" for none. */
     public static String dateRange(String start, String end) {
         String s = start == null ? "" : start.trim();

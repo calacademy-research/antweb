@@ -2,7 +2,7 @@
      name, bioregion, museum, country, island or adm1 (linked to their pages), coordinates (0, 0 shown as none),
      elevation, errors and notes; Show All Species and Show All Specimens links to the advanced search by locality
      code, else name (not for bots); the small map (maps/googleMapInclude.jsp, locality.getMap()); and one row per
-     collection code, linked to collection.do. Docs: docs/flows/places.md, docs/numbers.md row 66. Tests:
+     collection code, linked to collection.do; red-flagged specimens are not counted, and a line says how many (D-NUM-6). Docs: docs/flows/places.md, docs/numbers.md row 66. Tests:
      tests/e2e/test_specimen_pages.py::test_locality_page_lists_the_specimens_collection, test_numbers_search.py::
      test_locality_collections_equal_the_codes_of_its_specimens. --%><%@ page language="java" %>
 <%@ page import = "java.util.ResourceBundle" %>
@@ -153,23 +153,24 @@
 		<% } %>
 
 <% 
-   // Show All Species advanced search link.
+   // Show All Species and Show All Specimens.
 
-// &localityNameSearchType=contains&localityName=Ambr
-   
-   // The Show All Specimen advanced search link.
+   // The searches of this locality (SpecimenShow.localitySearchHref): red-flagged specimens stay out, as in every view
+   // (D-571, D-NUM-6), and the line under them says how many, with a link that shows them. A locality with red-flagged
+   // specimens only opens its searches with them, never an empty list.
    if (!HttpUtil.isBot(request)) {
-     if (locality.getLocalityCode() != null) {
-		 String specimenSearchUrl = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&localityCodeSearchType=equals&localityCode=" + java.net.URLEncoder.encode("\"" + locality.getLocalityCode() + "\"", java.nio.charset.StandardCharsets.UTF_8);
-		 String speciesSearchUrl = specimenSearchUrl + "&resultRank=species";	 
-		 out.println("<br><br><b><a rel='nofollow' href='" + AntwebProps.getDomainApp() + speciesSearchUrl + "'>Show All Species</a></b>");     
-		 out.println(" | <b><a rel='nofollow' href='" + AntwebProps.getDomainApp() + specimenSearchUrl + "'>Show All Specimens</a></b>");     
-	   } else if (locality.getLocalityName() != null) {
-		 String specimenSearchUrl = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&localityNameSearchType=equals&localityName=" + java.net.URLEncoder.encode("\"" + locality.getLocalityName() + "\"", java.nio.charset.StandardCharsets.UTF_8);
-		 String speciesSearchUrl = specimenSearchUrl + "&resultRank=species";
-		 out.println("<br><br><b><a rel='nofollow' href='" + AntwebProps.getDomainApp() + speciesSearchUrl + "'>Show All Species</a></b>");     
-		 out.println(" | <b><a rel='nofollow' href='" + AntwebProps.getDomainApp() + specimenSearchUrl + "'>Show All Specimens</a></b>");        
-	   }
+     String redFlagOption = locality.getSpecimenCount() == 0 && locality.getRedFlagged() > 0 ? org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE : org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE;
+     String speciesSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "species", redFlagOption);
+     String specimenSearchUrl = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "specimen", redFlagOption);
+     if (specimenSearchUrl != null) {
+       out.println("<br><br><b><a rel='nofollow' href='" + Html.escAttr(speciesSearchUrl) + "'>Show All Species</a></b>");
+       out.println(" | <b><a rel='nofollow' href='" + Html.escAttr(specimenSearchUrl) + "'>Show All Specimens</a></b>");
+       if (locality.getRedFlagged() > 0) {
+         String withRedFlagged = SpecimenShow.localitySearchHref(AntwebProps.getDomainApp(), locality.getLocalityCode(), locality.getLocalityName(), "specimen", org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE);
+         out.println("<p id=\"red_flags_not_shown\">" + Html.esc(org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown(locality.getRedFlagged()))
+           + " <a rel='nofollow' href='" + Html.escAttr(withRedFlagged) + "'>" + org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink(locality.getRedFlagged()) + "</a>.</p>");
+       }
+     }
    }
    %>
 
@@ -205,7 +206,7 @@
 	<br /><br />
 	<% if (locality.getCollections().size() < 1) { %>
 
-	No collection codes are recorded for the specimens of this locality.
+	<%= locality.getSpecimenCount() == 0 && locality.getRedFlagged() > 0 ? "All specimens of this locality are red-flagged; they are not counted." : "No collection codes are recorded for the specimens of this locality." %>
 
 	<% } else {
 	  String pluralStr = (locality.getCollections().size() > 1) ? "s" : "";
