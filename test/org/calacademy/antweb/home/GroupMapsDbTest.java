@@ -31,7 +31,9 @@ public class GroupMapsDbTest extends TestCase {
             System.getenv().getOrDefault("ANTWEB_TEST_DB_PASSWORD", "CHANGE_ME"));
         try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select count(*) from object_map")) {
             if (r.next() && r.getInt(1) > 100) fail("object_map holds " + r.getInt(1) + " rows: not a test database");
-        } catch (SQLException noTable) { /* made below */ }
+        } catch (SQLException e) {
+            if (e.getErrorCode() != 1146) throw e;   // 1146: no such table, made below
+        }
         exec("drop table if exists object_map");
         exec("create table object_map (id int NOT NULL AUTO_INCREMENT, geolocale_id int, museum_code varchar(30), group_id int,"
             + " google_map_function mediumtext, title text, subtitle text, info text, PRIMARY KEY (id))");
@@ -41,6 +43,7 @@ public class GroupMapsDbTest extends TestCase {
 
     @Override
     protected void tearDown() throws Exception {
+        if (!connection.getAutoCommit()) { connection.rollback(); connection.setAutoCommit(true); }
         exec("drop table if exists object_map");
         connection.close();
     }
@@ -60,5 +63,47 @@ public class GroupMapsDbTest extends TestCase {
             }
         }.genStoredGroupObjectMaps();
         assertEquals("[1, 8, 57]", made.toString());
+    }
+
+    private int count(String where) throws SQLException {
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select count(*) from object_map where " + where)) {
+            r.next();
+            return r.getInt(1);
+        }
+    }
+
+    /** Set 5 runs in one transaction: a group whose map fails after its old row was deleted keeps the old row. */
+    public void testAGroupThatFailsAfterTheDeleteKeepsItsMap() throws SQLException {
+        connection.setAutoCommit(false);
+        new ObjectMapDb(connection) {
+            @Override
+            public void genGroupObjectMap(int groupId) throws SQLException {
+                exec("delete from object_map where group_id = " + groupId);
+                if (groupId == 8) throw new SQLException("the insert fails");
+                exec("insert into object_map (group_id, title) values (" + groupId + ", 'new')");
+            }
+        }.genStoredGroupObjectMaps();
+        connection.rollback();   // what is not saved by now is lost
+        assertEquals("the old rows of group 8", 2, count("group_id = 8 and title is null"));
+        assertEquals("the other groups have their new map", 2, count("group_id in (1, 57) and title = 'new'"));
+        connection.setAutoCommit(true);
+    }
+
+    /** A deadlock rolls back the whole transaction in MySQL: the country and museum maps made before must be saved by then. */
+    public void testADeadlockInAGroupDoesNotUndoTheMapsMadeBefore() throws SQLException {
+        connection.setAutoCommit(false);
+        exec("update object_map set title = 'made this morning' where geolocale_id = 7");
+        new ObjectMapDb(connection) {
+            @Override
+            public void genGroupObjectMap(int groupId) throws SQLException {
+                if (groupId == 8) {
+                    connection.rollback();   // what the server does to the victim of a deadlock
+                    throw new SQLException("Deadlock found when trying to get lock", "40001");
+                }
+            }
+        }.genStoredGroupObjectMaps();
+        connection.rollback();
+        assertEquals(1, count("geolocale_id = 7 and title = 'made this morning'"));
+        connection.setAutoCommit(true);
     }
 }
