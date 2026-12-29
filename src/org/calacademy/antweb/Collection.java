@@ -38,8 +38,7 @@ public class Collection extends AdvancedSearchResults {
     /** How many of the collection's specimens are red-flagged. */
     public int getRedFlagged() { return redFlagged.size(); }
 
-    /** The page lists and counts no red-flagged specimen (D-NUM-6) and says how many there are; the map of the collection
-     *  (BigMapAction, which does not call this) keeps them. */
+    /** The page lists and counts no red-flagged specimen (D-NUM-6) and says how many there are. */
     public void leaveOutRedFlagged() {
         specimenResults.getResults().removeIf(item -> redFlagged.contains(item.getCode()));
     }

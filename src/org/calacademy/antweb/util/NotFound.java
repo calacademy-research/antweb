@@ -129,7 +129,8 @@ public final class NotFound {
         String museum = museumCode == null ? "" : "<p id=\"not_found_museum\">" + Html.esc(museumCode) + " is the code of a museum: <a href=\""
             + Html.escAttr(SpecimenShow.museumHref(domainApp, museumCode)) + "\">" + Html.esc(museumName == null || museumName.isBlank() ? museumCode : museumName) + "</a>.</p>";
         String localities = domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&localityNameSearchType=contains&localityName="
-            + java.net.URLEncoder.encode(t, java.nio.charset.StandardCharsets.UTF_8) + "&resultRank=specimen&redFlagOption=exclude&output=localities";
+            + java.net.URLEncoder.encode(t.contains(",") ? "\"" + t + "\"" : t, java.nio.charset.StandardCharsets.UTF_8)   // unquoted, a comma separates two names
+            + "&resultRank=specimen&redFlagOption=exclude&output=localities";
         return museum + "<p id=\"not_found_locality\">The search box finds names of ants, countries, regions and their provinces, and specimen codes. For a locality: <a rel=\"nofollow\" href=\""
             + Html.escAttr(localities) + "\">search the localities with " + Html.esc(t) + " in their name</a>.</p>";
     }
