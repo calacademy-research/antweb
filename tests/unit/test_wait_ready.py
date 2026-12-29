@@ -36,6 +36,16 @@ def test_the_review_of_this_head():
     assert w.review([CLEAN.replace("### No blocking issues", "### Should fix\n- a point")], HEAD) == "unclear", "a review without a verdict starts no run"
 
 
+def test_only_the_review_workflow_can_write_a_review():
+    by = lambda who, text: {"author": who, "body": text}
+    assert w.review([by("github-actions[bot]", CLEAN)], HEAD) == "clean"
+    assert w.review([by("somebody", CLEAN)], HEAD) == "none", "a person's comment with the review's marks is no review"
+    blocked = CLEAN.replace("### No blocking issues", "### Blocking\n- a fault")
+    assert w.review([by("github-actions[bot]", blocked), by("somebody", CLEAN)], HEAD) == "blocks"
+    code = open(os.path.join(ROOT, "tools", "release", "wait_ready.py"), encoding="utf-8").read()
+    assert "{author: .user.login, body: .body}" in code
+
+
 def test_the_newest_review_of_a_head_decides():
     blocked = CLEAN.replace("### No blocking issues", "### Blocking\n- a fault")
     assert w.review([blocked, CLEAN], HEAD) == "clean", "the review was run again and is clean now"

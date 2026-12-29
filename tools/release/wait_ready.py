@@ -24,6 +24,7 @@ SETTLE_SECONDS = 240      # the site loads its caches after a deploy
 # A line that opens with "Blocking" at any heading level, in bold, or after "Part 4 of 4:"; "No blocking issues" is not one.
 BLOCKS = re.compile(r"^\s*(#+\s*|\*\*)?((part \d+ of \d+|review)\s*:\s*)?blocking\b", re.I | re.M)
 NO_BLOCK = re.compile(r"\bno blocking issues\b", re.I)
+REVIEWER = "github-actions[bot]"   # the review workflow posts with the workflow token; a person's comment is no review
 
 
 def must_wait(event, labelled):
@@ -38,6 +39,10 @@ def review(comment_bodies, head):
     script knows is "unclear" and starts no full run."""
     short = head[:7]
     for body in reversed(list(comment_bodies)):
+        if isinstance(body, dict):   # a comment with its author: only the review workflow's own comments count
+            if body.get("author") != REVIEWER:
+                continue
+            body = body.get("body") or ""
         if "claude-review" not in body or "claude-review-stale" in body:
             continue
         if ("Automatic review of " + short) not in body:
@@ -97,7 +102,7 @@ def main():
             # the deploy workflow's own runs of that commit: a list of all runs on staging can leave it out
             runs = json.loads(_api("repos/%s/actions/workflows/deploy-staging.yaml/runs?head_sha=%s&per_page=5" % (repo, staging_sha)))["workflow_runs"]
             # every page of comments, oldest first, one JSON text a line
-            lines = _api("repos/%s/issues/%s/comments?per_page=100" % (repo, pr), "--paginate", "--jq", ".[] | .body | @json")
+            lines = _api("repos/%s/issues/%s/comments?per_page=100" % (repo, pr), "--paginate", "--jq", ".[] | {author: .user.login, body: .body} | @json")
             bodies = [json.loads(line) for line in lines.splitlines() if line.strip()]
             site, rev = staged(commit, runs, head, now), review(bodies, head)
         except Refused as e:
@@ -112,16 +117,17 @@ def main():
         if rev == "blocks":
             print("::error::the code review of %s has a blocking issue: no full run. Fix what is real and push." % head[:7])
             return 1
-        if rev == "unclear":
-            print("::error::the code review of %s has no verdict this script knows (neither a line that opens with Blocking nor the words no blocking issues): no full run. Read the review." % head[:7])
-            return 1
+        # "unclear" (a review of this head without a verdict this script knows) waits like "none": the comment may be
+        # completed; the message at the end says which it was.
         if site == "failed":
             print("::error::the staging deploy of this head failed: no full run")
             return 1
         if site == "ready" and rev == "clean":
             return 0
         if time.time() > until:
-            print("::error::not ready in time (staging is at %s: %s; code review of %s: %s): no full run. Stage the head and ask for the review; a push or adding the label again starts the wait anew." % (staging_sha[:8], site, head[:7], rev))
+            print("::error::not ready in time (staging is at %s: %s; code review of %s: %s): no full run. %s" % (staging_sha[:8], site, head[:7], rev,
+                  "The review has neither a line that opens with Blocking nor the words no blocking issues: read it." if rev == "unclear"
+                  else "Stage the head and ask for the review; a push or adding the label again starts the wait anew."))
             return 1
         time.sleep(30)
 
