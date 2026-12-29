@@ -42,15 +42,31 @@ public class ObjectMapDb extends AntwebDb {
       genStoredGroupObjectMaps();
     }
 
-    /** The groups that have a stored map, each made again; a group that fails is logged and keeps its map. */
+    /**
+     * The groups that have a stored map, each made again. Each group has its own commit and rollback (set 5 is one
+     * transaction): genGroupObjectMap deletes the old row before it writes the new one, so a group that fails is rolled
+     * back and keeps its map; the maps made before are committed first, so a deadlock here (MySQL rolls back the whole
+     * transaction) does not undo them. One line for compute.log. A connection that is gone is thrown: the set fails.
+     */
     public void genStoredGroupObjectMaps() throws SQLException {
-      for (int groupId : storedGroupIds()) {
+      long start = System.currentTimeMillis();
+      boolean inTransaction = !getConnection().getAutoCommit();
+      if (inTransaction) getConnection().commit();
+      ArrayList<Integer> ids = storedGroupIds();
+      ArrayList<Integer> failed = new ArrayList<>();
+      for (int groupId : ids) {
         try {
           genGroupObjectMap(groupId);
+          if (inTransaction) getConnection().commit();
         } catch (SQLException | RuntimeException e) {
+          if (inTransaction) getConnection().rollback();
+          failed.add(groupId);
           s_log.error("genStoredGroupObjectMaps() group " + groupId + " keeps its stored map: " + e);
         }
       }
+      LogMgr.appendLog("compute.log", "  Group maps: " + ids.size() + " stored, "
+          + (failed.isEmpty() ? "none failed" : failed.size() + " FAILED and kept the old map (groups " + failed + ")")
+          + ", in " + (System.currentTimeMillis() - start) / 1000 + " s", true);
     }
 
     /** The ids of the groups with a row in object_map. */
