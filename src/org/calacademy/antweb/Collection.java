@@ -30,6 +30,19 @@ public class Collection extends AdvancedSearchResults {
     private String dateCollectedStart = "";
     private String dateCollectedEnd = "";
     private final SearchResults specimenResults = new SearchResults();
+    private final java.util.Set<String> redFlagged = new java.util.HashSet<>();   // the codes of its red-flagged specimens
+
+    /** One of the collection's specimens is red-flagged (CollectionDb). */
+    public void addRedFlagged(String code) { redFlagged.add(code); }
+
+    /** How many of the collection's specimens are red-flagged. */
+    public int getRedFlagged() { return redFlagged.size(); }
+
+    /** The page lists and counts no red-flagged specimen (D-NUM-6) and says how many there are. */
+    public void leaveOutRedFlagged() {
+        specimenResults.getResults().removeIf(item -> redFlagged.contains(item.getCode()));
+    }
+
     public SearchResults getSpecimenResults() {
       return specimenResults;
     }

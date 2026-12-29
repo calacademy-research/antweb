@@ -455,7 +455,8 @@ public final class OutlierReviewAction extends AntwebAction {
     public static String groupsHtml(Map<Integer, Integer> openByGroup) {
         if (openByGroup == null || openByGroup.isEmpty()) return "";
         String domainApp = AntwebProps.getDomainApp();
-        StringBuilder b = new StringBuilder("<h2>Open places by upload group</h2><table class=\"aw-table\" id=\"possible-outliers-by-group\">"
+        StringBuilder b = new StringBuilder("<h2>Open places by upload group</h2><p>A place with specimens of two groups counts in both, "
+            + "so the groups can add up to more than there are open places.</p><table class=\"aw-table\" id=\"possible-outliers-by-group\">"
             + "<tr><th>Upload group</th><th class=\"aw-num\">Open places</th></tr>");
         for (Map.Entry<Integer, Integer> e : openByGroup.entrySet()) {
             b.append("<tr><td><a href=\"").append(Html.escAttr(domainApp + PATH + "?groupId=" + e.getKey())).append("\">")
@@ -591,9 +592,9 @@ public final class OutlierReviewAction extends AntwebAction {
             b.append(". The first ").append(Formatter.commaFormat(MAX_ROWS)).append(" of ").append(Formatter.commaFormat(total))
              .append(" places are shown below; answer them or narrow the filters to see the others.");
         }
-        b.append("</p><table class=\"aw-table\" id=\"possible-outliers-list\"><tr><th>Species</th><th>Country</th><th>Bioregion</th>")
+        b.append("</p><table class=\"aw-table\" id=\"possible-outliers-list\"><tr><th>Species</th><th>Answer</th><th>Country</th><th>Bioregion</th>")
          .append("<th>Latitude, longitude</th><th class=\"aw-num\">Specimens</th><th>Specimen codes</th><th>Distance to the nearest other record</th>")
-         .append("<th>Nearest record</th>").append(showGroup ? "<th>Group</th>" : "").append("<th>Answer</th></tr>");
+         .append("<th>Nearest record</th>").append(showGroup ? "<th>Group</th>" : "").append("</tr>");
         // the answer's own taxonName is a field of the form: the species filter travels under another name
         String filterFields = filterFields(f, showGroup);
         int n = 0;
@@ -603,7 +604,12 @@ public final class OutlierReviewAction extends AntwebAction {
             b.append("<tr class=\"outlier-row\" data-taxon=\"").append(Html.escAttr(r.taxonName)).append("\" data-place=\"")
              .append(Html.escAttr(r.place)).append("\" data-state=\"").append(r.isOpen() ? "open" : "answered").append("\"><td>")
              .append(speciesHtml(r.taxonName)).append(" <a href=\"")
-             .append(Html.escAttr(mapHref(domainApp, r.taxonName))).append("\">Map</a></td>")
+             .append(Html.escAttr(mapHref(domainApp, r.taxonName))).append("\">Map</a></td>");
+            // the answer beside the species: as the last column its buttons were off the screen (28 Dec 2026)
+            b.append("<td>").append(answerHtml(r, loginName));
+            if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields));
+            else if (showGroup) b.append(reopenHtml(r, domainApp, csrfField, filterFields));
+            b.append("</td>")
              .append("<td>").append(Html.esc(r.country)).append("</td>")
              .append("<td>").append(Html.esc(r.bioregion)).append("</td>")
              .append("<td>").append(coordinates(r)).append("</td>")
@@ -623,10 +629,7 @@ public final class OutlierReviewAction extends AntwebAction {
                 }
                 b.append("</td>");
             }
-            b.append("<td>").append(answerHtml(r, loginName));
-            if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields));
-            else if (showGroup) b.append(reopenHtml(r, domainApp, csrfField, filterFields));
-            b.append("</td></tr>");
+            b.append("</tr>");
         }
         return b.append("</table>").toString();
     }

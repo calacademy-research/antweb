@@ -35,4 +35,21 @@ public class GarbledTextTest extends TestCase {
         assertFalse(GarbledText.is("Smith\u00B7Jones", !GarbledText.isNameColumn("collectedby")));
         assertTrue(GarbledText.is("Panam\u00B7", !GarbledText.isNameColumn("country")));
     }
+
+    /** Brian Fisher, 28 Dec 2026 (D-735): the public report printed whole notes (one a letter of 600 characters) under
+     *  the file's old column name CollXYAccuracy, which reads as a coordinate column. The report shows the damaged
+     *  place with a few words around it, and says what AntWeb reads the column as. */
+    public void testTheReportShowsTheDamagedPlaceNotTheWholeNote() {
+        assertEquals("a short value is shown whole", "Li\u221A\u00AEge", GarbledText.excerpt("Li\u221A\u00AEge", false));
+        String before = "Dear Colleague, I am professor and researcher at the State University of Cear";
+        String after = ", in Fortaleza (Northeast of Brazil). I carry out research into ecoethology and chemical ecology of Brazilian species.";
+        String shown = GarbledText.excerpt(before + "\u201A\u00C4\u00B0" + "x".repeat(300) + " and here Cear\u221A\u00B0" + after, true);
+        assertTrue(shown, shown.length() <= GarbledText.EXCERPT + 2 && shown.startsWith("\u2026") && shown.endsWith("\u2026"));
+        assertTrue(shown, shown.contains("Cear\u221A\u00B0, in Fortaleza") && !shown.contains("Dear Colleague") && !shown.contains("chemical ecology"));
+        String start = GarbledText.excerpt("San Jos\u221A\u00A9 that evening. " + "y".repeat(300), true);
+        assertTrue(start, start.startsWith("San Jos\u221A\u00A9 that evening.") && start.endsWith("\u2026") && start.length() <= GarbledText.EXCERPT + 1);
+        assertEquals("CollXYAccuracy (read as Collection notes)", GarbledText.columnLabel("CollXYAccuracy", "collectionnotes"));
+        assertEquals("Habitat", GarbledText.columnLabel("Habitat", "habitat"));
+        assertEquals("Adm1", GarbledText.columnLabel("Adm1", "adm1"));
+    }
 }

@@ -286,9 +286,20 @@ public class SpecimenShowTest extends TestCase {
     }
 
     public void testACollectionOpensInTheSearch() {
-        String href = SpecimenShow.collectionSearchHref(APP, "BLF1862(01)-11");
+        String href = SpecimenShow.collectionSearchHref(APP, "BLF1862(01)-11", "exclude");
         assertEquals(APP + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
-            + "&collectionCodeSearchType=equals&collectionCode=%22BLF1862%2801%29-11%22", href);
+            + "&collectionCodeSearchType=equals&collectionCode=%22BLF1862%2801%29-11%22&redFlagOption=exclude", href);
+    }
+
+    /** The searches of the locality page: by its code, without one by its name; red-flagged specimens left out as in
+     *  every other view (D-571), or shown (the link "show them"). */
+    public void testALocalityOpensInTheSearchWithoutRedFlaggedSpecimens() {
+        String base = APP + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true";
+        assertEquals(base + "&localityCodeSearchType=equals&localityCode=%22Galoko_520%22&resultRank=specimen&redFlagOption=exclude",
+            SpecimenShow.localitySearchHref(APP, "Galoko_520", "Galoko chain, Mont Galoko", "specimen", "exclude"));
+        assertEquals(base + "&localityNameSearchType=equals&localityName=%22Mont+Galoko%22&resultRank=species&redFlagOption=include",
+            SpecimenShow.localitySearchHref(APP, null, "Mont Galoko", "species", "include"));
+        assertNull(SpecimenShow.localitySearchHref(APP, null, null, "specimen", "exclude"));
     }
 
     public void testDatesOfACollectionStayIso() {

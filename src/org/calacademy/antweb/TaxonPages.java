@@ -324,6 +324,21 @@ public final class TaxonPages {
         return overviewOfAllLabel(nextRank) + (name.isEmpty() ? "" : " of " + name);
     }
 
+    /**
+     * Where the old address of the overview goes (Brian Fisher, 29 Dec 2026, D-739): getComparison.do without a shot
+     * and without ticked names is redirected to the Images tab of the same taxon, "images.do?" + the same query
+     * without pr (the tab the link was on). A request with shot= (the old one-view page) is not redirected.
+     */
+    public static String imagesTabOfOldOverview(String query) {
+        String q = query == null ? "" : query.replaceAll("(^|&)pr=[^&]*", "").replaceFirst("^&", "");
+        return "images.do" + (q.isEmpty() ? "" : "?" + q);
+    }
+
+    /** True for a request of the old overview that the Images tab answers: no shot, no ticked names. */
+    public static boolean oldOverviewGoesToImagesTab(String shot, String[] chosen) {
+        return shot == null && (chosen == null || chosen.length == 0);
+    }
+
     /** The old Map Species / Map Genera (mapComparison.do): "Maps by species", "Maps by genus". */
     public static String mapsByLabel(String nextRank) {
         String one = Rank.getSingularRank(nextRank);
