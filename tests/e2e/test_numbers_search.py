@@ -475,7 +475,7 @@ def _search_pages(query, max_pages=5):
 
 def test_collection_counts_equal_a_search_and_the_api():
     """Row 65: collection.do "N specimens of M species": N = the specimens listed = the search by that collection code
-    (the same specimens); M = the distinct genus + species of their API records, names not identified to genus left
+    (the same specimens), red-flagged ones left out (D-NUM-6); M = the distinct genus + species of their API records, names not identified to genus left
     out (B52)."""
     country, genus, codes = _collections_of_sample()
     wrong, checked = [], []
@@ -486,7 +486,7 @@ def test_collection_counts_equal_a_search_and_the_api():
             continue
         n, species = ns.n(m.group(1)), ns.n(m.group(2) or "0")
         listed = sorted({code_of(chunk) for chunk in re.findall(r'specimen\.do\?name=[^"\'>]+', html)} - {None})
-        pages, total = _search_pages(f"&collectionCodeSearchType=equals&collectionCode={quote_plus(chr(34) + code + chr(34))}")
+        pages, total = _search_pages(f"&collectionCodeSearchType=equals&collectionCode={quote_plus(chr(34) + code + chr(34))}&redFlagOption=exclude")
         checked.append(code)
         if len(listed) != n:
             wrong.append(f"collection {code}: {n} specimens, {len(listed)} listed")

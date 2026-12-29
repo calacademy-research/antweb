@@ -89,6 +89,8 @@ public class NotFoundTest extends TestCase {
             NotFound.elsewhere("Mont Galoko", null, null, app));
         String museum = NotFound.elsewhere("mczc", "MCZC", "Museum of Comparative Zoology <x>", app);
         assertTrue(museum, museum.startsWith("<p id=\"not_found_museum\">MCZC is the code of a museum: <a href=\"" + app + "/museum.do?code=MCZC\">Museum of Comparative Zoology &lt;x&gt;</a>.</p>"));
+        for (String name : new String[] {"Galoko chain, Mont Galoko", "Montagne d'Ambre", "Res. Ambohijanahary 35 km NW of Ambaravaranala"})
+            assertTrue(name, NotFound.elsewhere(name, null, null, app).contains("not_found_locality"));
         assertEquals("a specimen code or signs: nothing to add", "", NotFound.elsewhere("casent 99x", null, null, app));
         assertEquals("", NotFound.elsewhere("a<b> c", null, null, app));
         assertEquals("", NotFound.elsewhere(null, null, null, app));

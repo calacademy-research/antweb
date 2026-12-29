@@ -286,9 +286,9 @@ public class SpecimenShowTest extends TestCase {
     }
 
     public void testACollectionOpensInTheSearch() {
-        String href = SpecimenShow.collectionSearchHref(APP, "BLF1862(01)-11");
+        String href = SpecimenShow.collectionSearchHref(APP, "BLF1862(01)-11", "exclude");
         assertEquals(APP + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
-            + "&collectionCodeSearchType=equals&collectionCode=%22BLF1862%2801%29-11%22", href);
+            + "&collectionCodeSearchType=equals&collectionCode=%22BLF1862%2801%29-11%22&redFlagOption=exclude", href);
     }
 
     /** The searches of the locality page: by its code, without one by its name; red-flagged specimens left out as in
