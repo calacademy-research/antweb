@@ -136,7 +136,7 @@ class ImagingProgressTest(unittest.TestCase):
 
     def test_red_flagged_is_defined_at_first_use(self):
         page = read("web/util/imagingProgress-body.jsp")
-        body = page[page.index('<div id="imaging-progress">'):]
+        body = page[page.index('<div id="imaging-progress"'):]
         first = body.index("red-flagged")
         definition = body.index('id="ip-red-flag-definition"')
         self.assertLess(definition, first + 600, "the definition comes with the first use")

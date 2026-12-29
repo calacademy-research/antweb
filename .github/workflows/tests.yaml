@@ -509,6 +509,15 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.UploadFileAccessTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (3 tests)" /tmp/out.txt
+            # The upload line of a specimen of another group: only the columns AntWeb reads and shows on the specimen page;
+            # ignored columns and the raw text are for the owning group and administrators (Brian Fisher, 2026-12-24).
+            # The test also reads the public part of specimen-body.jsp (-Dantweb.web: the page as built into the image).
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/security/UploadLineColumnsTest.java
+            test -f /usr/local/antweb/specimen-body.jsp
+            test -f /usr/local/antweb/common/taxonomicHierarchy.jsp
+            java -Dantweb.web=/usr/local/antweb -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.UploadLineColumnsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (10 tests)" /tmp/out.txt
           '
 
       - name: Java unit test of the upload report's garbled-text check (accents damaged before the upload, 2026-11-25)
@@ -596,6 +605,8 @@ jobs:
         run: python3 tests/unit/test_map_marks.py
       - name: The numbers over every map, their links and the page that explains them (tests/unit/test_map_counts.py; D-719)
         run: python3 tests/unit/test_map_counts.py
+      - name: Faults found by the reviewers of the release of 28 Dec 2026 (tests/unit/test_review_554.py)
+        run: python3 tests/unit/test_review_554.py
       - name: The words of taxon counts and the page How AntWeb counts (tests/unit/test_taxon_words.py; D-732)
         run: python3 tests/unit/test_taxon_words.py
       - name: Small faults of the production review of 26 Dec 2026 (tests/unit/test_review_faults_2026_12_27.py)

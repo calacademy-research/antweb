@@ -1223,17 +1223,18 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Definition:** any curator can open the upload line behind a specimen, for any group. The owning group and
   administrators see every column and the raw text of the line. A curator of another group sees only the columns
   AntWeb uses: a column counts as used when the upload reads it into a specimen field and the public specimen page
-  prints that field. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
+  prints that field; of the classification, the ranks its Classification line prints (order, family, subfamily,
+  genus, species, subspecies), not kingdom, phylum, class, tribe, subgenus or species group. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
   by", dataGeneralizations) and the raw text are left out, with one sentence saying so. DNANotes is shown: the
   public specimen page prints it. Whole upload files, their downloads and the upload lists are own group only,
   administrators all. Upload reports stay public.
 - **Settled:** 2026-12-24 04:15, 05:12 and 05:26, Brian Fisher (decisions D-610, D-634, D-635, D-637; D-080, D-156,
   D-554): "a curator of another group sees only the columns AntWeb uses."
 - **Shown:** `logMgr.do` (the specimen page's "Upload File Line", the line links of an upload report).
-- **Shared rule:** no shared rule yet on master: `UploadFileAction.mayReadLine` decides who may open a line. The
-  column rule is UploadLineColumns.java, on branch fix/upload-line-columns-by-group; this entry gets its file and
-  line when that pull request is merged.
-- **Test:** UploadLineColumnsTest on the same branch; no test yet on master.
+- **Shared rule:** `UploadLineColumns` (`src/org/calacademy/antweb/upload/UploadLineColumns.java:22`) decides the
+  columns; `UploadFileAction.mayReadLine` decides who may open a line; `UploadLineColumns.seesWholeLine` (by the
+  file) and `seesWholeDetails` (a specimen's stored details, by the specimen's group) decide who sees everything.
+- **Test:** `junit:UploadLineColumnsTest`; `tests/e2e/test_upload_line_columns.py`.
 
 ## Not settled by the notes
 
@@ -1248,3 +1249,9 @@ one.
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
    images chooser. It stays in this list only so its number is not reused.
+3. **Red-flagged specimens on Imaging progress.** Found in the code on 2026-12-28 (code review of #556): Imaging
+   progress counts red-flagged specimens in "Unimaged but with specimens" and "At CASC" of every row and in its
+   download (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`; the page says "red-flagged specimens included: they are
+   still specimens"), while D-NUM-6 says a red-flagged specimen never counts on the numbers of places and names. No
+   decision records this exception. To be put to Brian Fisher: keep it and record it, or leave them out there too.
+
