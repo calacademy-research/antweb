@@ -20,6 +20,7 @@ Brian Fisher's decisions of 2026-10-22 (docs/numbers.md section 5), each page ex
 Pages without the new markup (not deployed yet) are skipped.
 """
 import re
+from html import unescape
 
 import pytest
 
@@ -143,3 +144,14 @@ def test_api_page_shows_no_current_view():
     """The API documentation has no view to change: no "Current View: allantwebants" above its title."""
     html = _ok("/api.do")
     assert "Current View" not in html, "api.do shows a Current View line"
+
+
+def test_list_of_countries_has_valid_countries_only():
+    """D-737 (Brian Fisher, 28 Dec 2026): countries.do lists valid countries only. It also listed old names and other
+    spellings with old numbers: "Republic of Moldova" said 25,944 specimens and opened Moldova, which has 1."""
+    html = _ok("/countries.do")
+    table = html[html.index("<th>Valid species</th>"):]
+    names = {unescape(n).strip() for n in re.findall(r">\s*([^<>]+?)\s*</a>", table)}
+    assert "Moldova" in names and "Madagascar" in names, "the list of countries was not read"
+    listed = sorted(names & {"Republic of Moldova", "Wallis and Futuna Islands", "Cape Verde", "Burma"})
+    assert not listed, f"countries.do lists names that are not valid countries: {listed}"
