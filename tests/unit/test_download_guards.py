@@ -30,7 +30,9 @@ def main():
         text = read(page)
         lines = [l for l in text.splitlines() if "<a " in l]
         # allSpecimensUrl: PlaceTaxonNotes.allSpecimensUrl, the List all specimens link (2026-12-21)
-        searching = [l.strip() for l in lines if "/advancedSearch.do?" in l or "SearchUrl + " in l or "allSpecimensUrl" in l]
+        searching = [l.strip() for l in lines if "/advancedSearch.do?" in l or "SearchUrl + " in l or "allSpecimensUrl" in l
+                     # the locality page (28 Dec 2026): SpecimenShow.localitySearchHref, escaped, and its link "show them"
+                     or "escAttr(speciesSearchUrl)" in l or "escAttr(specimenSearchUrl)" in l or "escAttr(withRedFlagged)" in l]
         assert searching, page + ": no search links found"
         bad = [a for a in searching if "nofollow" not in a]
         assert not bad, page + ": search links without rel=nofollow: " + repr(bad)
