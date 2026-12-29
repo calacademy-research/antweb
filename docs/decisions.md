@@ -181,8 +181,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (120)
+### places (121)
 
+- D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
 - D-734 · 2026-12-28 · current · Madagascar's page text: today's numbers, endemism of the native species, and 485 curated morphospecies "many of which may be undescribed species", no estimate.
 - D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
@@ -305,8 +306,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (109)
+### search (111)
 
+- D-739 · 2026-12-29 · current · The button "Overview of all species" stays and opens the Images tab of the taxon; the old address is redirected there...
+- D-738 · 2026-12-29 · current · On View images and Compare images the switch is labelled "Names with images:"; its numbers count only the names that have an image...
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
 - D-086 · 2026-10-26 · current · Search fixes: Sort by keeps the search; pasted code lists split on line breaks and tabs; the specimen code...
@@ -357,7 +360,6 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-494 · 2026-12-20 · current · The small map on taxon pages has no legend; Enlarge Map has it. TEST: Adetomyrma genus page.
 - D-495 · 2026-12-21 · current · Every review finding is addressed unless untrue or not useful.
 - D-496 · 2026-12-21 · current · The field guide of a search is open to visitors (first 200 species).
-- D-497 · 2026-12-21 · current · Remove the old Compare Selected tool ("Overview of all species") from taxon pages; one name: "Compare images".
 - D-499 · 2026-12-21 · current · Type search: a field "Type of (protonym)" beside Type status, the protonym cleaned as AntCat cleans it;...
 - D-504 · 2026-12-21 · current · Fact: AntWeb shows only TaxonWorks type material; it ignores VerbatimTypeStatus. specimen.type_status is...
 - D-505 · 2026-12-21 · current · Found: 14 CAS types are left out by AntWeb's type search though their pages show the status; 82 TaxonWorks...
@@ -414,6 +416,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
 - D-594 · 2026-12-23 · for later · Later batch, display only: when "One per species" uses all of AntWeb, its line gives both numbers, for...
+- D-497 · 2026-12-21 · replaced by D-739 · Remove the old Compare Selected tool ("Overview of all species") from taxon pages; one name: "Compare images".
 - D-470 · 2026-12-18 · replaced by D-609 · Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download;...
 - D-509 · 2026-12-21 · replaced by D-607 · Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question...
 
@@ -4667,7 +4670,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Remove the old Compare Selected tool ("Overview of all species") from taxon pages; one name: "Compare images".
 - **Brian's words:** "remove"
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** replaced by D-739 (29 Dec 2026)
 - **Applied:** recorded in: review-findings-12-21-staging-508; rf 12-21-staging-508; release-9.6.0-draft
 
 ### D-498 · 2026-12-21 · design
@@ -5268,7 +5271,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Overview of all species stays; Curate sections and links alphabetical with Restart last; no Bolton link dropped until he names it.
 - **Brian's words:** "Your three defaults are fine"
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current, except "Overview of all species stays": replaced by D-739 (29 Dec 2026)
 - **Applied:** recorded in: chat 23 Dec
 
 ### D-574 · 2026-12-23 09:54 · how we work
@@ -6583,6 +6586,33 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Status:** current
 - **Applied:** no code change (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`); definition D-NUM-6 names the exception; docs/definitions.md "Not settled by the notes" point 3 marked settled; How AntWeb counts says it; recorded in: chat of 2026-12-28
 
+
+### D-737 · 2026-12-28 19:33 · places
+
+- **Decision:** The countries page (countries.do) lists valid countries only. The daily update sets the specimen, image file and imaged specimen counts of country rows that are not valid to 0. Nothing is deleted: the rows of old names and other spellings stay, so an old name keeps leading to the right country.
+- **Brian's words:** "yes" (to: "Shall I change the countries page to list only valid countries and zero the old counts on the alias rows?")
+- **Reason:** Found by the site review of 28 December 2026 and checked in the database: 8 country rows that are not valid carried 115,733 specimens ("Republic of Moldova 25,944", "New Guinea 34,298", "Wallis and Futuna Islands 13,624", "Cape Verde 4,339"), while no specimen is stored under any of these names. The page listed them beside the valid countries and its pie charts counted them; no count job visits such a row, so a number it once got stayed.
+- **Status:** current
+- **Applied:** `OverviewAction` (countries.do), `GeolocaleDb.clearCountsOfNotValidCountries` in nightly set 2; `RegionCountDbTest`; class 3 (it writes counts of place rows), his yes above; daily-update code, so one staging daily update before the merge; recorded in: chat of 2026-12-28
+
+
+### D-738 · 2026-12-29 05:03 · search
+
+- **Decision:** On View images and Compare images the switch is labelled "Names with images:" (it was "Names:"). Its numbers count only the names that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
+- **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689"
+- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images.
+- **Status:** current; adds to D-715. (D-737 is recorded in the pull request of the countries page.)
+- **Applied:** `web/search/namesSwitch.jsp`; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
+
+
+### D-739 · 2026-12-29 04:55 · search
+
+- **Decision:** The button "Overview of all species" (genera on a subfamily, specimens on a species) stays and opens the Images tab of the taxon. The old address (getComparison.do, the old Compare Images) is redirected to the Images tab; the Tools page links to the Images tab too. The old page showed the same four pictures without the choices Names, Caste, Shot and Fourth image (D-714). From now on a change to a shared tool names every page that shows the same thing, and the release pictures include a genus Images tab, a page with a map as fourth image and the old address.
+- **Brian's words:** "the correction I thought was to just update the link to go to the new tool"; "why delete the button?"; "yes proceed with the plan and once live let me know so I can evaluate the changes"
+- **Reason:** on 21 Dec he said "remove" for the old tool (D-497); on 23 Dec "Overview of all species stays" was put to him as one of three defaults without saying that it reversed D-497 (D-573); on 27 Dec the new choices went to the Images tab only, and the button kept leading to the older page.
+- **Status:** current; replaces D-497 and the first point of D-573.
+- **Applied:** `web/common/pageToolLinks.jsp`, `BrowseAction`, `TaxonPages.imagesTabOfOldOverview`, `web/tools-body.jsp`; `TaxonPagesTest`, `tests/e2e/test_field_guide_compare.py`, `tests/e2e/test_login_needed.py`; class 2; recorded in: chat of 2026-12-29
+
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
 These rows were the "Superseded" section of [definitions.md](definitions.md) until 2026-12-23. They stay here so nobody brings an older answer back. "Now" names the definition that holds today.
@@ -6605,13 +6635,3 @@ These rows were the "Superseded" section of [definitions.md](definitions.md) unt
 | S-14 | 2026-10-28: the Images column of a genus row is "N Images", every image of the genus anywhere in AntWeb; 2026-11-02 (afternoon): the column "Other specimens" | 2026-11-02 (18:40 and 19:44) | D-LST-2: "N species imaged"; D-LST-9: Not curated |
 | S-15 | 2026-10-20: Endemic is "named species and subspecies ... Excludes morphospecies and fossils" (unrecognized names counted) | 2026-10-28 and 2026-11-12 | D-END-1: valid names only, AntCat names too |
 | S-16 | 2026-10-20, count line of a search: "Species / subspecies" = all names "including valid names, morphospecies, and unidentified taxa"; as worded 2026-12-22: "27 species (10 named, 16 morphospecies, 1 not identified)", "(indet)" names counted among the species of a search and among its "N with images" | 2026-12-23 (12:38): the general rule of taxonomic counts, site-wide ("This supersedes my 20 October count line. My 28 October rule applies across AntWeb.") | D-NUM-5, D-LST-8: "(indet)" is never a species, in a search either; its specimens are said apart ("50 specimens identified only to genus (4 imaged): show them") and listed as Unidentified material |
-
-
-### D-738 · 2026-12-29 05:03 · search
-
-- **Decision:** On View images and Compare images the switch is labelled "Names with images:" (it was "Names:"). Its numbers count only the names that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
-- **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689"
-- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images.
-- **Status:** current; adds to D-715. (D-737 is recorded in the pull request of the countries page.)
-- **Applied:** `web/search/namesSwitch.jsp`; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
-
