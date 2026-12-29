@@ -6606,3 +6606,12 @@ These rows were the "Superseded" section of [definitions.md](definitions.md) unt
 | S-15 | 2026-10-20: Endemic is "named species and subspecies ... Excludes morphospecies and fossils" (unrecognized names counted) | 2026-10-28 and 2026-11-12 | D-END-1: valid names only, AntCat names too |
 | S-16 | 2026-10-20, count line of a search: "Species / subspecies" = all names "including valid names, morphospecies, and unidentified taxa"; as worded 2026-12-22: "27 species (10 named, 16 morphospecies, 1 not identified)", "(indet)" names counted among the species of a search and among its "N with images" | 2026-12-23 (12:38): the general rule of taxonomic counts, site-wide ("This supersedes my 20 October count line. My 28 October rule applies across AntWeb.") | D-NUM-5, D-LST-8: "(indet)" is never a species, in a search either; its specimens are said apart ("50 specimens identified only to genus (4 imaged): show them") and listed as Unidentified material |
 
+
+### D-738 · 2026-12-29 05:03 · search
+
+- **Decision:** On View images and Compare images the switch is labelled "Names with images:" (it was "Names:"). Its numbers count only the names that have an image, so they are lower than the taxa of the same search on the map. No number changes. A field guide keeps "Names".
+- **Brian's words:** "yes make the change: LIKE THIS: Names with images: Valid 415 · Curated 589 · All specimen names 689"
+- **Reason:** for Diana, Madagascar, the switch read 689 and the map of the same search 966 taxa; the label did not say that it counts images.
+- **Status:** current; adds to D-715. (D-737 is recorded in the pull request of the countries page.)
+- **Applied:** `web/search/namesSwitch.jsp`; `tests/unit/test_names_switch.py`; class 2; recorded in: chat of 2026-12-29
+

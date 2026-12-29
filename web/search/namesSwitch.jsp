@@ -5,12 +5,14 @@
      getNamesCounts; SearchAction) is set where the choices differ; each choice is this address with namesView=
      replaced, from the first page. Static include: compareImages-body.jsp, at the right of the count line, whose
      number it changes (every result view has that line), or under the line that says there is nothing to show. The look: .fourth_switch (common/smallMap.css).
+     The label says what the numbers count (Brian Fisher, 29 Dec 2026, D-738): "Names with images" on View images and
+     Compare images, whose numbers are the names with an image; "Names" on a field guide.
      Tests: ImagedSpeciesAgreeDbTest, tests/unit/test_names_switch.py, tests/e2e/test_names_switch.py. --%><%
   if (request.getAttribute("namesSwitch") instanceof org.calacademy.antweb.search.CompareImages) {
     org.calacademy.antweb.search.CompareImages nsCompare = (org.calacademy.antweb.search.CompareImages) request.getAttribute("namesSwitch");
     String nsQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
     nsQuery = (nsQuery == null ? "" : nsQuery.replaceAll("(^|&)(namesView|page|fgNames)=[^&]*", "")).replaceFirst("^&", "");
-%><div class="names_switch" id="ci_names" role="group" aria-label="Names shown"><span class="ci_label">Names</span> <span class="fourth_switch"><%
+%><div class="names_switch" id="ci_names" role="group" aria-label="Names shown"><span class="ci_label"><%= request.getAttribute("fieldGuideCounts") != null ? "Names" : "Names with images" %></span> <span class="fourth_switch"><%
     for (java.util.Map.Entry<String, Integer> nsOne : nsCompare.getNamesCounts().entrySet()) {
       boolean nsOn = nsOne.getKey().equals(nsCompare.getNamesChoice());
       String nsHref = org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + nsQuery + org.calacademy.antweb.search.CompareImages.namesParam(nsOne.getKey());
