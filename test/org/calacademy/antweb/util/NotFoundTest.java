@@ -79,4 +79,19 @@ public class NotFoundTest extends TestCase {
         assertTrue(NotFound.todaysAddress("https://x/description.do?a", "pheidole", "caffra", "senilifrons", "")
             .endsWith("/description.do?genus=pheidole&species=caffra&subspecies=senilifrons&rank=subspecies"));
     }
+
+    /** 28 Dec 2026 (whole tasks, F3): "Mont Galoko", the name of 5 localities, and MCZC, a museum, answered only "AntWeb has
+     *  no taxon named ...". The box searches names, places and codes; the page leads to the localities and to the museum. */
+    public void testATextThatIsNoTaxonLeadsToTheLocalitiesAndTheMuseum() {
+        String app = "https://www.antweb.org";
+        assertEquals("<p id=\"not_found_locality\">The search box finds names of ants, countries, regions and their provinces, and specimen codes. For a locality: <a rel=\"nofollow\" href=\"" + app
+            + "/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true&amp;localityNameSearchType=contains&amp;localityName=Mont+Galoko&amp;resultRank=specimen&amp;redFlagOption=exclude&amp;output=localities\">search the localities with Mont Galoko in their name</a>.</p>",
+            NotFound.elsewhere("Mont Galoko", null, null, app));
+        String museum = NotFound.elsewhere("mczc", "MCZC", "Museum of Comparative Zoology <x>", app);
+        assertTrue(museum, museum.startsWith("<p id=\"not_found_museum\">MCZC is the code of a museum: <a href=\"" + app + "/museum.do?code=MCZC\">Museum of Comparative Zoology &lt;x&gt;</a>.</p>"));
+        assertEquals("a specimen code or signs: nothing to add", "", NotFound.elsewhere("casent 99x", null, null, app));
+        assertEquals("", NotFound.elsewhere("a<b> c", null, null, app));
+        assertEquals("", NotFound.elsewhere(null, null, null, app));
+    }
+
 }
