@@ -180,8 +180,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (120)
+### places (121)
 
+- D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
 - D-734 · 2026-12-28 · current · Madagascar's page text: today's numbers, endemism of the native species, and 485 curated morphospecies "many of which may be undescribed species", no estimate.
 - D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
@@ -6564,6 +6565,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The older text said 96% endemic. Its morning version, "estimated to be more than 485 undescribed species", disagreed with How AntWeb counts (D-732): a count of morphospecies is no estimate of species.
 - **Status:** current
 - **Applied:** page text on production, 28 December 06:39, 11:36 and 11:45, older texts in the page's history; recorded in: chat of 2026-12-28
+
+### D-737 · 2026-12-28 19:33 · places
+
+- **Decision:** The countries page (countries.do) lists valid countries only. The daily update sets the specimen, image file and imaged specimen counts of country rows that are not valid to 0. Nothing is deleted: the rows of old names and other spellings stay, so an old name keeps leading to the right country.
+- **Brian's words:** "yes" (to: "Shall I change the countries page to list only valid countries and zero the old counts on the alias rows?")
+- **Reason:** Found by the site review of 28 December 2026 and checked in the database: 8 country rows that are not valid carried 115,733 specimens ("Republic of Moldova 25,944", "New Guinea 34,298", "Wallis and Futuna Islands 13,624", "Cape Verde 4,339"), while no specimen is stored under any of these names. The page listed them beside the valid countries and its pie charts counted them; no count job visits such a row, so a number it once got stayed.
+- **Status:** current
+- **Applied:** `OverviewAction` (countries.do), `GeolocaleDb.clearCountsOfNotValidCountries` in nightly set 2; `RegionCountDbTest`; class 3 (it writes counts of place rows), his yes above; daily-update code, so one staging daily update before the merge; recorded in: chat of 2026-12-28
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
