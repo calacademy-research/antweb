@@ -75,7 +75,7 @@
 <li><b>Unidentifiable and unrecognized names.</b> Names that AntCat calls unidentifiable or does not have are listed apart. Their specimens count as specimens.</li>
 <li><b>Hybrids</b> count as specimens and for their genus, not as a species.</li>
 <li><b>Fossils</b> are not in the totals of places. Museums include them and say how many there are.</li>
-<li><b>Red-flagged specimens</b>, whose record failed a check (for example, coordinates outside the country), are left out of every count of specimens, taxa and images on lists, place pages and searches until the record is corrected. A search can ask for them. An exception: Imaging progress counts them when it says which species without an image have a specimen that could be photographed.</li>
+<li><b>Red-flagged specimens</b>, whose record failed a check (for example, coordinates outside the country), are left out of every count of specimens, taxa and images on lists, place pages and searches until the record is corrected. A search can ask for them.</li>
 </ul>
 
 <h2 id="richness">Species richness and comparisons</h2>
