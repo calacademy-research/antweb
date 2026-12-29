@@ -441,12 +441,32 @@ def main():
     if not pr.isdigit():
         sys.exit(f"::error::PR must be a pull request number, not {pr!r}")
     sha = os.environ.get("HEAD_SHA", "")[:7] or "?"
+    # The label full-e2e starts this workflow too. When the comment already holds a finished review of this same head
+    # (asked for by hand before the label), nothing is sent: on 29 Dec 2026 the label put a reviewed head back into
+    # the queue and the merge had to wait for a second answer. A run by hand always reviews again.
+    if os.environ.get("EVENT_NAME") == "pull_request":
+        try:
+            if already_reviewed(find_comment(repo, pr, token), sha):
+                print(f"The comment already holds a finished review of {sha}: no new request.")
+                summary(["### Claude review", "", f"- A finished review of `{sha}` is already in the comment: no new request"])
+                return 0
+        except Exception as e:  # noqa: BLE001  (no comment readable: review as usual)
+            print(f"::warning::Could not read the review comment: {e!r}")
     try:
         return review(api_key, token, repo, pr, sha)
     except Exception as e:  # anything unexpected: say so on the PR instead of leaving an old review
         print(f"::error::Claude review failed: {e!r}")
         mark_not_reviewed(repo, pr, token, sha, f"The review script failed: {type(e).__name__}.")
         return 1
+
+
+def already_reviewed(comment, sha):
+    """True when the review comment is a finished review of this head: it names the head in its footer and is not a
+    notice (in progress, still being processed, not reviewed)."""
+    body = (comment or {}).get("body") or ""
+    if not sha or sha == "?" or f"Automatic review of {sha}" not in body:
+        return False
+    return not body[len(MARKER):].lstrip().startswith(STALE_START)
 
 
 def mark_only(reason):

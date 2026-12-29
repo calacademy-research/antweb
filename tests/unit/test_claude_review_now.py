@@ -74,6 +74,18 @@ def test_the_batch_queue_stays_the_default_and_the_cost_follows():
     assert "REVIEW_NOW: ${{ inputs.now }}" in flow and "now:" in flow
 
 
+def test_a_reviewed_head_is_not_sent_again_by_the_label():
+    done = cr.MARKER + "\n### Claude review\n\nNo blocking issues.\n<sub>Automatic review of f66c28b by `m`.</sub>"
+    assert cr.already_reviewed({"body": done}, "f66c28b")
+    assert not cr.already_reviewed({"body": done}, "0ae91ac"), "a review of an older head does not count"
+    assert not cr.already_reviewed({"body": cr.MARKER + "\n" + cr.STALE_START + "\n> in progress (f66c28b)\n" + cr.STALE_END + "\n" + done.replace("f66c28b", "f0aee35")}, "f66c28b")
+    assert not cr.already_reviewed({"body": cr.MARKER + "\n" + cr.STALE_START + "\n> not reviewed\n" + cr.STALE_END + "\nAutomatic review of f66c28b"}, "f66c28b"), "a notice on top means the review below is not current"
+    assert not cr.already_reviewed(None, "f66c28b") and not cr.already_reviewed({"body": done}, "?")
+    code = (ROOT / ".github" / "scripts" / "claude_review.py").read_text()
+    assert 'os.environ.get("EVENT_NAME") == "pull_request"' in code, "a run by hand must still review again"
+    assert "EVENT_NAME: ${{ github.event_name }}" in (ROOT / ".github" / "workflows" / "claude-review.yml").read_text()
+
+
 if __name__ == "__main__":
     for name, f in sorted(globals().items()):
         if name.startswith("test_"):
