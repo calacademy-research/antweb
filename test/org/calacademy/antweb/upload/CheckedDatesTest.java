@@ -47,6 +47,27 @@ public class CheckedDatesTest extends TestCase {
         assertEquals(CheckedDates.NOT_KNOWN, r.likelihood);
     }
 
+    /** "1905" alone is stored as 1905-01-01 and "2011" as 2011-01-01: only the years are compared (code review, 30 Dec 2026). */
+    public void testAYearAloneIsNotReadAsTheFirstOfJanuary() {
+        CheckedDates.Row r = row("a", CheckedDates.START, "1905-06-08");
+        r.determined = "1905-01-01";
+        CheckedDates.judge(r);
+        assertEquals(r.reason, CheckedDates.NOT_KNOWN, r.likelihood);
+    }
+
+    public void testACollectingOfManyYearsDoesNotFit() {
+        CheckedDates.Row r = row("a", CheckedDates.START, "1905-04-23");
+        r.end = "1940-06-30";
+        r.near = 3; r.others = 3;
+        CheckedDates.judge(r);
+        assertEquals(CheckedDates.DOES_NOT_FIT, r.likelihood);
+        assertEquals("The collecting lasts 35 years (1905 to 1940-06-30).", r.reason);
+        r = row("a", CheckedDates.END, "1905-04-23");
+        r.start = "1904-11-30";
+        CheckedDates.judge(r);
+        assertEquals("a trip over the new year is no reason", CheckedDates.NOT_KNOWN, r.likelihood);
+    }
+
     public void testThePersonsOtherDatesDecideNext() {
         CheckedDates.Row r = row("a", CheckedDates.START, "1905-05-22");
         r.collectedBy = "Ward"; r.others = 12;

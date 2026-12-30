@@ -93,6 +93,13 @@ public class CheckedDatesDbTest extends TestCase {
         assertEquals(Integer.valueOf(1), groups.get(2));
     }
 
+    public void testACollectorWrittenWithAndWithoutAccentsKeepsTheCounts() throws Exception {
+        row("m1", 3, "Müller", null, "1905-06-08", "1905-06-08", null, null);
+        row("m2", 3, "Muller", null, "1984-02-01", "1984-02-01", null, null);
+        row("m3", 3, "MÜLLER", null, "1984-02-01", "1984-02-01", null, null);
+        assertEquals(2, new CheckedDates(connection).rows(3).get(0).others);
+    }
+
     public void testAMarkedDateIsNotListedAgainUnlessTheDateChanges() throws Exception {
         CheckedDates db = new CheckedDates(connection);
         assertEquals(1, db.mark(1, List.of("a2|start|1905-04-23"), "michele"));
@@ -102,6 +109,7 @@ public class CheckedDatesDbTest extends TestCase {
         assertNotNull("another date of 1905: listed again", listed(marks, "a2", "1905-04-24"));
         assertNotNull("another specimen", listed(marks, "a4", "1905-04-23"));
         assertNotNull("another field of the specimen", AntwebUpload.yearMadeADateRow(marks, "a2", CheckedDates.END, "1905-04-23", "1905-04-23"));
+        assertEquals("the group list counts what is open", Integer.valueOf(3), db.countsByGroup().get(1));
         CheckedDates.Row last = db.rows(1).get(3);
         assertEquals("a2", last.code);
         assertEquals("michele", last.checkedBy);
