@@ -6,6 +6,7 @@
      responsive.js) was missing, as the lists and imagingProgress.do have it.
   4. Place pages name the view All specimen names without a link: the words are the link now.
   5. Map popups wrote specimen codes in lower case; upper case on every other page. The link keeps the code as stored.
+  6. A search that shows red-flagged specimens ("show them") had no way back: "Red-flagged specimens shown: hide them."
 
 Run: python3 tests/unit/test_review_557.py   (also in .github/workflows/tests.yaml; needs node)
 """
@@ -54,6 +55,16 @@ class Review557(unittest.TestCase):
         script = read("web/maps/sdk/drawMap.js")
         self.assertIn('${esc(c.toUpperCase())}</a>`', script, "the popup of a split dot")
         self.assertIn('${esc(present(m.code).toUpperCase())}</a>`', script, "the popup of a marked specimen")
+
+    def test_shown_red_flagged_specimens_can_be_hidden_again(self):
+        top = read("web/search/resultTop.jsp")
+        self.assertIn('<p id="red_flags_shown" class="result_red_flags">Red-flagged specimens shown: <a id="red_flags_hide" rel="nofollow"', top)
+        self.assertIn("SearchLinks.withoutRedFlagged(", top)
+        self.assertIn(">hide them</a>.</p>", top)
+        line = top[:top.index('id="red_flags_shown"')]
+        self.assertIn("FLAG_INCLUDE.equals(", line[-900:], "only when the search was asked to show them")
+        self.assertIn("!org.calacademy.antweb.search.AdvancedSearch.isSpecimenCodeList(", line[-900:],
+                      "a list of codes always shows every code: nothing to hide")
 
 
 if __name__ == "__main__":
