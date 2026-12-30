@@ -77,7 +77,7 @@ def test_a_curator_gets_the_reports_of_the_own_group_and_nothing_else():
     assert all(verdict == "report" for _i, verdict in rows), "an answer about the site is in a curator's list: %s" % rows[:3]
     for tab in ("done", "noaction", "all"):
         t = s.get(BASE_URL + "/feedback.do?tab=" + tab, timeout=max(TIMEOUT, 120))
-        assert t.status_code == 200 and "\t" not in t.text.split("<body", 1)[0]
+        assert t.status_code == 200 and "<title>Feedback" in t.text and "id\tcreated\tstatus" not in t.text, tab
         assert all(v == "report" for _i, v in re.findall(r'<tr id="fb-(\d+)" data-status="\w+"><td>[^<]*</td><td>([^<]*)</td>', t.text)), tab
     # the export stays the administrator's
     tsv = s.get(BASE_URL + "/feedback.do?format=tsv", timeout=TIMEOUT)
