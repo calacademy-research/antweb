@@ -47,7 +47,8 @@ public final class FeedbackReports {
     /** The verdict of a report. */
     public static final String REPORT = "err";
 
-    private static final Pattern RECORD_PAGE = Pattern.compile("^(/[A-Za-z0-9/_-]*?)/?(specimen|specimenImages|bigPicture|bigMap|collection|locality)\\.do \\(([A-Za-z0-9._:-]{1,64})\\)$");
+    private static final Pattern RECORD_PAGE = Pattern.compile("^(/[A-Za-z0-9/_-]*?)/?(?:(specimen|specimenImages|bigPicture|bigMap)\\.do \\(([A-Za-z0-9._:-]{1,64})\\)"
+        + "|(collection|locality)\\.do \\((" + Feedback.RECORD_CODE_CHARS + "{1," + Feedback.CODE_MAX + "})\\))$");
 
     /** "specimen CASENT0172015", "collection BLF30605" or "locality GALOKO_520" for the kept page of a record
      *  ("/specimen.do (CASENT0172015)"); "" for any other page. */
@@ -60,9 +61,8 @@ public final class FeedbackReports {
         if (page == null) return null;
         Matcher m = RECORD_PAGE.matcher(page.trim());
         if (!m.matches()) return null;
-        String kind = m.group(2);
-        if (!"collection".equals(kind) && !"locality".equals(kind)) kind = "specimen";
-        return new String[] {kind, m.group(3)};
+        if (m.group(4) != null) return new String[] {m.group(4), m.group(5)};   // a collection or a locality: its code as written
+        return new String[] {"specimen", m.group(3)};
     }
 
     /** The address that opens the record of a kept page; for any other page the site and its path. */

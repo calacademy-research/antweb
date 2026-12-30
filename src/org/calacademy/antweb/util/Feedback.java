@@ -199,11 +199,18 @@ public final class Feedback {
         return CODE.matcher(c).matches() ? c.toUpperCase(java.util.Locale.ROOT) : "";
     }
 
-    /** The code of a collection or a locality as kept with an answer: as written, the same characters and length
-     *  as a specimen code; "" for anything else. */
+    /** The characters of a collection or locality code: these codes are uploaded text (and AntWeb's own codes of
+     *  localities hold coordinates), so letters of any language, digits, spaces and punctuation; never a control
+     *  character, a quote, an angle bracket, a backslash or a round bracket (the kept page is "path (code)").
+     *  Used by FeedbackReports.RECORD_PAGE too (review of 361e0ec: a code with a comma lost its routing). */
+    public static final String RECORD_CODE_CHARS = "[^\\p{Cntrl}\"'<>()\\\\]";
+    private static final Pattern RECORD_CODE = Pattern.compile("^" + RECORD_CODE_CHARS + "{1," + CODE_MAX + "}$");
+
+    /** The code of a collection or a locality as kept with an answer: as written, at most CODE_MAX characters of
+     *  RECORD_CODE_CHARS; "" for anything else (the report then goes to the administrator). */
     public static String recordCodeText(String code) {
         String c = code == null ? "" : code.trim();
-        return CODE.matcher(c).matches() ? c : "";
+        return RECORD_CODE.matcher(c).matches() ? c : "";
     }
 
     /** What a collection or locality page hands the form: its code as written (data-fb-code), checked and
