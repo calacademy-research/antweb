@@ -31,6 +31,55 @@ def opened_before(text, mark):
     return None if j < 0 else text[j:i]
 
 
+class OneSwitchForCuratorTools(unittest.TestCase):
+    """Brian Fisher, 2026-12-29 18:13 (D-745): curator tools are behind the switch "Edit page" everywhere: Delete on the
+    image page, Edit Species List on a place's or project's list, the Admin Note of the lists of places. "Retain the
+    existing permissions and require confirmation for deletion." The server checks are unchanged."""
+
+    def _page(self, name):
+        return web(name)
+
+    def _tool(self, body, marker):
+        """The text from the last aw_edit_only before the marker to the marker."""
+        i = body.index(marker)
+        j = body.rfind("aw_edit_only", 0, i)
+        self.assertGreater(j, 0, marker + " is not inside aw_edit_only")
+        return body[j:i]
+
+    def test_each_page_has_the_switch_once_and_only_for_who_has_a_tool(self):
+        for name in ("taxonomicPage-body.jsp", "bigPicture-body.jsp", "overviews-body.jsp"):
+            body = self._page(name)
+            self.assertEqual(1, body.count('<%@ include file="/common/editToggle.jsp" %>'), name)
+            self.assertIn('request.setAttribute("awEditOnlyIf"', body, name)
+            self.assertLess(body.index('request.setAttribute("awEditOnlyIf"'), body.index('/common/editToggle.jsp'), name)
+        self.assertIn('request.getAttribute("awEditOnlyIf") != null ? Boolean.TRUE.equals(request.getAttribute("awEditOnlyIf"))', TOGGLE)
+
+    def test_edit_species_list_is_a_tool(self):
+        body = self._page("taxonomicPage-body.jsp")
+        between = self._tool(body, ">Edit Species List</a>")
+        self.assertNotIn("</span>", between)
+        self.assertIn('request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null);', body)
+        # the link to all specimens stays for every visitor
+        link = body[body.index("allSpecimensLabel) %></a>") - 300:body.index("allSpecimensLabel) %></a>")]
+        self.assertNotIn("aw_edit_only", link)
+
+    def test_delete_is_a_tool_and_keeps_its_question_and_its_permission(self):
+        body = self._page("bigPicture-body.jsp")
+        between = self._tool(body, 'name="action" value="delete"')
+        self.assertNotIn("</div>", between)
+        self.assertIn("return confirm('Delete this image? This cannot be undone.');", between)
+        self.assertIn("Csrf.field(request)", between)
+        cond = body[:body.index('id="image-delete"')]
+        self.assertIn("LoginMgr.isAdmin(request) || (theImage.getGroup() != null && accessGroup != null && "
+                      "theImage.getGroup().getId() == accessGroup.getId())", cond[-1400:])
+
+    def test_admin_note_of_the_lists_is_a_tool_of_administrators(self):
+        body = self._page("overviews-body.jsp")
+        between = self._tool(body, "<b>Admin Note:</b>")
+        self.assertNotIn("</div>", between)
+        self.assertIn("if (LoginMgr.isAdmin(request)) {", body[:body.index('id="admin-note"')][-700:])
+
+
 class EditToggle(unittest.TestCase):
 
     def test_toggle_button_for_those_who_can_edit(self):
