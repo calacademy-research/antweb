@@ -139,3 +139,40 @@ def test_wide_charts_come_first_and_long_lists_take_two_columns():
     assert order == sorted(order), order
     html = _page("/country.do?name=Madagascar")
     assert 'class="pc_bars pc_cols"' in html
+
+
+@pytest.mark.parametrize("path, word", [
+    ("/countries.do", "country"),
+    ("/museums.do", "museum"),
+    ("/bioregions.do", "bioregion"),
+    ("/projects.do", "project"),
+])
+def test_list_of_places_shows_bars_of_its_table(path, word):
+    """Brian Fisher, 2026-12-29 18:13: the lists of places still had pie charts; "make the data presenation uniform,
+    like we do now for countries and adm1". Two charts of bars, and the places and numbers of the bars are those of
+    the table on the same page: same places (none lost, none added but those the table shows without specimens), same
+    numbers."""
+    html = _page(path)
+    assert "d3pie" not in html and "d3.min.js" not in html, f"{path} still loads the pie code"
+    table = html[html.index("<table>"):html.index("</table>")]
+    rows = re.findall(r"<tr><td><a href=\"[^\"]*\">(.*?)</a></td>(.*?)</tr>", table.replace("\n", ""), re.S)
+    assert len(rows) >= 2, f"{path}: the table has {len(rows)} rows"
+
+    def number(cell):
+        cell = re.sub(r"<[^>]+>", "", cell).replace(",", "").strip()
+        return int(cell) if cell.isdigit() else 0
+    specimens, images = [], []
+    for _name, rest in rows:
+        cells = re.findall(r"<td>(.*?)</td>", rest, re.S)
+        specimens.append(number(cells[-2]))
+        images.append(number(cells[-1]))
+    for title, column in (("Specimens by " + word, specimens), ("Image files by " + word, images)):
+        i = html.find(title)
+        assert i > 0, f"{path}: no chart {title!r}"
+        end = html.find('<div class="pc_section', i)
+        chart = html[i:end if end > 0 else len(html)]
+        bars = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]+">([\d,]+)</a>', chart)]
+        expected = sorted((n for n in column if n > 0), reverse=True)
+        assert bars == expected, (f"{path} {title}: {len(bars)} bars adding up to {sum(bars)}, the table has "
+                                  f"{len(expected)} places with a number, adding up to {sum(expected)}")
+        assert len(re.findall(r'<a class="pc_label" href="[^"]+">', chart)) == len(bars)
