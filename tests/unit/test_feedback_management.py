@@ -74,8 +74,8 @@ def test_the_count_is_one_cheap_query_kept_in_memory():
     cached = _method(java, "public static int newCount(long now, CountSource source)")
     assert "s_newCountAt" in cached and "NEW_COUNT_MS" in cached
     # dropped when an answer is saved and when a status changes
-    assert "forgetNewCount();" in _method(java, "public static void save(Connection c, Entry e, int loginId)")
-    assert "forgetNewCount();" in _method(java, "public static String setStatus(")
+    assert "forgetNewCount();" in _method(java, "public static int save(Connection c, Entry e, int loginId, int groupId)")
+    assert "forgetNewCount();" in _method(java, "public static String setStatus(Connection c, int id, String status, String note, int loginId, boolean isAdmin")
     # the header's count never creates or alters the table
     source = _method(java, "static int countNewFromDb()")
     assert "ensureSchema" not in source and "alter table" not in source.lower()
@@ -156,7 +156,7 @@ def test_the_tsv_is_for_administrators_and_is_text_alone():
     assert "return null;" in get
 
 
-def test_the_digest_lists_what_is_open_and_no_other_email_is_sent():
+def test_the_digest_lists_what_is_open_and_no_email_goes_out_per_answer_about_the_site():
     java = _java()
     run = _method(java, "public static String runDigest(Connection c, java.time.LocalDate today)")
     assert "open(c," in run and "lastWeek" not in java

@@ -39,6 +39,7 @@ Mail settings: `etc/mail.properties` (SES SMTP host, user, password). Without th
 - `PasswordResetMgr.sendLink()`: `newToken()` (32 random bytes, URL-safe base64, 43 characters), stores only `hashToken()` with the expiry, `Emailer.sendTransactional()`, `logEvent()`.
 - `ResetPasswordAction.execute()`: `PasswordResetMgr.isWellFormed(token)`, `handleResetPage(connection, token, isPost, password, retypePassword)` -> state invalid|form|done, `PasswordPolicy`, `LoginDb` (password), session version (ends other sessions), `InactiveAccounts`. JSP `resetPassword.jsp` + `resetPassword-body.jsp` (title "AntWeb - Set a New Password").
 - `util/Emailer`: `sendMail()` (alerts), `sendTransactional()` (links), `sendNotice()` (upload complete, Reply-To), all through `deliver()` (JavaMail, SMTP to SES).
+- Reports of something amiss (2026-12-29, D-743): `FeedbackReports.notifyNow` sends one notice a report to the curator of the record's upload group (`sendNotice`, Reply-To the reporter when an address was left; without a group to the administrator). What the limits of `sendNotice` hold back, or a server without mail, is sent by the daily update as one email a recipient (`FeedbackReports.runNotices`, `sendNoticeOwnLimit`); the report itself is saved first.
 
 ## Tables read and written
 

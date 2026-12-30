@@ -1,5 +1,5 @@
 <%-- /feedback.do, GET (FeedbackAction): the answers given with the Feedback button of the tool pages, newest
-     first (at most 500), with who sent each. Admins only. Tiles wrapper of util/feedback-body.jsp in the
+     first (at most 500), with who sent each. Administrators see all; a curator the reports of something amiss of the own upload group (D-743). Tiles wrapper of util/feedback-body.jsp in the
      administrators' layout (until 2026-12-22 a bare page without the site's header). Started 2026-12-19.
      Tests: tests/unit/test_feedback_list.py, tests/e2e/test_tool_pages_style.py. --%>
 <%@ page errorPage = "/error.jsp" %>
@@ -9,7 +9,9 @@
 
 <bean:define id="project" value="" toScope="session"/>
 
-<%@include file="/curate/adminCheck.jsp" %>
+<%-- A curator sees the reports of something amiss of the own upload group and nothing else: FeedbackAction decides
+     what is listed (2026-12-29, D-743); a login without a group is turned away there. --%>
+<%@include file="/curate/curatorCheck.jsp" %>
 
 <%@include file="/common/antweb_admin-defs.jsp" %>
 
