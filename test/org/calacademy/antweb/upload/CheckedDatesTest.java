@@ -61,7 +61,7 @@ public class CheckedDatesTest extends TestCase {
         r.near = 3; r.others = 3;
         CheckedDates.judge(r);
         assertEquals(CheckedDates.DOES_NOT_FIT, r.likelihood);
-        assertEquals("The collecting lasts 35 years (1905 to 1940-06-30).", r.reason);
+        assertEquals("The collecting runs from 1905 to 1940-06-30.", r.reason);
         r = row("a", CheckedDates.END, "1905-04-23");
         r.start = "1904-11-30";
         CheckedDates.judge(r);

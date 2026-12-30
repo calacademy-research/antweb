@@ -176,9 +176,11 @@ public final class CheckedDates {
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select " + COLUMNS + " from specimen where access_group > 0 and " + ANY_LISTED)) {
             while (r.next()) {
+                List<Row> listed = rowsOf(r);
+                if (listed.isEmpty()) continue;
                 boolean open = false;
-                for (Row row : rowsOf(r)) open |= !marks.contains(row.key());
-                if (open) n.merge(r.getInt(13), 1, Integer::sum);
+                for (Row row : listed) open |= !marks.contains(row.key());
+                n.merge(r.getInt(13), open ? 1 : 0, Integer::sum);   // 0: all marked, the group stays in the list
             }
         }
         Map<Integer, Integer> out = new LinkedHashMap<>();
@@ -237,9 +239,9 @@ public final class CheckedDates {
         } else if (START.equals(r.field) && end > 0 && end < year) {
             set(r, DOES_NOT_FIT, "The collecting ends before it starts (" + r.end + ").");
         } else if (START.equals(r.field) && end > year + 1) {
-            set(r, DOES_NOT_FIT, "The collecting lasts " + (end - year) + " years (" + year + " to " + r.end + ").");
+            set(r, DOES_NOT_FIT, "The collecting runs from " + year + " to " + r.end + ".");
         } else if (END.equals(r.field) && start > 0 && start < year - 1) {
-            set(r, DOES_NOT_FIT, "The collecting lasts " + (year - start) + " years (" + r.start + " to " + year + ").");
+            set(r, DOES_NOT_FIT, "The collecting runs from " + r.start + " to " + year + ".");
         } else if (r.near > 0) {
             set(r, MAY_BE_RIGHT, who(r) + dates(r.near) + " from " + NEAR_FROM + " to " + NEAR_TO + ".");
         } else if (r.others > 0) {

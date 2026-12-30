@@ -132,6 +132,8 @@ public class CheckedDatesDbTest extends TestCase {
         CheckedDates db = new CheckedDates(connection);
         assertEquals("before the first mark there is nothing to take back", 0, db.takeBack(1, List.of("a2|start|1905-04-23")));
         db.mark(1, List.of("a2|start|1905-04-23", "a4|start|1905-06-08"), "michele");
+        db.mark(2, List.of("b1|start|1905-06-08"), "michele");
+        assertEquals("a group with every date marked can still be chosen", Integer.valueOf(0), db.countsByGroup().get(2));
         assertEquals(0, db.takeBack(2, List.of("a2|start|1905-04-23")));
         assertEquals(1, db.takeBack(1, List.of("a2|start|1905-04-23")));
         assertNotNull(listed(db.marks(), "a2", "1905-04-23"));

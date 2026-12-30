@@ -108,8 +108,8 @@ public final class DatesToCheckAction extends AntwebAction {
             + "becomes 23 April 1905. The dates that are most likely wrong come first, with the reason.",
         "A wrong date puts a specimen in the wrong year on its page, in searches and in downloads. A date you have checked should not be "
             + "listed at every upload.",
-        "Compare each date with the label. If it is right, tick it and press \"Checked, right\": it is not listed again unless the date "
-            + "changes. If it is wrong, correct it where the data comes from (TaxonWorks for CAS, your upload file for other collections); "
+        "Compare each date with the label. If it is right, tick it and press \"Checked, right\": it is not listed as a date in 1905 again unless "
+            + "the date changes. If it is wrong, correct it where the data comes from (TaxonWorks for CAS, your upload file for other collections); "
             + "the next upload brings the correction. Nothing in a specimen record is changed on this page.");
 
     static String groupForm(Map<Integer, Integer> byGroup) {
