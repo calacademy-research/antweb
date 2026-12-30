@@ -426,7 +426,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-750 · 2026-12-30 · replaced by D-749 · A specimen of a regionally curated taxon from an area whose own curated list lacks it is shown and marked "Not on <area>'s curated list"; absence from a list is never a red flag...
 
 
-### lists (52)
+### lists (54)
 
 - D-746 · 2026-12-30 · current · AntWeb has taxon inventories and specimen searches; taxon membership, specimen evidence and image source are independent (D-SYS-1)...
 - D-093 · 2026-10-27 · current · Introduced and endemic lists hold no synonyms (AW5); worker is used when no caste is chosen (AW17);...
@@ -478,7 +478,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-523 · 2026-12-22 · current · Ticking does not move the rows; "3 ticked" with "Clear ticks"; "Download this table" for the table,...
 - D-552 · 2026-12-23 · current · "Download this table" stays open to visitors.
 - D-666 · 2026-12-24 · current · California is closed, no repair. The 733 specimens that California's species list leaves out...
+- D-754 · 2026-12-30 · current · A red-flagged specimen alone does not put a taxon on a place's list; a curator's entry or a literature record still does...
 - D-752 · 2026-12-30 · for later · For later: a curator retrieves the differences between an inventory and its specimens by clicking a count...
+- D-755 · 2026-12-30 · for later · The recognition of a morphospecies belongs to the morphospecies, not to one list entry; three curator actions with three effects; test the removal of the last entry first...
 - D-122 · 2026-10-29 · replaced by D-136 · Species lists default to all counted statuses, so the header equals the Species number; the status choice...
 
 ### downloads and access (26)
@@ -6739,6 +6741,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the three cell texts of 29 Dec did not say where the lack is; one wording serves a single specimen, because CASENT0172015 had a point that was removed, so "has not been georeferenced" would be wrong for it (told to him 11:50).
 - **Status:** current; extends the cell texts agreed on 29 Dec.
 - **Applied:** not built yet; the line "This specimen has no map point in AntWeb" (live since 30 Dec 11:04) changes with the next small release; recorded in: chat of 2026-12-30
+
+### D-754 · 2026-12-30 11:50 · lists
+
+- **Decision:** A red-flagged specimen alone does not put a taxon on the list of a place. With one or more eligible specimens the taxon is on the list; with only red-flagged specimens it is not; with only red-flagged specimens and a curator's entry or a literature record for the place it is. A red-flagged specimen neither makes an occurrence nor undoes other evidence of one. This is the behaviour expected; whether the lists do exactly this today is checked with the identity comparison (D-746).
+- **Brian's words:** "Please confirm that a red-flagged specimen alone cannot establish membership in a geographic inventory. Independent curator or literature records should continue to support membership."; "A red-flagged specimen should not establish an occurrence. Equally, it should not invalidate independent evidence of occurrence."
+- **Reason:** red-flagged specimens are left out of every count (D-NUM-6); the same must hold for whether a name is on a list at all.
+- **Status:** current.
+- **Applied:** not verified yet on the lists; recorded in: chat of 2026-12-30
+
+### D-755 · 2026-12-30 11:50 · lists
+
+- **Decision:** For later, its own piece of work: the recognition of a morphospecies belongs to the morphospecies, not to one geographic list entry. Three curator actions are different decisions and must have different effects: removing a geographic list entry removes that source of occurrence evidence; correcting or flagging a specimen determination corrects the specimen evidence; withdrawing the recognition of a morphospecies removes its curated status everywhere. Today the recognition is read from the existence of a curator's entry on some list (D-SP-4), so removing the last such entry could withdraw the recognition everywhere. To find out first, on a copy of the site: what happens when the last curator's entry is removed; and what happens when a curator removes an entry of a place where eligible specimens remain and the morphospecies is curated elsewhere. Then whether the existing data can hold the recognition. Also for later: a morphospecies tied to a reference specimen and to the person who set up its code; until then it is identified by its full taxon name (the limit written in D-749, accepted). No new field or workflow in the current release; today's behaviour stays.
+- **Brian's words:** "The removal of the last curator entry is a genuine concern. Removing a geographic occurrence should not inadvertently withdraw recognition of a morphospecies throughout AntWeb."; "Please test both what happens when the last curator entry is removed and what happens when a curator removes a geographic entry but eligible specimens remain in that country and the morphospecies is curated elsewhere."; "My longer-term preference is that curated status belongs to the morphospecies itself, independently of its geographic distribution. Please determine whether that can be achieved using the existing data structure and record it as a separate issue if necessary."; "Do not introduce a new field or workflow as part of the current release."; "I accept the existing method of identifying morphospecies by their full taxon name. Document the limitation in D-749."
+- **Reason:** if the Madagascar entry of Hypoponera amd_31 were found wrong and removed, the morphospecies should not leave the Curated views of Comoros, Mayotte, Mauritius and Seychelles, where specimens carry it.
+- **Status:** for later.
+- **Applied:** not built; the two tests on a copy of the site come first; recorded in: chat of 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

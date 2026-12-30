@@ -45,7 +45,7 @@ S-16). The last section lists only what that rule could not settle.
 
 ### D-SYS-1 Taxon inventories and specimen searches
 
-Decisions: D-746, D-747, D-748, D-749, D-751, D-753 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
+Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
 AntWeb works today and parts are still to be built: the field "Shown" says which. Until a part is built, the definition it
 changes (D-LST-1, D-LST-4, D-SP-3, D-IMG-7; each carries a note) describes the pages.
 
@@ -75,7 +75,8 @@ changes (D-LST-1, D-LST-4, D-SP-3, D-IMG-7; each carries a note) describes the p
   entry for that place, an accepted literature record, or an occurrence in a place below it. Inventories add up upward
   (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
   other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
-  Absence from a list is never a red flag by itself (D-NUM-6) (D-749).
+  Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and
+  undoes no other evidence (D-754; to be verified on the lists).
   *Images.* The default image of a taxon is its representative image from all of AntWeb (D-IMG-7, D-IMG-8); a choice limits
   images to the scope ("Réunion only", "This museum", "This project", "This search"); "Only taxa with images" is a separate
   choice (D-747).
@@ -269,6 +270,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   `junit:MapCountsTest#testLocalitiesAndCollections`.
 
 ### D-NUM-11 Unique map points
+
+> Not changed by D-753 (30 Dec 2026); see the note at D-OTH-3 for the one open wording ("without coordinates" beside "georeferenced").
 
 - **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; an exact 0 or a missing
   value in either of the two is no coordinates, as on every map before (the code of the maps, not new). Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
@@ -1265,6 +1268,8 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Test:** `inv:stats.images`.
 
 ### D-OTH-3 Words on pages
+
+> Not changed by D-753 (30 Dec 2026): a "map point" stays the counted unit of a map. D-753 adds "georeferenced" for a specimen or taxon that has coordinates in AntWeb, in the messages that say why something is not on a map. To settle when D-753 is built, with the two wordings shown to Brian Fisher side by side: whether the map line's "specimens without coordinates" (D-NUM-11) then reads "specimens not georeferenced", so that one word serves.
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
   for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
