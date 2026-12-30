@@ -6740,7 +6740,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** (11:56) "Use “georeferenced specimens” when describing geographic coverage of a taxon or inventory, and “specimens without coordinates” when describing individual specimen records that cannot be mapped because coordinates are missing."; "For an individual specimen, use “No geographic coordinates recorded in AntWeb.”"; "Retain “map point” when referring to an actual point on a map, particularly when explaining that multiple specimens may share a point. Avoid saying that a specimen “has no map point.”"; "Where specimens are excluded from a map for reasons other than missing coordinates, account for those separately."; "No further wording approval is needed."; (11:28) ""map point" is short and sweet but maybe we should think of using a more percise term"
 - **Reason:** the three cell texts of 29 Dec did not say where the lack is; and "has no map point" (live 30 Dec 11:04) mixed the data of a specimen with its display.
 - **Status:** current; extends the cell texts agreed on 29 Dec; D-719's map line and D-OTH-3 are unchanged.
-- **Applied:** not built yet; the line "This specimen has no map point in AntWeb" (live since 30 Dec 11:04) changes with the next small release; recorded in: chat of 2026-12-30
+- **Applied:** the line of one specimen: `web/dynamicMap-body.jsp` ("No geographic coordinates recorded in AntWeb."; a specimen that has coordinates and no map reads "This specimen has coordinates but is not shown on a map."), tests `tests/unit/test_review_557.py` and `tests/e2e/test_map_marks.py`; the other words (headings, cells, map lines) not built yet; recorded in: chat of 2026-12-30
 
 ### D-754 · 2026-12-30 11:50 · lists
 

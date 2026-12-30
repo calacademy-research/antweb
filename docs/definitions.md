@@ -1285,7 +1285,7 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
 ### D-OTH-3 Words on pages
 
-> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point".
+> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point". The sentence of a single specimen is on its map page (`web/dynamicMap-body.jsp`, test `tests/e2e/test_map_marks.py`).
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
   for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
