@@ -1,0 +1,67 @@
+"""The page inventory (docs/page-inventory.md, tools/catalog/page_inventory.py): every page address of the site
+belongs to one recognized family, and the page lists which shared tools each address has, read from the code. A new
+page, or a page that gains or loses a shared tool, fails here until the inventory says so.
+
+Fix: add the address to docs/catalog/page-families.csv, run python3 tools/catalog/page_inventory.py, commit both.
+Run: python3 tests/unit/test_page_inventory.py   (also in .github/workflows/tests.yaml)
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "catalog"))
+import page_inventory as pi  # noqa: E402
+
+
+def tools_of(address):
+    return next(r for r in pi.build() if r["key"] == address)["tools"]
+
+
+def test_every_address_has_one_family():
+    problems = pi.family_problems()
+    assert not problems, "\n".join(problems)
+
+
+def test_a_missing_an_unknown_and_a_double_address_are_named():
+    rows = [("/a", "taxon"), ("/a", "taxon"), ("/gone", "taxon"), ("/b", "no such family")]
+    text = "\n".join(pi.family_problems(addresses=["/a", "/b", "/c"], rows=rows))
+    for words in ("/a is listed twice", "/gone is not an address", "/b: unknown family", "/c has no family"):
+        assert words in text, (words, text)
+
+
+def test_the_page_is_up_to_date():
+    now = (ROOT / "docs" / "page-inventory.md").read_text(encoding="utf-8")
+    assert now == pi.markdown(pi.build()), "docs/page-inventory.md is not what the code says: run tools/catalog/page_inventory.py"
+
+
+def test_tools_seen_on_production_are_found_in_the_code():
+    """From the look at 46 pages of 29 December 2026."""
+    assert {"tool buttons", "edit page", "feedback", "amiss", "cite"} <= tools_of("/description")
+    assert {"names", "fourth image", "shot and caste"} <= tools_of("/images")
+    assert {"edit page", "cite"} <= tools_of("/specimen")
+    assert "edit page" in tools_of("/country") and "feedback" not in tools_of("/country")
+    assert {"cite", "amiss"} <= tools_of("/locality")
+
+
+def test_pages_without_cite_this_page():
+    for address in ("/statsPage", "/tools", "/curators", "/advSearch", "/countries"):
+        assert "cite" not in tools_of(address), address
+
+
+def test_a_comment_that_names_an_include_is_no_tool():
+    text = '<%-- <%@ include file="/common/editToggle.jsp" %> --%><!-- <%@ include file="/common/pageToolLinks.jsp" %> -->'
+    assert pi.included(text, "/x.jsp") == [], pi.included(text, "/x.jsp")
+    assert pi.included('<jsp:include page="about_nav.jsp" />', "/team/x.jsp") == ["/team/about_nav.jsp"]
+
+
+if __name__ == "__main__":
+    failed = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print("ok  ", name)
+            except Exception as e:  # noqa: BLE001
+                failed += 1
+                print("FAIL", name, type(e).__name__, e)
+    sys.exit(1 if failed else 0)
