@@ -271,7 +271,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-NUM-11 Unique map points
 
-> Not changed by D-753 (30 Dec 2026); see the note at D-OTH-3 for the one open wording ("without coordinates" beside "georeferenced").
+> Not changed by D-753 (30 Dec 2026); see the note at D-OTH-3.
 
 - **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; an exact 0 or a missing
   value in either of the two is no coordinates, as on every map before (the code of the maps, not new). Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
@@ -1269,7 +1269,7 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
 ### D-OTH-3 Words on pages
 
-> Not changed by D-753 (30 Dec 2026): a "map point" stays the counted unit of a map. D-753 adds "georeferenced" for a specimen or taxon that has coordinates in AntWeb, in the messages that say why something is not on a map. To settle when D-753 is built, with the two wordings shown to Brian Fisher side by side: whether the map line's "specimens without coordinates" (D-NUM-11) then reads "specimens not georeferenced", so that one word serves.
+> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point".
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
   for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
