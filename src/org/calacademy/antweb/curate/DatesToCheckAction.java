@@ -3,7 +3,6 @@ package org.calacademy.antweb.curate;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +36,7 @@ public final class DatesToCheckAction extends AntwebAction {
     private static final Log s_log = LogFactory.getLog(DatesToCheckAction.class);
 
     private static final String FLASH = "datesToCheckFlash";
-    /** Dates shown with a tick box (a form of Tomcat holds 1,000 fields); the download has every one. */
+    /** Dates shown with a tick box; the download has every one. */
     static final int MAX_ROWS = 500;
 
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response) {
@@ -68,7 +67,9 @@ public final class DatesToCheckAction extends AntwebAction {
             String said = (String) request.getSession().getAttribute(FLASH);
             request.getSession().removeAttribute(FLASH);
             StringBuilder html = new StringBuilder(HELP);
-            if (isAdmin) html.append(groupForm(dates.countsByGroup(), groupId));
+            // the group list reads the whole specimen table: only where a group is to be chosen
+            if (isAdmin && groupId == 0) html.append(groupForm(dates.countsByGroup()));
+            if (isAdmin && groupId > 0) html.append("<p><a id=\"dates-other-group\" href=\"" + Html.escAttr(AntwebProps.getDomainApp()) + "/datesToCheck.do\">Choose another group</a></p>");
             if (groupId < 0) html.append("<div class=\"aw-card\"><p>Your login has no upload group, so there are no dates to list.</p></div>");
             else if (groupId > 0) html.append(sheetHtml(rows, groupId, said, Csrf.field(request), AntwebProps.getDomainApp()));
             request.setAttribute("html", html.toString());
@@ -97,7 +98,7 @@ public final class DatesToCheckAction extends AntwebAction {
     static String savedSentence(int n, boolean takenBack) {
         if (n == 0) return "Nothing was changed.";
         if (takenBack) return count(n, "mark") + " taken back. The next upload report lists " + (n == 1 ? "the date" : "the dates") + " again.";
-        return count(n, "date") + " marked \"Checked, right\". Later upload reports do not list " + (n == 1 ? "it" : "them") + " again unless the date changes.";
+        return count(n, "date") + " marked \"Checked, right\". Later upload reports do not list " + (n == 1 ? "it" : "them") + " as a date in 1905 again unless the date changes.";
     }
 
     private static String count(int n, String what) { return Formatter.commaFormat(n) + " " + what + (n == 1 ? "" : "s"); }
@@ -111,13 +112,11 @@ public final class DatesToCheckAction extends AntwebAction {
             + "changes. If it is wrong, correct it where the data comes from (TaxonWorks for CAS, your upload file for other collections); "
             + "the next upload brings the correction. Nothing in a specimen record is changed on this page.");
 
-    static String groupForm(Map<Integer, Integer> byGroup, int groupId) {
+    static String groupForm(Map<Integer, Integer> byGroup) {
         StringBuilder b = new StringBuilder("<form method=\"get\" action=\"" + AntwebProps.getDomainApp() + "/datesToCheck.do\" class=\"aw-card aw-row\" id=\"dates-filter\">"
             + "Group: <select name=\"groupId\" aria-label=\"Group\"><option value=\"0\">Choose a group</option>");
-        Map<Integer, Integer> groups = new LinkedHashMap<>(byGroup);
-        if (groupId > 0) groups.putIfAbsent(groupId, 0);
-        for (Map.Entry<Integer, Integer> e : groups.entrySet()) {
-            b.append("<option value=\"").append(e.getKey()).append("\"").append(e.getKey() == groupId ? " selected" : "").append(">")
+        for (Map.Entry<Integer, Integer> e : byGroup.entrySet()) {
+            b.append("<option value=\"").append(e.getKey()).append("\">")
              .append(Html.esc(NameUpdatesAction.groupName(e.getKey()))).append(" (").append(count(e.getValue(), "specimen")).append(")</option>");
         }
         return b.append("</select> <input type=\"submit\" value=\"Show\"></form>").toString();

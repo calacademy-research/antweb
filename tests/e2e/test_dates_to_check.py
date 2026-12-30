@@ -56,7 +56,7 @@ def test_curator_sees_own_group_only():
 def test_download_has_every_date_of_the_page():
     s, _token, _id = login("admin")
     text = _page(s, f"?groupId={CAS}")
-    assert 'id="dates-filter"' in text
+    assert 'id="dates-other-group"' in text
     r = s.get(BASE_URL + f"/datesToCheck.do?format=tsv&groupId={CAS}", timeout=300)
     assert "tab-separated" in r.headers.get("Content-Type", ""), r.headers.get("Content-Type")
     lines = [line for line in r.text.split("\n") if line]
@@ -98,6 +98,8 @@ def test_a_mark_is_set_and_taken_back():
         assert "1 date marked" in page
         assert key not in _keys(page, "dates-open") and key in _keys(page, "dates-checked")
     finally:
-        page = _send(s, _page(s, f"?groupId={CAS}"), "dates-checked", "takeBack", key)
+        page = _page(s, f"?groupId={CAS}")
+        if key in _keys(page, "dates-checked"):
+            page = _send(s, page, "dates-checked", "takeBack", key)
     assert "1 mark taken back" in page
     assert _keys(page, "dates-open") == open_before, "the sheet is as before, in the same order"

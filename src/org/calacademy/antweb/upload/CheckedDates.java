@@ -169,12 +169,17 @@ public final class CheckedDates {
         return rows;
     }
 
-    /** Specimens with a listed date by upload group, the largest first (administrators' group list). */
+    /** Specimens with a listed date that is not marked, by upload group, the largest first (administrators' group list). It reads the whole table. */
     public Map<Integer, Integer> countsByGroup() throws SQLException {
         Map<Integer, Integer> n = new HashMap<>();
+        Set<String> marks = marks();
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select " + COLUMNS + " from specimen where access_group > 0 and " + ANY_LISTED)) {
-            while (r.next()) if (!rowsOf(r).isEmpty()) n.merge(r.getInt(13), 1, Integer::sum);
+            while (r.next()) {
+                boolean open = false;
+                for (Row row : rowsOf(r)) open |= !marks.contains(row.key());
+                if (open) n.merge(r.getInt(13), 1, Integer::sum);
+            }
         }
         Map<Integer, Integer> out = new LinkedHashMap<>();
         n.entrySet().stream().sorted(Map.Entry.<Integer, Integer>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
@@ -207,12 +212,14 @@ public final class CheckedDates {
         }
     }
 
-    /** The database compares names without regard to capitals: so do the counts. */
-    private static String personKey(String person) { return person.trim().toLowerCase(Locale.ROOT); }
+    /** The database compares names without regard to capitals and accents: so do the counts. */
+    private static String personKey(String person) {
+        return java.text.Normalizer.normalize(person, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").trim().toLowerCase(Locale.ROOT);
+    }
 
-    /** A date to compare with: a stored one that is not itself a listed date of 1905. */
-    private static boolean usable(String date) {
-        return date != null && date.matches("[12]\\d{3}-\\d{2}-\\d{2}") && (date.compareTo(FIRST) < 0 || date.compareTo(LAST) > 0);
+    /** The year of a stored date, 0 for none. Only years are compared: a year alone in the file is stored as 1 January. */
+    private static int yearOf(String date) {
+        return date != null && date.matches("[12]\\d{3}-.*") ? Integer.parseInt(date.substring(0, 4)) : 0;
     }
 
     /**
@@ -220,20 +227,25 @@ public final class CheckedDates {
      * other dates of its collector (for a determination, its determiner) in the same uploads. It only sorts the sheet.
      */
     public static void judge(Row r) {
-        if (DETERMINED.equals(r.field) && usable(r.start) && r.start.compareTo(r.date) > 0) {
+        int year = yearOf(r.date), start = yearOf(r.start), end = yearOf(r.end), determined = yearOf(r.determined);
+        if (DETERMINED.equals(r.field) && start > year) {
             set(r, DOES_NOT_FIT, "Determined before it was collected (" + r.start + ").");
-        } else if (END.equals(r.field) && usable(r.start) && r.start.compareTo(r.date) > 0) {
-            set(r, DOES_NOT_FIT, "The collecting ends before it starts (" + r.start + ").");
-        } else if (START.equals(r.field) && usable(r.end) && r.end.compareTo(r.date) < 0) {
-            set(r, DOES_NOT_FIT, "The collecting ends before it starts (" + r.end + ").");
-        } else if (!DETERMINED.equals(r.field) && usable(r.determined) && r.determined.compareTo(r.date) < 0) {
+        } else if (!DETERMINED.equals(r.field) && determined > 0 && determined < year) {
             set(r, DOES_NOT_FIT, "Determined before it was collected (" + r.determined + ").");
+        } else if (END.equals(r.field) && start > year) {
+            set(r, DOES_NOT_FIT, "The collecting ends before it starts (" + r.start + ").");
+        } else if (START.equals(r.field) && end > 0 && end < year) {
+            set(r, DOES_NOT_FIT, "The collecting ends before it starts (" + r.end + ").");
+        } else if (START.equals(r.field) && end > year + 1) {
+            set(r, DOES_NOT_FIT, "The collecting lasts " + (end - year) + " years (" + year + " to " + r.end + ").");
+        } else if (END.equals(r.field) && start > 0 && start < year - 1) {
+            set(r, DOES_NOT_FIT, "The collecting lasts " + (year - start) + " years (" + r.start + " to " + year + ").");
         } else if (r.near > 0) {
             set(r, MAY_BE_RIGHT, who(r) + dates(r.near) + " from " + NEAR_FROM + " to " + NEAR_TO + ".");
         } else if (r.others > 0) {
             set(r, PROBABLY_WRONG, who(r) + dates(r.others) + " in these uploads, none from " + NEAR_FROM + " to " + NEAR_TO + ".");
         } else {
-            set(r, NOT_KNOWN, "No other date to compare with.");
+            set(r, NOT_KNOWN, "Nothing else here shows whether it is right.");
         }
     }
 
