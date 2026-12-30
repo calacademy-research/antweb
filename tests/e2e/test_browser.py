@@ -4925,6 +4925,8 @@ def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(d
         shown = _red_total(page)
         assert shown - default == left_out, f"the line said {left_out}; shown {shown}, by default {default}"
         assert _red_line(page) == (0, None), "the line stays when they are shown"
+        hide = page.locator("#red_flags_shown #red_flags_hide")   # the way back (review of #557, 29 Dec 2026)
+        assert hide.count() == 1 and "redFlagOption=exclude" in hide.get_attribute("href"), "no link hides them again"
         assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
         if shown <= 200:
             marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")

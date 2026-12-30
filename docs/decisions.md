@@ -633,8 +633,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (97)
+### design (99)
 
+- D-745 · 2026-12-29 · current · Curator and administrator tools are behind two switches only, Edit page and Pick images; Delete, Edit Species List and administrative notes are shown with Edit page, permissions unchanged...
+- D-744 · 2026-12-29 · current · No pie charts: the lists of places show bars of their table, as the place pages do...
 - D-743 · 2026-12-29 · current · "See something amiss? Let us know." opens the feedback form on every page; the report is kept on AntWeb with the upload group of its record and the curator who got the old email is told automatically...
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
@@ -6649,6 +6651,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the email link left no record on AntWeb and no status, and its email gave the curator no link to open; a form without the routing would have made the administrator pass every report on.
 - **Status:** current; replaces D-468 for the mechanism (one link for the page stays).
 - **Applied:** `FeedbackReports`, `Feedback` (columns group_id, notified_at), `FeedbackAction`, `web/common/feedbackButton.jsp`, the nine pages with the link, `web/util/feedback-body.jsp`; `FeedbackReportTest`, `FeedbackReportDbTest`, `tests/e2e/test_feedback_reports.py`; class 3 (email to curators, who sees the list); recorded in: chat of 2026-12-29
+
+### D-744 · 2026-12-29 18:13 · design
+
+- **Decision:** AntWeb draws no pie charts. The lists of places (countries, museums, projects, bioregions, regions, subregions, adm1s) show their numbers as the place pages do: bars of the same table, "Specimens by ..." and "Image files by ...", the largest 20 with a way to show all.
+- **Brian's words:** "this still has pie charts and they should have been converted to bar charts - make sure we have no more [pie] charts and make the data presenation uniform, like we do now for countries and adm1 normally"; (18:24) "Proceed with the other agreed changes, including replacing the remaining pie charts."
+- **Reason:** one way of showing the same kind of number on every page; the slices of a pie with many places cannot be read or compared.
+- **Status:** current.
+- **Applied:** `web/overviews-body.jsp` (`PlaceCharts.richness`), `web/chart/pieChart.jsp` and the d3pie script removed; `tests/unit/test_no_pie_charts.py`, `tests/e2e/test_numbers_pages.py`; class 1; recorded in: chat of 2026-12-29
+
+### D-745 · 2026-12-29 18:13 · design
+
+- **Decision:** Curator and administrator tools are behind two switches only, "Edit page" and "Pick images" (D-740). "Edit page" also covers Delete on the image page with its Curator and Admin Information, Edit Species List and the administrators' list of parts on a place's or project's list, and the Admin Note of the lists of places. The permissions of each tool are unchanged and Delete still asks before it deletes. The button is shown only to a viewer who has a tool on that page, and nothing is hidden from a viewer who has no button.
+- **Brian's words:** "I confirm two switches, Edit page and Pick images."; "Include Edit Species List, Delete and administrative notes under Edit page. Retain the existing permissions and require confirmation for deletion."; "The principle is that when you are logged in as an administrator, you should normally see AntWeb as a researcher sees it."
+- **Reason:** a logged-in curator or administrator sees the page a researcher sees and cannot delete or edit by a stray click; tools appear when asked for.
+- **Status:** current; extends D-120 (Edit page) and D-740 (Pick images).
+- **Applied:** `web/common/editToggle.jsp`, `web/common/pickSwitch.jsp`, `web/bigPicture-body.jsp`, `web/taxonomicPage-body.jsp`, `web/overviews-body.jsp`, `web/taxonChildImageSet.jsp`; `tests/unit/test_place_edit_toggle.py`, `tests/unit/test_pick_switch.py`, `tests/e2e/test_list_sources.py`; class 1; recorded in: chat of 2026-12-29
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

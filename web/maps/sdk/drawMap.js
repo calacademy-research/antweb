@@ -158,7 +158,7 @@
     const title = n || c;
     let html = title ? `<b>${esc(title)}</b>` : "";
     // No link without a code: "locality.do?code=" or "?code=null" only finds "Locality not found".
-    if (c) html += `${html ? "<br>" : ""}<a href="${esc(LINKS[kind] + encodeURIComponent(c))}" target="_blank">${esc(c)}</a>`;
+    if (c) html += `${html ? "<br>" : ""}<a href="${esc(LINKS[kind] + encodeURIComponent(c))}" target="_blank">${esc(kind === "specimen" ? c.toUpperCase() : c)}</a>`;
     if (present(detail)) html += `${html ? "<br>" : ""}<span class="antweb_map_detail">${esc(present(detail))}</span>`;
     if (present(img)) html += `<br><img src="${esc(img)}" alt="${esc(n)}">`;
     return `<div>${html}</div>`;
@@ -397,7 +397,7 @@
       const c = present(e.code);
       return `<div style="margin:2px 0"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;`
         + `background:${esc(e.colour)};margin-right:6px;vertical-align:-1px"></span><b>${sciNameHtml(present(e.name))}</b>`
-        + (c ? ` <a href="${esc(LINKS.specimen + encodeURIComponent(c))}" target="_blank">${esc(c)}</a>` : "")
+        + (c ? ` <a href="${esc(LINKS.specimen + encodeURIComponent(c))}" target="_blank">${esc(c.toUpperCase())}</a>` : "")
         + (present(e.detail) ? `<br><span class="antweb_map_detail">${esc(present(e.detail))}</span>` : "") + `</div>`;
     }).join("") + `</div>`;
   }
@@ -630,7 +630,7 @@
   // marks: [{ kind, name, code, detail }] at one place
   function markPopupHtml(marks) {
     const rows = marks.slice(0, MARKS_IN_POPUP).map(m => `<div style="margin:2px 0"><b>${sciNameHtml(present(m.name))}</b>`
-      + ` <a href="${esc(LINKS.specimen + encodeURIComponent(present(m.code)))}" target="_blank">${esc(present(m.code))}</a>`
+      + ` <a href="${esc(LINKS.specimen + encodeURIComponent(present(m.code)))}" target="_blank">${esc(present(m.code).toUpperCase())}</a>`
       + (present(m.detail) ? `<br><span class="antweb_map_detail">${esc(present(m.detail))}</span>` : "") + `</div>`).join("");
     const more = marks.length - MARKS_IN_POPUP;
     return `<div class="antweb_map_mark">${rows}${more > 0 ? `<div>and ${more} more</div>` : ""}`
