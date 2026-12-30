@@ -90,8 +90,15 @@ else heading = heading + "s";
 <%@ include file="/common/imagesDefinition.jsp" %>
 <%
 
-    if (LoginMgr.isAdmin(request)) { %>
-      <br><br><b>Admin Note:</b>Data comes from the specimen_count, image_count fields of the appropriate overview table.
+    if (LoginMgr.isAdmin(request)) {
+      // the Admin Note is a tool of administrators: shown with "Edit page" (Brian Fisher 2026-12-29 18:13, D-745)
+      boolean canEditDesc = false;
+      String editField = "none";
+      Login accessLogin = LoginMgr.getAccessLogin(request);
+      request.setAttribute("awEditOnlyIf", Boolean.TRUE);
+      request.setAttribute("awEditStrip", "Editing tools are shown: Admin Note."); %>
+<%@ include file="/common/editToggle.jsp" %>
+      <div class="aw_edit_only" id="admin-note"><br><br><b>Admin Note:</b> Data comes from the specimen_count, image_count fields of the appropriate overview table.</div>
 
 <%  }
 %>
