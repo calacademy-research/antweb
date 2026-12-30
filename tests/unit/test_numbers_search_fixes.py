@@ -135,3 +135,33 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def _e2e_function(name):
+    """A helper of tests/e2e/test_numbers_search.py, taken from its source (the module itself needs a server)."""
+    import ast
+    src = read("tests/e2e/test_numbers_search.py")
+    node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    scope = {"re": re}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "test_numbers_search.py", "exec"), scope)
+    return scope[name]
+
+
+def test_row_number_of_a_row_added_from_specimens_is_not_its_global_number():
+    """2026-12-29 (full run of #558, Galapagos Islands): a row added from specimens collected in the place has a title
+    on its place cell and no "numbers" span; the reader skipped that cell and took the Global cell (2,059), so the rows
+    added up to 2,801 against a column total of 740. Such a row reads 0: the check number leaves it out."""
+    row_number = _e2e_function("_row_number")
+    own = ('<div class="list_extras specimens"> <a href=\'x\'><span class=\'numbers\'>775</span> Specimens</a></div>'
+           '<div class="list_extras specimens"> <a href=\'x\'><span class=\'numbers\'>3</span> Specimens</a></div>')
+    added = ('<div class="list_extras specimens"><a href=\'x\'><span class=\'numbers\'>2059</span> Specimens</a></div>'
+             '<div class="list_extras specimens" title="Not on the list: from specimens collected here">'
+             '<a href=\'x\'>3 Specimens</a></div>')
+    genus = '<div class="list_extras specimens genus-col"> <a href=\'x\'><span class=\'numbers\'>12</span></a></div>'
+    assert row_number(own) == 3
+    assert row_number(added) == 0, "the Global cell of an added row is read as the place's number"
+    assert row_number(genus) == 12
+    assert row_number("<div class='other'>No cells</div>") == 0
+    jsp = read("web/taxonReportBody.jsp")
+    assert 'title="Not on the list: from specimens collected here"><%= addedCount %>' in jsp, \
+        "the added row's place cell changed: check _row_number of tests/e2e/test_numbers_search.py against it"
