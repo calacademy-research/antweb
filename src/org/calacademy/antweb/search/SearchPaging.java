@@ -62,7 +62,6 @@ public class SearchPaging implements Serializable {
     /** "Showing 1–200 of 141,728" (en dash). */
     public String getShowingText() { return showingText(page, total); }
 
-    public String getOrderBy() { return orderBy(sortBy, sortOrder); }
 
     public static int offset(int page) {
         return (Math.max(1, page) - 1) * PAGE_SIZE;
@@ -95,6 +94,25 @@ public class SearchPaging implements Serializable {
         if (paging == null || paging.getTotal() <= shown) return n;
         return "the " + n + " on this page, of " + DownloadLimits.count(paging.getTotal()) + " found";
     }
+
+    /** The sort "Pasted order": a pasted list of specimen codes as it was pasted (AdvancedSearch.pageOrder). */
+    public static final String PASTED = "pasted";
+
+    /**
+     * The sort of the specimen list, which the page's Sort by box shows: the one asked for, else by taxon name (then
+     * code). A pasted list of specimen codes without a chosen sort is in the pasted order (curator feedback of 29 Dec
+     * 2026), as View images and Compare images show it; another search has no pasted order.
+     */
+    public static String listSort(String sortBy, boolean codeList) {
+        boolean none = sortBy == null || sortBy.trim().isEmpty() || PASTED.equals(sortBy);
+        if (none && codeList) return PASTED;
+        return none ? "taxonname" : sortBy;
+    }
+
+    /** The search is a pasted list of specimen codes: the Sort by box offers "Pasted order". */
+    private boolean codeList;
+    public boolean isCodeList() { return codeList; }
+    public void setCodeList(boolean codeList) { this.codeList = codeList; }
 
     // The sort choices of the list (specimenReport.jsp "Sort by") and their columns. Unknown values
     // sort by specimen code. sp.code is always last, so that the order is the same on every page.

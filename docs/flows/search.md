@@ -25,7 +25,7 @@ Search results live in the visitor's HTTP session (`advancedSearchResults`, `adv
 | `suggest.do?type=place&q=<entries, one per line>` | The check of the Places box before a search (`search.PlaceCheck`): each entry ok, not a known place (with the nearest name), or a name a country and an adm1 share (with `country:Name` / `adm1:Name (Country)` entries the search reads) |
 | `description.do?taxonName=<text>` | Where the smart box sends its text on Enter when no suggestion is highlighted or exactly what was typed (2026-12-21): a taxon, place or specimen code of exactly that text opens; otherwise the page that lists the matches (`search.SmartSearch`, `search/smartResults.jsp`, title "Search: <text> - AntWeb"); nothing matches: the not-found page (`util.NotFound`) |
 | `advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros&resultRank=specimen` | Specimen list, page 1 |
-| `...&page=2`, `...&sortBy=<field>&sortOrder=up|down` | Paging, sorting (applied before paging) |
+| `...&page=2`, `...&sortBy=<field>&sortOrder=up|down` | Paging, sorting (applied before paging). Without a sort: by taxon name, then code; a pasted list of specimen codes in the pasted order (`sortBy=pasted`, "Pasted order" in the Sort by box; `SearchPaging.listSort()`, `AdvancedSearch.pageOrder()`, 30 Dec 2026), in its download too |
 | `...&genusSearchType=equals&genus=<genus>` | A criterion; each field has a `<field>SearchType` (equals or contains; dates and elevation: greaterThanOrEqual, lessThanOrEqual) |
 | `...&resultRank=genus` (subfamily, species) | Taxa found, with the number of specimens |
 | `...&output=mapLocality` (mapSpecimen) | Map of the results (`dynamicMap.jsp`) |

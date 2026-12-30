@@ -656,7 +656,7 @@ public final class SearchAction extends DispatchAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             matching = search.countPaged();
-            String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
+            String orderBy = search.pageOrder(SearchPaging.listSort(request.getParameter("sortBy"), search.isSpecimenCodeList()), request.getParameter("sortOrder"));
             ArrayList<String> codes = new ArrayList<>();
             for (ResultItem item : search.getPage(orderBy, cap > 0 ? cap : matching, 0)) codes.add(item.getCode());
             // the search has run: from here on the answer is the file
@@ -681,11 +681,6 @@ public final class SearchAction extends DispatchAction {
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doDownloadSpecimens() time:" + execTime + " written:" + written + " matching:" + matching + " title:" + searchAction.getSearchTitle(searchParameters));
         return null;
-    }
-
-    /** The sort of the specimen list: the one asked for, else by taxon name (then code), which the page's Sort by box shows. */
-    static String listSort(String sortBy) {
-        return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;
     }
 
     /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
@@ -826,8 +821,6 @@ public final class SearchAction extends DispatchAction {
         HttpSession session = request.getSession();
         Date startTime = new Date();
         int page = SearchPaging.pageFromParam(request.getParameter(SearchPaging.PAGE_PARAM));
-        // No sort given: by taxon name, then code, as the page's Sort by box says (2026-12-21: the rows came by code).
-        String sortBy = listSort(request.getParameter("sortBy"));
         String sortOrder = request.getParameter("sortOrder");
 
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
@@ -845,12 +838,15 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
+            // No sort given: by taxon name, then code, or a pasted list of codes as pasted; the page's Sort by box says which
+            String sortBy = SearchPaging.listSort(request.getParameter("sortBy"), search.isSpecimenCodeList());
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
+            paging.setCodeList(search.isSpecimenCodeList());
             // the search's own number of specimens with images, for the count line of a list of more than one page
             // (24 Dec 2026: it gave the number of the first 200 rows); one more COUNT query, only then
             if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged(AdvancedSearch.IMAGED_COUNT_MAX_MS));
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
-            rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
+            rows = search.getPage(search.pageOrder(paging.getSortBy(), paging.getSortOrder()), SearchPaging.PAGE_SIZE, paging.getOffset());
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }

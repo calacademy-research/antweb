@@ -96,7 +96,7 @@ public final class SearchListAction extends AntwebAction {
             AdvancedSearch search = new AdvancedSearchAction().buildSearch(connection, paging.getSearchParameters());
             matching = search.countPaged();
             int limit = cap > 0 ? cap : matching;
-            for (ResultItem item : search.getPage(paging.getOrderBy(), limit, 0)) codes.add(item.getCode());
+            for (ResultItem item : search.getPage(search.pageOrder(paging.getSortBy(), paging.getSortOrder()), limit, 0)) codes.add(item.getCode());
           } else {
             GenericSearchResults results = (AdvancedSearchResults) session.getAttribute("advancedSearchResults");
             if (results == null) {

@@ -4,6 +4,7 @@
      docs/flows/taxon-pages.md, docs/flows/search.md, docs/flows/specimen-and-image-pages.md (collection.do). Tests:
      tests/e2e/test_taxon_pages.py, test_search_pages.py. --%><%@ page import = "org.calacademy.antweb.Login" %>
 <%@ page import = "java.util.ArrayList" %>
+<%@ page import = "org.calacademy.antweb.search.SearchPaging" %>
 
 <!-- specimenReport.jsp -->
 
@@ -28,6 +29,11 @@ if (pageContainer.equals("advancedSearchResults")) isAdvancedSearchPage = true;
 String for_chosen = "";
 
 String sortedBy = (String) request.getParameter("sortBy");
+// a pasted list of specimen codes (29 Dec 2026): in the pasted order until a sort is chosen (SearchPaging.listSort)
+SearchPaging listPaging = isAdvancedSearchPage ? (SearchPaging) request.getAttribute("searchPaging") : null;
+boolean codeListShown = listPaging != null && listPaging.isCodeList();
+boolean pastedOrder = codeListShown && SearchPaging.PASTED.equals(listPaging.getSortBy());
+if (pastedOrder) sortedBy = SearchPaging.PASTED;
 if (sortedBy == null) {
   if (isAdvancedSearchPage) {
     sortedBy = "name";
@@ -79,6 +85,9 @@ if (sortedBy == null) {
             <select name="sortBy" id="sortBy_select">
      <% } %>
 
+        <% if (codeListShown) { %>
+          <option value="pasted" <%= (pastedOrder ? "selected" : "") %>>Pasted order</option>
+        <% } %>
           <option value="bioregion" <%= ("bioregion".equals(sortedBy) ? "selected" : "") %>>Bioregion</option>
           <option value="caste" <%= ("caste".equals(sortedBy) ? "selected" : "") %>>Caste</option>
           <option value="collectedby" <%= ("collectedby".equals(sortedBy) ? "selected" : "") %>>Collected By</option>
@@ -118,7 +127,7 @@ if (sortedBy == null) {
           //A.log("specimenReport.jsp sortedBy:" + sortedBy);
           String addIn = "";
           // the arrow keeps the order shown: a search list without a sort is by taxon name (2026-12-21)
-          if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (isAdvancedSearchPage ? "taxonname" : "code");
+          if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (pastedOrder ? SearchPaging.PASTED : isAdvancedSearchPage ? "taxonname" : "code");
           if (sortedBy != null) {
             String sortImgLink = null;
             String sortOrder = (String) request.getParameter("sortOrder");
