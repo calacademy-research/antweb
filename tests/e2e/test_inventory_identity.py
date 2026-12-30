@@ -21,7 +21,8 @@ INDET = "(indet)"   # no species (D-NAM-4): a list and a search show it apart, e
 
 _ROW = re.compile(
     r'<a href="[^"]*description\.do\?(?P<taxon>[^"]*Name=[^"]*)">\s*(?P<name><i>.*?)</a>'
-    r"|<a href='[^']*browse\.do\?(?P<browse>[^']*)'><span class='numbers'>(?P<n>[\d,]+)</span>", re.S)
+    # a row added from specimens ("Not on the list: from specimens collected here") writes its number without the span
+    r"|<a href='[^']*browse\.do\?(?P<browse>[^']*)'>(?:<span class='numbers'>)?(?P<n>[\d,]+)(?:</span>)? Specimen", re.S)
 _SEARCH_ROW = re.compile(r'<a href="[^"]*description\.do\?[^"]*">\s*(<i>.*?)</a>\s*</td>', re.S)
 
 
@@ -100,6 +101,9 @@ def test_the_two_readers_keep_the_whole_name():
            " <a href='x/browse.do?genus=mystrium&species=mysticum&countryName=Reunion'><span class='numbers'>1,204</span> Specimens</a>")
     row += (" <a href='x/browse.do?countryName=Reunion'><span class='numbers'>9</span> Specimens</a>"   # a link of no row
             '<a href="x/description.do?genus=mystrium&species=(indet)&rank=species&countryName=Reunion"><i>Mystrium</i> (indet)</a>')
-    assert list_names(row) == {"Plagiolepis mu01": 0, "Mystrium mysticum": 1204}
+    row += ('<a href="x/description.do?genus=hypoponera&species=re_q01&rank=species&countryName=Reunion"><i>Hypoponera</i> re_q01</a>'
+            ' <div class="list_extras specimens" title="Not on the list: from specimens collected here">'
+            "<a href='x/browse.do?genus=hypoponera&species=re_q01&countryName=Reunion'>1 Specimen</a></div>")
+    assert list_names(row) == {"Plagiolepis mu01": 0, "Mystrium mysticum": 1204, "Hypoponera re_q01": 1}
     assert search_names('<td><a href="x/description.do?rank=species&amp;genus=plagiolepis"><i>Plagiolepis</i> mu01</a></td>'
                         '<td><a href="x/description.do?genus=mystrium"><i>Mystrium</i> (indet)</a></td>') == {"Plagiolepis mu01"}
