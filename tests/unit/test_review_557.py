@@ -37,7 +37,9 @@ class Review557(unittest.TestCase):
         self.assertNotIn("has no map point", page)
         self.assertIn('<p id="no_map_point">No geographic coordinates recorded in AntWeb.</p>', branch)
         self.assertIn('<p id="no_map_point">This specimen has coordinates but is not shown on a map.</p>', branch)
-        self.assertIn("specimen.getDecimalLatitude() == 0 && specimen.getDecimalLongitude() == 0", branch)
+        # the rule of every map (D-NUM-11: an exact 0 or a missing value in either of the two is no coordinates), not a copy
+        self.assertIn("if (!org.calacademy.antweb.MapCounts.located(specimen.getDecimalLongitude(), specimen.getDecimalLatitude()))", branch)
+        self.assertNotIn("getDecimalLatitude() == 0", page)
         self.assertIn("map.getGoogleMapFunction() == null || map.getGoogleMapFunction().isEmpty()", branch)
         self.assertLess(branch.index("no_map_point"), branch.index("googleMapInclude.jsp"))
 
