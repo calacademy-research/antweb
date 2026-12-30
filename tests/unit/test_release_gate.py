@@ -160,6 +160,8 @@ def test_nightly_files():
     assert gate.nightly_files(files) == files[:3]
     # the type mark of names is written by the daily update (TaxonDb.crawlForType; review of #532)
     assert gate.nightly_files(["src/org/calacademy/antweb/home/TaxonDb.java"]) == ["src/org/calacademy/antweb/home/TaxonDb.java"]
+    # the stored maps are made by the daily update (genObjectMaps, genGroupObjectMaps in UtilDataAction; 29 Dec 2026)
+    assert gate.nightly_files(["src/org/calacademy/antweb/home/ObjectMapDb.java"]) == ["src/org/calacademy/antweb/home/ObjectMapDb.java"]
 
 
 def test_review_state():
