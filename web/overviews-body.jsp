@@ -1,7 +1,7 @@
 <%-- Body of the place list pages (countries.do, regions.do, subregions.do, adm1s.do, projects.do, museums.do,
      bioregions.do): one row per place of the request attribute overviews with valid species, specimens and image
-     files (common/imagesDefinition.jsp), what a museum is on the museums list, an admin note, and the pies
-     (chart/pieChart.jsp). Docs: docs/flows/places.md, docs/numbers.md rows 73 to 77. Tests:
+     files (common/imagesDefinition.jsp), what a museum is on the museums list, an admin note, and the bars of specimens
+     and image files per place (PlaceCharts.richness; pies until 2026-12-29). Docs: docs/flows/places.md, docs/numbers.md rows 73 to 77. Tests:
      tests/e2e/test_place_pages.py. --%><%@ page errorPage = "/error.jsp" %>
 
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
@@ -90,85 +90,52 @@ else heading = heading + "s";
 <%@ include file="/common/imagesDefinition.jsp" %>
 <%
 
-    if (LoginMgr.isAdmin(request)) { %>
-      <br><br><b>Admin Note:</b>Data comes from the specimen_count, image_count fields of the appropriate overview table.
+    if (LoginMgr.isAdmin(request)) {
+      // the Admin Note is a tool of administrators: shown with "Edit page" (Brian Fisher 2026-12-29 18:13, D-745)
+      boolean canEditDesc = false;
+      String editField = "none";
+      Login accessLogin = LoginMgr.getAccessLogin(request);
+      request.setAttribute("awEditOnlyIf", Boolean.TRUE);
+      request.setAttribute("awEditStrip", "Editing tools are shown: Admin Note."); %>
+<%@ include file="/common/editToggle.jsp" %>
+      <div class="aw_edit_only" id="admin-note"><br><br><b>Admin Note:</b> Data comes from the specimen_count, image_count fields of the appropriate overview table.</div>
 
-<%  } 
-
-    String[] colors = HttpUtil.getColors();
+<%  }
 %>
-
-<br><br><br>
-
-<script src="//cdnjs.cloudflare.com/ajax/libs/d3/3.4.4/d3.min.js"></script>
-<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/chart/d3pie.min.js") %>"></script>
-
+<%-- Bars, as on a place page (Brian Fisher, 2026-12-29 18:13: "this still has pie charts and they should have been
+     converted to bar charts ... make the data presenation uniform, like we do now for countries and adm1"): the
+     specimens and the image files of each place of the list, most first, drawn on the server from the numbers of the
+     table above (PlaceCharts.richness: 20 bars, the rest behind "Show all"); a name opens the place. A species list
+     without specimens (Project.isSpeciesListOnly) has no bar. Tests: tests/unit/test_no_pie_charts.py,
+     tests/e2e/test_place_charts.py. --%>
 <%
-  if (true) {
-    String title = "Image submissions";
-    String subtitle = "Distribution of image files by " + overviews.get(0).getHeading();
-    String footer = "Source: Data submitted to AntWeb.org";
-    String jsonData = "";
-    int i = 0;
+  {
+    String ocWord = overviews.get(0).getHeading() == null ? "place" : overviews.get(0).getHeading().toLowerCase();
+    java.util.List<org.calacademy.antweb.util.PlaceCharts.Bar> ocSpecimens = new java.util.ArrayList<>();
+    java.util.List<org.calacademy.antweb.util.PlaceCharts.Bar> ocImages = new java.util.ArrayList<>();
     for (Overview overview : overviews) {
-      if (i > 0) jsonData += ",";
-      ++i;
-      String color = overview.getChartColor();
-      if (color == null) {
-        //AntwebUtil.log("overview-body.jsp color is null");
-        try {
-          color = colors[i];
-        } catch (java.lang.ArrayIndexOutOfBoundsException e) {
-          AntwebUtil.log("overviews-body.jsp colors[" + i + "] out of bounds");
-          color = "#0c6197";
-        }
-      }
-
-      jsonData += "{"
-        + "\"label\": \"" + org.calacademy.antweb.util.Html.js(overview.getDisplayName()) + "\","
-        + "\"value\": " + overview.getImageCount() + ","
-        + "\"color\": \"" + color + "\""
-        + "}"
-      ;
-    } 	
-%> 
-    <%@include file="chart/pieChart.jsp" %>
-<% 
-  } 
+      if ("Antarctica_region".equals(overview.getName())) continue;   // the rows of the table above, no other
+      if (overview instanceof Project && ((Project) overview).isSpeciesListOnly()) continue;
+      String ocName = overview.getDisplayName() == null ? overview.getName() : overview.getDisplayName();
+      ocSpecimens.add(new org.calacademy.antweb.util.PlaceCharts.Bar(ocName, overview.getThisPageTarget(), overview.getSpecimenCount()));
+      ocImages.add(new org.calacademy.antweb.util.PlaceCharts.Bar(ocName, overview.getThisPageTarget(), overview.getImageCount()));
+    }
+    String ocSpecimenChart = org.calacademy.antweb.util.PlaceCharts.richness("Specimens by " + ocWord,
+        "The Specimens column of the table above, most first; a name opens its page.", ocSpecimens, 20);
+    String ocImageChart = org.calacademy.antweb.util.PlaceCharts.richness("Image files by " + ocWord,
+        "The Image files column of the table above (every image file, label images included), most first; a name opens its page.", ocImages, 20);
+    if (!(ocSpecimenChart + ocImageChart).isEmpty()) {
 %>
-
-
+<br><br>
+<%= org.calacademy.antweb.util.PlaceCharts.CSS %>
+<div class="place_charts" id="place_charts">
+<%= ocSpecimenChart %>
+<%= ocImageChart %>
+</div>
 <%
-  if (true) {
-    String title = "Specimen submissions";
-    String subtitle = "Distribution of Specimen by " + overviews.get(0).getHeading();
-    String footer = "Source: Data submitted to AntWeb.org";
-    String jsonData = "";
-    int i = 0;
-    for (Overview overview : overviews) {
-      if (i > 0) jsonData += ",";
-      ++i;
-      String color = overview.getChartColor();
-      if (color == null) {
-        //if (AntwebProps.isDevMode()) AntwebUtil.log("overviews-body.jsp color is null i:" + i);
-        color = colors[i % colors.length];   // no exception with more places than colors (2026-10-29)
-      }
-
-      jsonData += "{"
-        + "\"label\": \"" + org.calacademy.antweb.util.Html.js(overview.getDisplayName()) + "\","
-        + "\"value\": " + overview.getSpecimenCount() + ","
-        + "\"color\": \"" + color + "\""
-        + "}"
-      ;
-    } 	
-%> 
-    <%@include file="chart/pieChart.jsp" %>
-<% 
-  } 
+    }
+  }
 %>
-
-
-
 
 </div > 
 
