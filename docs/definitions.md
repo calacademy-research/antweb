@@ -47,7 +47,7 @@ S-16). The last section lists only what that rule could not settle.
 
 Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
 AntWeb works today and parts are still to be built: the field "Shown" says which. Until a part is built, the definition it
-changes (D-LST-1, D-LST-4, D-SP-3, D-IMG-7; each carries a note) describes the pages.
+changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "All specimen names": D-LST-1, D-SP-3, D-NUM-5, D-NAM-9, D-TAX-1, D-LST-4, D-LST-9, D-LST-10, D-LST-13, D-LST-14; each carries a note) describes the pages.
 
 - **Definition:** (Brian Fisher's text, 30 Dec 2026) AntWeb provides two complementary ways of accessing biodiversity information.
   A *taxon inventory* comprises the taxa included in a selected geographic area, museum, project or taxonomic group under the
@@ -142,6 +142,8 @@ changes (D-LST-1, D-LST-4, D-SP-3, D-IMG-7; each carries a note) describes the p
 - **Test:** `junit:NumberDecisionsDbTest#testStatsPageAndHomeCountAntsIdentifiedToGenusOnly`; `inv:stats.nonants`.
 
 ### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-725 (not on museums), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
 
@@ -486,6 +488,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-NAM-9 Subfamilies
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. Unknown subfamily names
   stay on the lists but are not counted. The placeholder "(formicidae)" is not counted either; since 2026-12-27 it is
   no row of the list in All specimen names: the link "Specimens identified only to subfamily or family" under the
@@ -510,6 +514,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 ## 4. Species and valid species
 
 ### D-TAX-1 Taxon, taxa (the words of the counts)
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 
@@ -1051,6 +1057,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-4 The tools of a result, and Compare images
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 > Changed by D-SYS-1 (D-747, D-748), not yet built: tools opened from an inventory will stay in the inventory, and a search will carry its Names setting and any inventory restriction as separate parts of its address instead of "the choice of the page they were opened from". Until built, this definition describes the pages.
 
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
@@ -1134,6 +1142,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-9 Not curated
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** the Not curated number of a genus row is "the specimens of the genus collected in the place (not
   red-flagged) whose name is not curated: not a valid species and not a curated morphospecies": uncurated
   morphospecies, "(indet)" specimens and names AntCat does not know. The same number in Valid and Curated; hidden
@@ -1154,6 +1164,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   PlaceNameGroupsTest and PlaceUnresolvedNamesDbTest.
 
 ### D-LST-10 Transparency: removed names stay visible
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 - **Definition:** "We need transparency: transparency in source, and if something is deleted, we still need
   transparency." A name with specimens collected in the place that a curator removed from the list is shown in All
@@ -1189,6 +1201,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-13 The header of All specimen names
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** "120 taxa (110 species, 2 subspecies, 8 morphospecies) · 2 unidentifiable or unrecognized names" (D-732; until 2026-12-28 "120 species, subspecies and morphospecies", D-729) and, linked under the header, "57 specimen
   records identified only to genus" (Brian Fisher, 27 Dec 2026, D-728: "Move specimens identified only to genus to a
   separate link below the header. Include the number of specimen records in that link"; "Names are not identified to
@@ -1215,6 +1229,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   test_all_specimen_names_header.
 
 ### D-LST-14 The genus header of All specimen names
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
