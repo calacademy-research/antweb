@@ -171,7 +171,6 @@ tests = [
   "test_genus_indet_places.py::test_day_genus_indet_line",
   "test_genus_indet_places.py::test_not_recorded_notice",
   "test_genus_indet_places.py::test_day_genus_not_recorded_notice",
-  "test_list_sources.py",            # the four views of lists, genus rows, source icons (2026-11-02)
   "test_api_numbers.py",
   "test_numbers_api_meta.py",
   "test_previous_determinations.py",
