@@ -41,6 +41,52 @@ Where two decisions disagree, the later one of Brian Fisher's wins; the older on
 [decisions.md](decisions.md) (marked as replaced, and for the answers of October and November in its table S-1 to
 S-16). The last section lists only what that rule could not settle.
 
+## 0. Inventories and searches
+
+### D-SYS-1 Taxon inventories and specimen searches
+
+Decisions: D-746, D-747, D-748, D-749, D-750, D-751 ([decisions.md](decisions.md)). The rule above all the others; not yet built on every page (the order of the work is in D-746).
+
+- **Definition:** (Brian Fisher's text, 30 Dec 2026) AntWeb provides two complementary ways of accessing biodiversity information.
+  A *taxon inventory* comprises the taxa included in a selected geographic area, museum, project or taxonomic group under the
+  applicable Names setting. Inventory membership may be established through specimens, published records, taxonomic
+  classification or curator contributions, as appropriate to the inventory. A *specimen search* comprises the specimens matching
+  the selected search criteria and the taxa represented by those specimens. Every view preserves the underlying selection, its
+  scope and its filters. A change from an inventory to a specimen search, or vice versa, is explicitly identified. Selections and
+  restrictions are retained in shareable addresses. Taxon membership, specimen evidence and image source are independent.
+  Selecting an image from outside the current scope does not add a specimen or an occurrence to that scope. Each view identifies
+  what is counted and accounts for any differences arising from image availability, coordinates, grouping, taxonomic treatment or
+  additional filters. Automated tests compare the identities of the underlying taxa and specimens across views and verify that
+  differences are explained by the applicable rules.
+  *Three questions, kept apart on every page:* which taxa are included; which specimens are the evidence within the scope;
+  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (yes); a specimen
+  from Réunion in AntWeb (no); images in AntWeb (yes, from elsewhere); in a field guide and in the images of Réunion's inventory
+  (yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
+  *Names.* An inventory offers Valid, Curated and All names (the union of listed names and names on specimens). A search
+  offers Valid and All specimen names and opens with All specimen names. *Curated* is membership in one named inventory: a
+  search offers it only when it carries an explicit restriction to that inventory, which is a part of the address of its own,
+  apart from the Names setting. Curated never means that each specimen determination of a listed taxon was reviewed (D-748).
+  *Upward only.* A morphospecies curated for a place is in the curated inventory of each place above it (province, country,
+  bioregion, global), once at each level; never in a place beside or below it. Museums and projects have their own rules of
+  membership (D-749).
+  *Not on a curated list.* A specimen of a regionally curated taxon from an area whose own curated list lacks the taxon is
+  shown and marked "Not on <area>'s curated list"; that absence is never a red flag and never a statement about the
+  identification (D-750).
+  *Images.* The default image of a taxon is its representative image from all of AntWeb (D-IMG-7, D-IMG-8); a choice limits
+  images to the scope ("Réunion only", "This museum", "This project", "This search"); "Only taxa with images" is a separate
+  choice (D-747).
+  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a name from a
+  curated inventory.
+- **Settled:** 2026-12-30 (D-746 to D-751). OPEN against D-SP-4: its sentence "Once curated it is in the Curated view of every
+  place where it is on the list or where its specimens were collected" passes curation sideways, which D-749 rules out; put to
+  Brian Fisher on 2026-12-30, and D-SP-4 stands as built until he has answered.
+- **Shown:** not yet on the pages. Today a place's tools View images and Field guide open a specimen search, and the views of a
+  search apply the Names setting unevenly (30 Dec 2026, Réunion: inventory 59 taxa; search Species list 64; View images 58).
+- **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
+  images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
+  view and every search view reads (D-746).
+- **Test:** no test yet; the first release of D-746 adds the comparison of taxon identities between an inventory and its views.
+
 ## 1. Numbers in general
 
 ### D-NUM-1 Every number has a test
