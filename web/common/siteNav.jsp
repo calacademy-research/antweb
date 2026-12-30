@@ -137,7 +137,7 @@
 		<%  // Collection and locality pages: no place menu, but the Cite this page control every other page has (2026-12-21).
 		    // Since 2026-12-29 (Brian Fisher) the lists of places, the numbers and the views of a search too: PageTools.
 		    boolean citeOnly = PageTools.cite(uri, request.getParameter("searchMethod") != null);
-		    if (citeOnly || PageTools.button(uri)) { %>
+		    if (citeOnly || PageTools.button(uri) || PageTools.buttonWaits(uri)) { %>
 			  <div id="page_tools">
 				<%@ include file="feedbackTool.jsp" %>
 				<% if (citeOnly) { %><%@ include file="citeTool.jsp" %><% } %>

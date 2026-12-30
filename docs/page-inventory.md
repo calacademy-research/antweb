@@ -153,7 +153,7 @@ Artists, curators, upload groups.
 | `/artists.do` |  | partial | yes | yes | yes | no switch |
 | `/curation.do` |  | public | yes |  |  |  |
 | `/curator.do` |  | public | yes | yes | yes | no switch |
-| `/curators.do` |  | public |  | yes | yes |  |
+| `/curators.do` |  | public | yes | yes | yes |  |
 | `/group.do` |  | public | yes | yes | yes | no switch |
 | `/groups.do` |  | public | yes | yes | yes |  |
 | `/staff.do` |  | public |  |  |  |  |
@@ -173,15 +173,13 @@ Home, About, Statistics, documentation.
 | `/casteDisplayPage.do` |  | public |  |  |  |  |
 | `/contact.do` |  | public |  |  |  |  |
 | `/documentation.do` |  | public |  |  |  |  |
-| `/favs.do` | `util/list.jsp` | public | yes | yes | yes |  |
-| `/favs.do` | `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |  |  |
-| `/favs.do` | `imageLikes.jsp` | public |  | yes | yes | no switch |
+| `/favs.do` | `util/list.jsp`, `util/listTable.jsp`, `util/listOfLists.jsp` | public |  |  |  |  |
+| `/favs.do` | `imageLikes.jsp` | public | yes | yes | yes | no switch |
 | `/howAntWebCounts.do` |  | public | yes | yes | yes |  |
 | `/imagingProgress.do` |  | public | yes | yes | yes |  |
 | `/index.do` |  | public |  |  |  |  |
-| `/list.do` | `util/list.jsp` | public | yes | yes | yes |  |
-| `/list.do` | `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |  |  |
-| `/list.do` | `imageLikes.jsp` | public |  | yes | yes | no switch |
+| `/list.do` | `util/list.jsp`, `util/listTable.jsp`, `util/listOfLists.jsp` | public |  |  |  |  |
+| `/list.do` | `imageLikes.jsp` | public | yes | yes | yes | no switch |
 | `/mapCounts.do` |  | public | yes | yes | yes |  |
 | `/page.do` |  | public |  |  |  |  |
 | `/press.do` |  | public |  |  |  |  |
@@ -189,7 +187,7 @@ Home, About, Statistics, documentation.
 | `/statistics.do` |  | logged-in |  |  |  |  |
 | `/statsPage.do` |  | public | yes | yes | yes |  |
 | `/statusDisplayPage.do` |  | public |  |  |  |  |
-| `/taxaList.do` |  | public | yes | yes | yes |  |
+| `/taxaList.do` |  | public |  |  |  |  |
 | `/tech.do` |  | public |  |  |  |  |
 | `/tools.do` |  | public |  |  |  |  |
 

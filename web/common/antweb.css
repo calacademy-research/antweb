@@ -672,6 +672,9 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
     padding:0;
     font:inherit;
 }
+#page_tools button.page_tool[hidden] {
+    display:none;
+}
 .page_amiss {
     clear:both;
     padding-top:12px;

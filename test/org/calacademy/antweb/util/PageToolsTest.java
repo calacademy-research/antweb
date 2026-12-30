@@ -15,9 +15,9 @@ public class PageToolsTest extends TestCase {
     public void testDataPagesWithoutTheFormGetButtonAndLine() {
         for (String page : new String[] {"/country.jsp", "/museum.jsp", "/bioregion.jsp", "/project.jsp", "/adm1.jsp", "/countries.jsp",
                 "/bioregions.jsp", "/taxonomicPage.jsp", "/util/statsPage.jsp", "/util/imagingProgress.jsp", "/artist.jsp", "/groups.jsp",
-                "/mapComparison.jsp", "/endemic.jsp", "/search/recentSearchResults.jsp"}) {
+                "/mapComparison.jsp", "/endemic.jsp", "/search/recentSearchResults.jsp", "/curators.jsp"}) {
             assertTrue(page, PageTools.button(page));
-            assertTrue(page, PageTools.formBelow(page));
+            assertFalse(page, PageTools.buttonWaits(page));
             assertTrue(page, PageTools.line(page));
         }
     }
@@ -25,16 +25,15 @@ public class PageToolsTest extends TestCase {
     public void testPagesThatHoldTheFormGetNoSecondOne() {
         for (String page : new String[] {"/collection.jsp", "/locality.jsp", "/homonymPage.jsp"}) {
             assertTrue(page + ": its form is there, its button was hidden", PageTools.button(page));
-            assertFalse(page, PageTools.formBelow(page));
             assertFalse(page + " has the line", PageTools.line(page));
         }
         for (String page : new String[] {"/bigPicture.jsp", "/search/compareImages.jsp", "/search/fieldGuide.jsp",
-                "/search/advancedSearchResults.jsp", "/search/advancedSearchResultsByTaxon.jsp", "/search/placeRows.jsp"}) {
-            assertFalse(page + " has its own button", PageTools.button(page));
-            assertFalse(page, PageTools.formBelow(page));
+                "/search/advancedSearchResults.jsp", "/search/advancedSearchResultsByTaxon.jsp", "/search/placeRows.jsp", "/dynamicMap.jsp"}) {
+            assertFalse(page + " as a rule has its own button", PageTools.button(page));
+            assertTrue(page + ": shown only when the page drew no form (a field guide of a place)", PageTools.buttonWaits(page));
             assertTrue(page + " had no line", PageTools.line(page));
         }
-        for (String page : new String[] {"/taxonPage.jsp", "/showBrowse.jsp", "/imagePage.jsp", "/dynamicMap.jsp", "/specimen.jsp", "/specimenImages.jsp"}) {
+        for (String page : new String[] {"/taxonPage.jsp", "/showBrowse.jsp", "/imagePage.jsp", "/specimen.jsp", "/specimenImages.jsp"}) {
             assertFalse(page, PageTools.button(page));
             assertFalse(page, PageTools.line(page));
         }
@@ -49,7 +48,7 @@ public class PageToolsTest extends TestCase {
     }
 
     public void testCiteOnResultsAndNumbers() {
-        for (String page : new String[] {"/collection.jsp", "/locality.jsp", "/util/statsPage.jsp", "/documentation/howAntWebCounts.jsp", "/countries.jsp",
+        for (String page : new String[] {"/collection.jsp", "/locality.jsp", "/util/statsPage.jsp", "/documentation/howAntWebCounts.jsp", "/countries.jsp", "/curators.jsp", "/imageLikes.jsp",
                 "/search/fieldGuide.jsp", "/search/compareImages.jsp", "/search/advancedSearchResults.jsp", "/search/advancedSearchResultsByTaxon.jsp",
                 "/search/placeRows.jsp"})
             assertTrue(page, PageTools.cite(page, false));

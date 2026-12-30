@@ -6181,7 +6181,7 @@ def test_something_amiss_opens_the_form_as_a_report_and_the_button_as_before(des
 def test_a_place_page_opens_the_form_from_its_page_controls_and_cites_itself(desktop):
     """Brian Fisher, 2026-12-29: Feedback, See something amiss and Cite this page on every public data page. The button
     beside Cite this page opens the form, which knows the place; a page without citation fields cites its address."""
-    page = _open_settled(desktop, "/country.do?name=comoros")
+    page = _open_settled(desktop, "/country.do?name=Comoros")
     try:
         assert not page.locator("#fb_open").is_visible(), "a second Feedback button"
         page.locator("#page_tools .fb-open").click()

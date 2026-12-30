@@ -117,12 +117,16 @@ def tools_of_page(page, rules):
         tools.discard("feedback")   # the form is there for the link "See something amiss", its button is hidden
     if page in java_set("FORM_BELOW") | java_set("BUTTON_ONLY"):
         tools.add("feedback")       # in the page controls (common/feedbackTool.jsp)
-    if page in java_set("FORM_BELOW") | java_set("SEARCH_VIEWS") or page == "/bigPicture.jsp":
+    mixed = java_set("SEARCH_VIEWS") | {"/dynamicMap.jsp", "/bigPicture.jsp"}   # PageTools.mixed: shown when the page drew no form
+    if page in mixed:
+        tools.add("feedback")
+    if page in java_set("FORM_BELOW") | mixed:
         tools.add("amiss")          # under the body (common/pageAmiss.jsp)
     if any(CURATOR.search(t) for p, t in files.items() if not p.startswith("/common/") or p in ("/common/overviewHeading.jsp", "/common/taxonSetHeaderNotes.jsp")):
         tools.add("curator parts")
     without, only = rules
-    public = "/common/antweb-defs.jsp" in files or "/common/antwebSecure-defs.jsp" in files
+    # drawn by the public layout: a page can name the layout's definitions and not use them (util/list.jsp)
+    public = ("/common/antweb-defs.jsp" in files or "/common/antwebSecure-defs.jsp" in files) and "<tiles:insert" in files.get(page, "")
     if public and (not any(w in page for w in without) or page in only):
         tools.add("cite")
     if "/common/citeInclude.jsp" in files:

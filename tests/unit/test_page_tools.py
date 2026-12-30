@@ -27,7 +27,7 @@ def test_the_layout_draws_the_line_once():
     assert layout.count("/common/pageAmiss.jsp") == 1
     assert layout.index('attribute="body-content"') < layout.index("/common/pageAmiss.jsp") < layout.index('id="site_footer"')
     below = read("web", "common", "pageAmiss.jsp")
-    assert "PageTools.line(" in below and "PageTools.formBelow(" in below
+    assert "PageTools.line(" in below and "PageTools.FORM_DRAWN) == null" in below
     assert below.count("/common/feedbackButton.jsp") == 1 and "fb_no_pill" in below
     assert 'class="amiss-report"' in below and "See something amiss? Let us know." in below
 
@@ -43,8 +43,25 @@ def test_a_page_without_citation_fields_cites_its_address():
     assert re.search(r"if \(for_web === undefined\) \$\(\"#cite_web\"\)\.text\(", js), "as text: an address is never markup"
 
 
+def test_the_form_says_that_it_is_drawn():
+    """The ids of the form are single, and whether a map or a field guide holds it depends on the request (review of
+    0c283b8e: the field guide of a place had no form): the form leaves a mark, the layout adds one only without it."""
+    assert "request.setAttribute(org.calacademy.antweb.util.PageTools.FORM_DRAWN, Boolean.TRUE)" in read("web", "common", "feedbackButton.jsp")
+    assert "fb-waits" in read("web", "common", "feedbackTool.jsp") and ".fb-waits" in read("web", "common", "pageAmiss.jsp")
+    assert "amiss-report" not in read("web", "dynamicMap-body.jsp"), "the layout draws the line under every map"
+    assert "button.page_tool[hidden]" in read("web", "common", "antweb.css"), "a hidden button is not shown by its display"
+
+
+def test_pages_in_the_lists_are_drawn_by_the_layout():
+    """util/list.jsp was in a list and is no page of the layout: it would have got nothing."""
+    java = read("src", "org", "calacademy", "antweb", "util", "PageTools.java")
+    for page in sorted(set(re.findall(r'"(/[^"]+\.jsp)"', java))):
+        text = read("web", *page.lstrip("/").split("/"))
+        assert re.search(r'<tiles:insert\s+beanName="antweb\.default', text), page
+
+
 def test_no_page_has_two_forms():
-    """The ids of the form are single: a page that includes it must not be in PageTools.FORM_BELOW."""
+    """A page that always includes the form does not belong in PageTools.FORM_BELOW."""
     java = read("src", "org", "calacademy", "antweb", "util", "PageTools.java")
     start = java.index("Set<String> FORM_BELOW")
     below = re.findall(r'"(/[^"]+\.jsp)"', java[start:java.index(";", start)])

@@ -64,21 +64,23 @@ def test_specimen_pages_have_one_feedback_pill_that_knows_the_code():
 # Every public data page (Brian Fisher, 2026-12-29; PageTools): the button in the page controls, the line "See something
 # amiss? Let us know." and Cite this page; one form a page, which knows the place.
 PLACE_AND_NUMBER_PAGES = {
-    "/country.do?name=comoros": "Comoros",
+    "/country.do?name=Comoros": "Comoros",
     "/taxonomicPage.do?rank=species&countryName=Comoros": "Comoros, species list",
-    "/bioregion.do?name=malagasy": "Malagasy",
+    "/bioregion.do?name=Malagasy": "Malagasy",
     "/countries.do": None,
     "/museums.do": None,
     "/statsPage.do": None,
     "/imagingProgress.do": None,
     "/groups.do": None,
+    "/bigMap.do?countryName=Comoros": None,   # a map and a field guide of a place hold no form themselves
+    "/fieldGuide.do?countryName=Comoros&rank=genus": None,
 }
 
 
 def test_place_and_number_pages_have_feedback_amiss_and_cite():
     for page, about in PLACE_AND_NUMBER_PAGES.items():
         html = _get(page).text
-        for part, times in (('class="page_tool fb-open"', 1), ('id="fb_form"', 1), ('class="amiss-report"', 1), ('id="cite"', 1)):
+        for part, times in (('class="page_tool fb-open', 1), ('id="fb_form"', 1), ('class="amiss-report"', 1), ('id="cite"', 1)):
             assert html.count(part) == times, "%s: %d times %s" % (page, html.count(part), part)
         box = re.search(r'<div id="page_feedback" class="fb_no_pill"([^>]*)>', html)
         assert box, "no form under the body of " + page
@@ -93,4 +95,4 @@ def test_views_of_a_search_have_the_line_and_cite_once():
         html = _get(page).text
         for part in ('id="fb_open"', 'id="fb_form"', 'class="amiss-report"', 'id="cite"'):
             assert html.count(part) == 1, "%s: %d times %s" % (page, html.count(part), part)
-        assert 'class="page_tool fb-open"' not in html, page + ": a second Feedback button"
+        assert ".fb-waits" not in html, page + ": the waiting button is shown beside the page's own"
