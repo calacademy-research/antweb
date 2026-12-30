@@ -274,6 +274,8 @@ $(function() {
 
 <tiles:insert attribute="body-content"/>
 
+<jsp:include page="/common/pageAmiss.jsp" />
+
 
 <div class="clear"></div>
 

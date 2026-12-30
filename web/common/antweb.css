@@ -665,6 +665,17 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
 #page_tools .aw-ico {
     flex:none;
 }
+/* the Feedback button of the page controls (feedbackTool.jsp): a button that looks like the links beside it */
+#page_tools button.page_tool {
+    background:none;
+    border-width:0 0 1px;
+    padding:0;
+    font:inherit;
+}
+.page_amiss {
+    clear:both;
+    padding-top:12px;
+}
 
 #citation_overlay {
     display:none;

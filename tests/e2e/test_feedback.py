@@ -59,3 +59,38 @@ def test_specimen_pages_have_one_feedback_pill_that_knows_the_code():
         box = re.search(r'<div id="page_feedback"([^>]*)>', html)
         assert box and 'data-fb-code="casent0103190"' in box.group(1), page
         assert "data-fb-taxon" not in box.group(1), box.group(0)
+
+
+# Every public data page (Brian Fisher, 2026-12-29; PageTools): the button in the page controls, the line "See something
+# amiss? Let us know." and Cite this page; one form a page, which knows the place.
+PLACE_AND_NUMBER_PAGES = {
+    "/country.do?name=comoros": "Comoros",
+    "/taxonomicPage.do?rank=species&countryName=Comoros": "Comoros, species list",
+    "/bioregion.do?name=malagasy": "Malagasy",
+    "/countries.do": None,
+    "/museums.do": None,
+    "/statsPage.do": None,
+    "/imagingProgress.do": None,
+    "/groups.do": None,
+}
+
+
+def test_place_and_number_pages_have_feedback_amiss_and_cite():
+    for page, about in PLACE_AND_NUMBER_PAGES.items():
+        html = _get(page).text
+        for part, times in (('class="page_tool fb-open"', 1), ('id="fb_form"', 1), ('class="amiss-report"', 1), ('id="cite"', 1)):
+            assert html.count(part) == times, "%s: %d times %s" % (page, html.count(part), part)
+        box = re.search(r'<div id="page_feedback" class="fb_no_pill"([^>]*)>', html)
+        assert box, "no form under the body of " + page
+        if about:
+            assert 'data-fb-code="%s' % about in box.group(1), page + ": " + box.group(0)
+        else:
+            assert "data-fb-code" not in box.group(1), page + ": " + box.group(0)
+
+
+def test_views_of_a_search_have_the_line_and_cite_once():
+    for page in (VIEW, LIST):
+        html = _get(page).text
+        for part in ('id="fb_open"', 'id="fb_form"', 'class="amiss-report"', 'id="cite"'):
+            assert html.count(part) == 1, "%s: %d times %s" % (page, html.count(part), part)
+        assert 'class="page_tool fb-open"' not in html, page + ": a second Feedback button"

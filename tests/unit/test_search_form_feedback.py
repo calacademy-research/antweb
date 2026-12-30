@@ -95,7 +95,9 @@ def test_04_no_page_gets_the_button_twice():
                     assert "/search/" + body not in page, rel + " includes " + body
     # common/pageFeedback.jsp: the pill of taxon and specimen pages (23 Dec 2026), which include no search part
     # collection, locality and homonym pages (29 Dec 2026, D-743): the form alone, for "See something amiss? Let us know."
-    assert sorted(direct) == ["collection-body.jsp", "common/pageFeedback.jsp", "homonymPage-body.jsp", "locality-body.jsp", "search/advancedSearch-body.jsp", "search/filters-body.jsp",
+    # common/pageAmiss.jsp (29 Dec 2026): under the body of the pages of PageTools.FORM_BELOW, none of which holds the form
+    # itself (tests/unit/test_page_tools.py, test_no_page_has_two_forms)
+    assert sorted(direct) == ["collection-body.jsp", "common/pageAmiss.jsp", "common/pageFeedback.jsp", "homonymPage-body.jsp", "locality-body.jsp", "search/advancedSearch-body.jsp", "search/filters-body.jsp",
                               "search/searchSummary.jsp", "search/smartResults-body.jsp"], direct
 
 

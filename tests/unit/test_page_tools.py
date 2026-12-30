@@ -46,15 +46,14 @@ def test_a_page_without_citation_fields_cites_its_address():
 def test_no_page_has_two_forms():
     """The ids of the form are single: a page that includes it must not be in PageTools.FORM_BELOW."""
     java = read("src", "org", "calacademy", "antweb", "util", "PageTools.java")
-    below = re.findall(r'"(\w+)\.jsp"', java[java.index("FORM_BELOW"):java.index(";", java.index("FORM_BELOW"))])
+    start = java.index("Set<String> FORM_BELOW")
+    below = re.findall(r'"(/[^"]+\.jsp)"', java[start:java.index(";", start)])
     assert len(below) > 25, below
     sys.path.insert(0, os.path.join(ROOT, "tools", "catalog"))
     import page_inventory as pi
-    for folder, _, files in os.walk(os.path.join(ROOT, "web")):
-        for f in files:
-            if f.endswith(".jsp") and f[:-4] in below:
-                page = "/" + os.path.relpath(os.path.join(folder, f), os.path.join(ROOT, "web")).replace(os.sep, "/")
-                assert "/common/feedbackButton.jsp" not in pi.closure(page), page
+    for page in below:
+        assert os.path.exists(os.path.join(ROOT, "web") + page), page
+        assert "/common/feedbackButton.jsp" not in pi.closure(page), page
 
 
 if __name__ == "__main__":

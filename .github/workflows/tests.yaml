@@ -47,6 +47,9 @@ jobs:
         # tool. Fix: python3 tools/catalog/page_inventory.py, commit docs/page-inventory.md.
         run: python3 tests/unit/test_page_inventory.py
 
+      - name: Page tools drawn by the navigation and the layout, one form a page (tests/unit/test_page_tools.py)
+        run: python3 tests/unit/test_page_tools.py
+
       - name: Catalog tool rules (tests/unit/test_catalog_tool.py; version in a page name, status manual)
         run: python3 tests/unit/test_catalog_tool.py
       - name: Archived AntCat files are outside every clean-up (tests/unit/test_antcat_archive_kept.py; docs/antcat-archive-retention.md)
@@ -833,6 +836,21 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackReportTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (7 tests)" /tmp/out.txt
+          '
+
+      - name: Feedback, See something amiss and Cite this page on every public data page (PageToolsTest)
+        # 2026-12-29 (Brian Fisher): one class decides which page gets which.
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/PageTools.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/PageToolsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.PageToolsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
 
       - name: Feedback answers have status values and changes, a note, badge and its kept count, digest of open answers, tsv lines (FeedbackStatusTest)

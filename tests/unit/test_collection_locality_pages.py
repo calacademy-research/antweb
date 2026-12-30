@@ -140,8 +140,11 @@ class CollectionLocalityPagesTest(unittest.TestCase):
         self.assertEqual(1, len(re.findall(r'<span class="page_tool" id="cite">', nav + read("web/common/citeTool.jsp"))))
         self.assertEqual(2, nav.count('<%@ include file="citeTool.jsp" %>'))
         self.assertEqual(2, nav.count('<%@ include file="citeOverlay.jsp" %>'))
-        only = nav[nav.index("boolean citeOnly"):]
-        self.assertRegex(only[:300], r'uri\.contains\("collection\.jsp"\) \|\| uri\.contains\("locality\.jsp"\)')
+        # which pages: PageTools (2026-12-29: the lists of places, the numbers and the views of a search too)
+        self.assertIn('boolean citeOnly = PageTools.cite(uri, request.getParameter("searchMethod") != null);', nav)
+        cite = read("src/org/calacademy/antweb/util/PageTools.java")
+        cite = cite[cite.index("Set<String> CITE = "):]
+        self.assertRegex(cite[:200], r'"/collection\.jsp", "/locality\.jsp"')
         for path in ("web/collection-body.jsp", "web/locality-body.jsp"):
             self.assertIn('id="for_print"', read(path), path)
 

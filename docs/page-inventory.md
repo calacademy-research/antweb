@@ -21,7 +21,7 @@ Overview, list, Images and Map of a subfamily, genus or species.
 | `/browse.do` | `showBrowse.jsp` | partial | yes | yes |  |  |  | yes | yes | yes | no switch |
 | `/browse.do` | `specimen.jsp` | partial |  |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/description.do` | `taxonPage.jsp` | partial | yes |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/description.do` | `homonymPage.jsp` | partial |  |  |  |  |  | yes |  | yes | no switch |
+| `/description.do` | `homonymPage.jsp` | partial |  |  |  |  |  | yes | yes | yes | no switch |
 | `/images.do` |  | partial | yes | yes | yes | yes |  | yes | yes | yes | no switch |
 
 ## Old taxon tools
@@ -32,17 +32,16 @@ Older views of the images and maps of a taxon.
 |---|---|---|---|---|---|---|
 | `/compareResults.do` |  | logged-in |  |  |  |  |
 | `/getComparison.do` | `comparison.jsp` | partial |  |  |  |  |
-| `/getComparison.do` | `oneView.jsp` | partial | yes |  |  |  |
-| `/mapComparison.do` |  | partial |  |  |  |  |
-| `/mapcomparison.do` |  | partial |  |  |  |  |
+| `/getComparison.do` | `oneView.jsp` | partial | yes | yes | yes |  |
+| `/mapComparison.do` |  | partial | yes | yes | yes |  |
+| `/mapcomparison.do` |  | partial | yes | yes | yes |  |
 | `/mapResults.do` |  | logged-in | yes | yes | yes | no switch |
-| `/prepareCompareResults.do` | `search/advancedSearchResults.jsp` | logged-in |  | yes |  | no switch |
-| `/prepareCompareResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in |  | yes |  |  |
+| `/prepareCompareResults.do` | `search/advancedSearchResults.jsp`, `collection.jsp` | logged-in | yes | yes | yes | no switch |
+| `/prepareCompareResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes |  |
 | `/prepareCompareResults.do` | `search/results.jsp` | logged-in |  |  |  |  |
 | `/prepareCompareResults.do` | `search/bayAreaSearchResults.jsp` | logged-in | yes |  |  |  |
-| `/prepareCompareResults.do` | `collection.jsp` | logged-in | yes |  | yes | no switch |
-| `/prepareMapResults.do` | `search/advancedSearchResults.jsp` | logged-in |  | yes |  | no switch |
-| `/prepareMapResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in |  | yes |  |  |
+| `/prepareMapResults.do` | `search/advancedSearchResults.jsp` | logged-in | yes | yes | yes | no switch |
+| `/prepareMapResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes |  |
 | `/prepareMapResults.do` | `search/results.jsp` | logged-in |  |  |  |  |
 | `/prepareMapResults.do` | `search/bayAreaSearchResults.jsp` | logged-in | yes |  |  |  |
 
@@ -52,48 +51,48 @@ No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit
 
 Overview, lists and images of a place, museum, project or bioregion, and the lists of them.
 
-| Address | Page | Access | Names | Fourth image | Shot, Caste | Edit page | Cite this page | Parts for curators |
-|---|---|---|---|---|---|---|---|---|
-| `/adm1.do` | `adm1.jsp`, `country.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/adm1.do` | `adm1s.jsp` | partial |  |  |  |  | yes | no switch |
-| `/adm1s.do` |  | partial |  |  |  |  | yes | no switch |
-| `/basel.do` |  | public |  |  |  |  |  |  |
-| `/berlin.do` |  | public |  |  |  |  |  |  |
-| `/bioregion.do` | `bioregion.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/bioregion.do` | `bioregions.jsp` | partial |  |  |  |  |  | no switch |
-| `/bioregionCountryList.do` |  | public |  |  |  |  | yes |  |
-| `/bioregions.do` |  | partial |  |  |  |  |  | no switch |
-| `/copenhagen.do` |  | public |  |  |  |  |  |  |
-| `/countries.do` |  | partial |  |  |  |  |  | no switch |
-| `/country.do` | `country.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/country.do` | `countries.jsp` | partial |  |  |  |  |  | no switch |
-| `/countryAdm1List.do` | `reports/countryAdm1List.jsp` | public |  |  |  |  | yes |  |
-| `/countryAdm1List.do` | `reports/countryAdm1Data.jsp` | public |  |  |  |  |  |  |
-| `/endemic.do` |  | public |  |  |  |  | yes |  |
-| `/geneva.do` |  | public |  |  |  |  |  |  |
-| `/genoa.do` |  | public |  |  |  |  |  |  |
-| `/geolocale.do` |  | partial |  |  |  |  |  |  |
-| `/introduced.do` |  | public |  |  |  |  | yes |  |
-| `/island.do` | `country.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/island.do` | `countries.jsp` | partial |  |  |  |  |  | no switch |
-| `/museum.do` | `museum.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/museum.do` | `museums.jsp` | partial |  |  |  |  |  | no switch |
-| `/museums.do` |  | partial |  |  |  |  |  | no switch |
-| `/oxford.do` |  | public |  |  |  |  |  |  |
-| `/place.do` |  | public |  |  |  |  |  |  |
-| `/project.do` | `project.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/project.do` | `projects.jsp` | partial |  |  |  |  |  | no switch |
-| `/projects.do` |  | partial |  |  |  |  |  | no switch |
-| `/region.do` | `region.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/region.do` | `regions.jsp` | partial |  |  |  |  |  | no switch |
-| `/regions.do` |  | partial |  |  |  |  |  | no switch |
-| `/subregion.do` | `subregion.jsp` | partial |  |  |  | yes | yes | page has the switch |
-| `/subregion.do` | `subregions.jsp` | partial |  |  |  |  |  | no switch |
-| `/subregions.do` |  | partial |  |  |  |  |  | no switch |
-| `/taxonomicPage.do` |  | partial | yes | yes | yes |  | yes | no switch |
-| `/worldants.do` |  | public |  |  |  |  |  |  |
+| Address | Page | Access | Names | Fourth image | Shot, Caste | Edit page | Cite this page | Feedback | See something amiss | Parts for curators |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `/adm1.do` | `adm1.jsp`, `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/adm1.do` | `adm1s.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/adm1s.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/basel.do` |  | public |  |  |  |  |  |  |  |  |
+| `/berlin.do` |  | public |  |  |  |  |  |  |  |  |
+| `/bioregion.do` | `bioregion.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/bioregion.do` | `bioregions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/bioregionCountryList.do` |  | public |  |  |  |  | yes | yes | yes |  |
+| `/bioregions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/copenhagen.do` |  | public |  |  |  |  |  |  |  |  |
+| `/countries.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/country.do` | `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/country.do` | `countries.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/countryAdm1List.do` | `reports/countryAdm1List.jsp` | public |  |  |  |  | yes | yes | yes |  |
+| `/countryAdm1List.do` | `reports/countryAdm1Data.jsp` | public |  |  |  |  |  |  |  |  |
+| `/endemic.do` |  | public |  |  |  |  | yes | yes | yes |  |
+| `/geneva.do` |  | public |  |  |  |  |  |  |  |  |
+| `/genoa.do` |  | public |  |  |  |  |  |  |  |  |
+| `/geolocale.do` |  | partial |  |  |  |  |  |  |  |  |
+| `/introduced.do` |  | public |  |  |  |  | yes | yes | yes |  |
+| `/island.do` | `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/island.do` | `countries.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/museum.do` | `museum.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/museum.do` | `museums.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/museums.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/oxford.do` |  | public |  |  |  |  |  |  |  |  |
+| `/place.do` |  | public |  |  |  |  |  |  |  |  |
+| `/project.do` | `project.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/project.do` | `projects.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/projects.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/region.do` | `region.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/region.do` | `regions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/regions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/subregion.do` | `subregion.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/subregion.do` | `subregions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/subregions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/taxonomicPage.do` |  | partial | yes | yes | yes |  | yes | yes | yes | no switch |
+| `/worldants.do` |  | public |  |  |  |  |  |  |  |  |
 
-No page of this family has: Tool buttons; Feedback; See something amiss.
+No page of this family has: Tool buttons.
 
 ## Specimen pages
 
@@ -101,9 +100,9 @@ One specimen, its images, one image.
 
 | Address | Page | Access | Edit page | Cite this page | Feedback | See something amiss | Parts for curators |
 |---|---|---|---|---|---|---|---|
-| `/bigPicture.do` |  | no check found |  | yes | yes |  | no switch |
-| `/bigpicture.do` |  | no check found |  | yes | yes |  | no switch |
-| `/pictureLike.do` |  | logged-in |  | yes | yes |  | no switch |
+| `/bigPicture.do` |  | no check found |  | yes | yes | yes | no switch |
+| `/bigpicture.do` |  | no check found |  | yes | yes | yes | no switch |
+| `/pictureLike.do` |  | logged-in |  | yes | yes | yes | no switch |
 | `/specimen.do` |  | partial | yes | yes | yes | yes | page has the switch |
 | `/specimenImages.do` |  | partial |  | yes | yes | yes | no switch |
 | `/specimenimages.do` |  | partial |  | yes | yes | yes | no switch |
@@ -114,12 +113,12 @@ No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste.
 
 One locality or one collection.
 
-| Address | Page | Access | Cite this page | See something amiss | Parts for curators |
-|---|---|---|---|---|---|
-| `/collection.do` |  | public | yes | yes | no switch |
-| `/locality.do` |  | public | yes | yes |  |
+| Address | Page | Access | Cite this page | Feedback | See something amiss | Parts for curators |
+|---|---|---|---|---|---|---|
+| `/collection.do` |  | public | yes | yes | yes | no switch |
+| `/locality.do` |  | public | yes | yes | yes |  |
 
-No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page; Feedback.
+No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page.
 
 ## Search
 
@@ -127,20 +126,19 @@ The search forms and every view of the results.
 
 | Address | Page | Access | Names | Cite this page | Feedback | See something amiss | Parts for curators |
 |---|---|---|---|---|---|---|---|
-| `/advancedSearch.do` | `search/advancedSearchResultsByTaxon.jsp`, `search/placeRows.jsp` | partial |  |  | yes |  |  |
-| `/advancedSearch.do` | `search/advancedSearchResults.jsp` | partial |  |  | yes |  | no switch |
-| `/advancedSearch.do` | `search/compareImages.jsp`, `search/fieldGuide.jsp` | partial | yes |  | yes |  |  |
-| `/advancedSearch.do` | `dynamicMap.jsp` | partial |  |  | yes | yes | no switch |
-| `/advancedSearchResults.do` |  | public |  |  | yes |  | no switch |
+| `/advancedSearch.do` | `search/advancedSearchResultsByTaxon.jsp`, `search/placeRows.jsp` | partial |  | yes | yes | yes |  |
+| `/advancedSearch.do` | `search/advancedSearchResults.jsp`, `dynamicMap.jsp` | partial |  | yes | yes | yes | no switch |
+| `/advancedSearch.do` | `search/compareImages.jsp`, `search/fieldGuide.jsp` | partial | yes | yes | yes | yes |  |
+| `/advancedSearchResults.do` |  | public |  | yes | yes | yes | no switch |
 | `/advSearch.do` |  | public |  |  | yes |  | no switch |
 | `/bigMap.do` |  | public |  | yes | yes | yes | no switch |
 | `/bigmap.do` |  | public |  | yes | yes | yes | no switch |
-| `/fieldGuide.do` |  | no check found | yes |  | yes |  |  |
-| `/fieldguide.do` |  | no check found | yes |  | yes |  |  |
-| `/fieldGuideResults.do` |  | logged-in | yes |  | yes |  |  |
+| `/fieldGuide.do` |  | no check found | yes | yes | yes | yes |  |
+| `/fieldguide.do` |  | no check found | yes | yes | yes | yes |  |
+| `/fieldGuideResults.do` |  | logged-in | yes | yes | yes | yes |  |
 | `/filters.do` |  | public |  |  | yes |  |  |
 | `/notFound.do` |  | public |  |  |  |  |  |
-| `/recentSearchResults.do` |  | partial |  |  |  |  | no switch |
+| `/recentSearchResults.do` |  | partial |  | yes | yes | yes | no switch |
 | `/search.do` |  | public |  |  |  |  |  |
 
 No page of this family has: Tool buttons; Fourth image; Shot, Caste; Edit page.
@@ -149,51 +147,53 @@ No page of this family has: Tool buttons; Fourth image; Shot, Caste; Edit page.
 
 Artists, curators, upload groups.
 
-| Address | Page | Access | Cite this page | Parts for curators |
-|---|---|---|---|---|
-| `/artist.do` |  | partial | yes | no switch |
-| `/artists.do` |  | partial | yes | no switch |
-| `/curation.do` |  | public | yes |  |
-| `/curator.do` |  | public | yes | no switch |
-| `/curators.do` |  | public |  |  |
-| `/group.do` |  | public | yes | no switch |
-| `/groups.do` |  | public | yes |  |
-| `/staff.do` |  | public |  |  |
+| Address | Page | Access | Cite this page | Feedback | See something amiss | Parts for curators |
+|---|---|---|---|---|---|---|
+| `/artist.do` |  | partial | yes | yes | yes | no switch |
+| `/artists.do` |  | partial | yes | yes | yes | no switch |
+| `/curation.do` |  | public | yes |  |  |  |
+| `/curator.do` |  | public | yes | yes | yes | no switch |
+| `/curators.do` |  | public |  | yes | yes |  |
+| `/group.do` |  | public | yes | yes | yes | no switch |
+| `/groups.do` |  | public | yes | yes | yes |  |
+| `/staff.do` |  | public |  |  |  |  |
 
-No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page; Feedback; See something amiss.
+No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page.
 
 ## Text and numbers
 
 Home, About, Statistics, documentation.
 
-| Address | Page | Access | Cite this page | Parts for curators |
-|---|---|---|---|---|
-| `/` |  | public |  |  |
-| `/about.do` |  | public | yes |  |
-| `/api.do` |  | public |  | no switch |
-| `/apiV3.1.do` |  | public |  | no switch |
-| `/casteDisplayPage.do` |  | public |  |  |
-| `/contact.do` |  | public |  |  |
-| `/documentation.do` |  | public |  |  |
-| `/favs.do` | `util/list.jsp`, `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |
-| `/favs.do` | `imageLikes.jsp` | public |  | no switch |
-| `/howAntWebCounts.do` |  | public |  |  |
-| `/imagingProgress.do` |  | public | yes |  |
-| `/index.do` |  | public |  |  |
-| `/list.do` | `util/list.jsp`, `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |
-| `/list.do` | `imageLikes.jsp` | public |  | no switch |
-| `/mapCounts.do` |  | public |  |  |
-| `/page.do` |  | public |  |  |
-| `/press.do` |  | public |  |  |
-| `/recentDescEdits.do` |  | public |  |  |
-| `/statistics.do` |  | logged-in |  |  |
-| `/statsPage.do` |  | public |  |  |
-| `/statusDisplayPage.do` |  | public |  |  |
-| `/taxaList.do` |  | public | yes |  |
-| `/tech.do` |  | public |  |  |
-| `/tools.do` |  | public |  |  |
+| Address | Page | Access | Cite this page | Feedback | See something amiss | Parts for curators |
+|---|---|---|---|---|---|---|
+| `/` |  | public |  |  |  |  |
+| `/about.do` |  | public | yes |  |  |  |
+| `/api.do` |  | public |  |  |  | no switch |
+| `/apiV3.1.do` |  | public |  |  |  | no switch |
+| `/casteDisplayPage.do` |  | public |  |  |  |  |
+| `/contact.do` |  | public |  |  |  |  |
+| `/documentation.do` |  | public |  |  |  |  |
+| `/favs.do` | `util/list.jsp` | public | yes | yes | yes |  |
+| `/favs.do` | `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |  |  |
+| `/favs.do` | `imageLikes.jsp` | public |  | yes | yes | no switch |
+| `/howAntWebCounts.do` |  | public | yes | yes | yes |  |
+| `/imagingProgress.do` |  | public | yes | yes | yes |  |
+| `/index.do` |  | public |  |  |  |  |
+| `/list.do` | `util/list.jsp` | public | yes | yes | yes |  |
+| `/list.do` | `util/listTable.jsp`, `util/listOfLists.jsp` | public | yes |  |  |  |
+| `/list.do` | `imageLikes.jsp` | public |  | yes | yes | no switch |
+| `/mapCounts.do` |  | public | yes | yes | yes |  |
+| `/page.do` |  | public |  |  |  |  |
+| `/press.do` |  | public |  |  |  |  |
+| `/recentDescEdits.do` |  | public |  |  |  |  |
+| `/statistics.do` |  | logged-in |  |  |  |  |
+| `/statsPage.do` |  | public | yes | yes | yes |  |
+| `/statusDisplayPage.do` |  | public |  |  |  |  |
+| `/taxaList.do` |  | public | yes | yes | yes |  |
+| `/tech.do` |  | public |  |  |  |  |
+| `/tools.do` |  | public |  |  |  |  |
 
-No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page; Feedback; See something amiss.
+No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page.
 
 ## Account
 

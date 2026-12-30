@@ -6176,3 +6176,27 @@ def test_something_amiss_opens_the_form_as_a_report_and_the_button_as_before(des
         assert ok, "the form or its thank-you part is missing"
     finally:
         page.close()
+
+
+def test_a_place_page_opens_the_form_from_its_page_controls_and_cites_itself(desktop):
+    """Brian Fisher, 2026-12-29: Feedback, See something amiss and Cite this page on every public data page. The button
+    beside Cite this page opens the form, which knows the place; a page without citation fields cites its address."""
+    page = _open_settled(desktop, "/country.do?name=comoros")
+    try:
+        assert not page.locator("#fb_open").is_visible(), "a second Feedback button"
+        page.locator("#page_tools .fb-open").click()
+        page.wait_for_selector("#fb_dialog[open]", timeout=10000)
+        assert page.locator("#fb_title").inner_text() == "Was this page useful?"
+        assert page.input_value("#fb_pageCode").startswith("Comoros"), page.input_value("#fb_pageCode")
+        page.locator("#fb_cancel").click()
+        page.locator("a.amiss-report").click()
+        page.wait_for_selector("#fb_dialog[open]", timeout=10000)
+        assert page.locator("#fb_title").inner_text() == "What is amiss on this page?"
+    finally:
+        page.close()
+    page = _open_settled(desktop, "/countries.do")
+    try:
+        page.locator("#cite").click()
+        assert page.locator("#cite_web").inner_text().endswith("/countries.do"), page.locator("#cite_web").inner_text()
+    finally:
+        page.close()

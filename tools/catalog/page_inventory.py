@@ -6,8 +6,8 @@
 
 The family of an address is written by hand in docs/catalog/page-families.csv. The pages (JSPs) of an address come from
 docs/catalog/actions.csv, which build_catalog.py --check keeps complete. The tools are read from the code: a page has a
-tool when it, or a page it includes, includes the tool's file. Cite this page follows the list of pages without it in
-web/common/siteNav.jsp. A static reading: it says that the code of a page holds the tool, not that every visitor sees
+tool when it, or a page it includes, includes the tool's file. Cite this page, the Feedback button of the page controls
+and the line "See something amiss" follow the lists of PageTools.java and web/common/siteNav.jsp. A static reading: it says that the code of a page holds the tool, not that every visitor sees
 it on every example (a tool can depend on the rank, the login or the number of rows).
 
 Python 3.9+, standard library only. Test: tests/unit/test_page_inventory.py.
@@ -90,31 +90,40 @@ def closure(page):
     return seen
 
 
+def java_set(name):
+    """The pages of one of the lists of PageTools.java."""
+    java = (REPO / "src/org/calacademy/antweb/util/PageTools.java").read_text(encoding="utf-8")
+    start = java.index(f"Set<String> {name} = ")
+    return set(re.findall(r'"(/[^"]+\.jsp)"', java[start:java.index(";", start)]))
+
+
 def cite_rules():
-    """(pages without the place menu and Cite this page, those among them that keep Cite this page), as siteNav.jsp has them."""
+    """(pages without the place menu in siteNav.jsp, those among them that have Cite this page: PageTools)."""
     text = strip_comments((WEB / "common" / "siteNav.jsp").read_text(encoding="utf-8"))
     start = text.index("// in page list")
     without = re.findall(r'^\s*(?:\|\|)?\s*\(uri\.contains\("([^"]+)"\)\)', text[start:text.index("not in page list")], flags=re.M)
-    only = re.findall(r'uri\.contains\("([^"]+)"\)', re.search(r"boolean citeOnly = ([^;]+);", text).group(1))
-    assert len(without) > 20 and only, "siteNav.jsp changed: read its list of pages without Cite this page again"
+    only = java_set("CITE") | java_set("SEARCH_VIEWS")
+    assert len(without) > 20 and only, "siteNav.jsp changed: read its list of pages without the place menu again"
     return without, only
 
 
-def tools_of_page(page, rules, search=False):
-    """The tools of one page; search: the page is asked for as a view of a search (its map has no Cite this page)."""
+def tools_of_page(page, rules):
+    """The tools of one page."""
     files = closure(page)
     tools = {t for t, (_, shared) in TOOLS.items() if shared & set(files)}
     if any(AMISS.search(t) for t in files.values()):
         tools.add("amiss")
     if any("fb_no_pill" in t for p, t in files.items() if p != "/common/feedbackButton.jsp"):
         tools.discard("feedback")   # the form is there for the link "See something amiss", its button is hidden
+    if page in java_set("FORM_BELOW") | java_set("BUTTON_ONLY"):
+        tools.add("feedback")       # in the page controls (common/feedbackTool.jsp)
+    if page in java_set("FORM_BELOW") | java_set("SEARCH_VIEWS") or page == "/bigPicture.jsp":
+        tools.add("amiss")          # under the body (common/pageAmiss.jsp)
     if any(CURATOR.search(t) for p, t in files.items() if not p.startswith("/common/") or p in ("/common/overviewHeading.jsp", "/common/taxonSetHeaderNotes.jsp")):
         tools.add("curator parts")
     without, only = rules
     public = "/common/antweb-defs.jsp" in files or "/common/antwebSecure-defs.jsp" in files
-    if search and page == "/dynamicMap.jsp":
-        public = False
-    if public and (not any(w in page for w in without) or any(o in page for o in only)):
+    if public and (not any(w in page for w in without) or page in only):
         tools.add("cite")
     if "/common/citeInclude.jsp" in files:
         tools.add("cite")
@@ -159,7 +168,7 @@ def build():
             if p.endswith(".do") and depth < 3 and len(pages[key]) == 1:
                 out.update(by_page(p[:-3], depth + 1))   # another name for that address
             elif p.endswith(".jsp"):
-                out[p] = tools_of_page(p, rules, search=key == "/advancedSearch")
+                out[p] = tools_of_page(p, rules)
         return out
 
     out = []

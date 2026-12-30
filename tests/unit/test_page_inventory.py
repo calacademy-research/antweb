@@ -41,23 +41,34 @@ def test_tools_seen_on_production_are_found_in_the_code():
     assert {"tool buttons", "edit page", "feedback", "amiss", "cite"} <= tools_of("/description")
     assert {"names", "fourth image", "shot and caste"} <= tools_of("/images")
     assert {"edit page", "cite"} <= tools_of("/specimen")
-    assert "edit page" in tools_of("/country") and "feedback" not in tools_of("/country")
+    assert "edit page" in tools_of("/country")
     assert {"cite", "amiss"} <= tools_of("/locality")
 
 
 def test_pages_without_cite_this_page():
-    for address in ("/statsPage", "/tools", "/curators", "/advSearch", "/countries"):
+    for address in ("/tools", "/advSearch", "/filters", "/login", "/"):
         assert "cite" not in tools_of(address), address
 
 
 def test_what_the_live_look_did_not_find_is_not_claimed():
     """The same look: a tool that is only named in a script, hidden, or on another page of the address is not a tool."""
-    assert "feedback" in tools_of("/bigPicture") and "amiss" not in tools_of("/bigPicture"), "the form's script names the link"
-    assert "feedback" not in tools_of("/locality") and "feedback" not in tools_of("/collection"), "form there, button hidden"
     assert "amiss" not in tools_of("/advSearch") and "amiss" not in tools_of("/feedback")
-    assert "cite" not in tools_of("/advancedSearch"), "the map of a search has no Cite this page"
     assert "edit page" not in tools_of("/browse", "/showBrowse.jsp") and "edit page" in tools_of("/browse", "/specimen.jsp")
-    assert "cite" in tools_of("/country", "/country.jsp") and "cite" not in tools_of("/country", "/countries.jsp")
+    assert "cite" in tools_of("/country", "/country.jsp")
+
+
+def test_every_data_page_has_feedback_amiss_and_cite():
+    """Brian Fisher, 2026-12-29: on every public data page. Two results are not pages of data, or not yet drawn by the layout."""
+    exempt = {"/search": "a redirect", "/advSearch": "a form", "/filters": "a form", "/notFound": "no result", "/geolocale": "a redirect",
+              "/place": "a redirect", "/worldants": "text", "/basel": "text", "/berlin": "text", "/copenhagen": "text", "/geneva": "text",
+              "/genoa": "text", "/oxford": "text"}
+    missing = []
+    for row in pi.build():
+        if row["family"] in ("taxon", "place", "specimen", "record", "search") and row["key"] not in exempt:
+            for page, tools in row["by_page"].items():
+                if page not in ("/reports/countryAdm1Data.jsp",):   # the rows alone, without the page around them
+                    missing += [f"{row['key']} {page}: {t}" for t in ("feedback", "amiss", "cite") if t not in tools]
+    assert not missing, "\n".join(missing)
 
 
 def test_a_comment_that_names_an_include_is_no_tool():

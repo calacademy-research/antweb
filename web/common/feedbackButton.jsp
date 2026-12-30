@@ -96,6 +96,10 @@
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   document.getElementById('fb_open').addEventListener('click', function () { fbShow(false); });
+  // the Feedback button of the page controls (common/feedbackTool.jsp), on a page whose own button is hidden
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fb-open')) fbShow(false);
+  });
   // "See something amiss? Let us know." anywhere on the page opens this form as a report; without this script
   // the link is still the old email link.
   document.addEventListener('click', function (e) {
