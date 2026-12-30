@@ -91,6 +91,20 @@ class OneSwitchForCuratorTools(unittest.TestCase):
 
 class EditToggle(unittest.TestCase):
 
+    def test_no_viewer_is_left_with_hidden_tools_and_no_button(self):
+        # review of #562: the rule that hides the tools is written only with the button, and an administrator of
+        # the image page gets the button even where the login does not count as a curator
+        toggle = (ROOT / "web/common/editToggle.jsp").read_text()
+        rule = toggle.index("body:not(.aw-editing) .aw_edit_only")
+        self.assertGreater(rule, toggle.index("if (awCanEdit) {"), "the hiding rule reaches viewers who get no button")
+        body = (ROOT / "web/bigPicture-body.jsp").read_text()
+        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request))', body)
+        self.assertNotIn("Curator and Admin Information, Delete.", body, "the strip promises tools a curator may not have")
+
+    def test_the_image_page_keeps_one_kind_of_line_ending(self):
+        raw = (ROOT / "web/bigPicture-body.jsp").read_bytes()
+        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "bigPicture-body.jsp mixes line endings")
+
     def test_toggle_button_for_those_who_can_edit(self):
         self.assertRegex(TOGGLE, r"<% if \(awCanEdit\) \{ %>\s*<button type=\"button\" id=\"aw_edit_toggle\"")
         cond = re.search(r"boolean awCanEdit = ([^;]*);", TOGGLE).group(1)
