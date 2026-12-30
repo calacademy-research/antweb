@@ -14,13 +14,16 @@
     boolean awCanEdit = request.getAttribute("awEditOnlyIf") != null ? Boolean.TRUE.equals(request.getAttribute("awEditOnlyIf")) : (canEditDesc || LoginMgr.isCurator(request) || LoginMgr.isAdmin(accessLogin));
     String awEditStrip = request.getAttribute("awEditStrip") instanceof String ? (String) request.getAttribute("awEditStrip") : "Editing tools are shown: [Edit] links, Admin and Curator Information, empty fields."; %>
 <style>
-body:not(.aw-editing) .aw_edit_only { display: none !important; }
 #aw_edit_toggle { float: right; margin: -4px 0 6px 10px; padding: 5px 14px; border: 1px solid #2a6db0; border-radius: 16px; background: #fff; color: #1d4f80; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
 body.aw-editing #aw_edit_toggle { background: #2a6db0; color: #fff; }
 #aw_edit_strip { display: none; clear: both; margin: 4px 0 8px; padding: 6px 10px; background: #fff4d6; border: 1px solid #e0b84a; border-radius: 4px; font-size: 13px; }
 body.aw-editing #aw_edit_strip { display: block; }
 </style>
 <% if (awCanEdit) { %>
+<%-- written only with the button: a viewer without it has no way to show what the rule hides --%>
+<style>
+body:not(.aw-editing) .aw_edit_only { display: none !important; }
+</style>
 <button type="button" id="aw_edit_toggle" aria-pressed="false">Edit page</button>
 <div id="aw_edit_strip"><%= org.calacademy.antweb.util.Html.esc(awEditStrip) %> <a href="#" id="aw_edit_done">Done editing</a></div>
 <script>

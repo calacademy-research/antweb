@@ -77,7 +77,7 @@ class OneSwitchForCuratorTools(unittest.TestCase):
         self.assertIn("Csrf.field(request)", between)
         for heading in ("<h3>Curator Information:</h3>", "<h3>Admin Information:</h3>"):
             self.assertIn('class="plain aw_edit_only"', body[body.index(heading) - 80:body.index(heading)], heading)
-        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request));', body)
+        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request));', body)
         cond = body[:body.index('id="image-delete"')]
         self.assertIn("LoginMgr.isAdmin(request) || (theImage.getGroup() != null && accessGroup != null && "
                       "theImage.getGroup().getId() == accessGroup.getId())", cond[-1400:])
@@ -106,7 +106,7 @@ class EditToggle(unittest.TestCase):
         self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "bigPicture-body.jsp mixes line endings")
 
     def test_toggle_button_for_those_who_can_edit(self):
-        self.assertRegex(TOGGLE, r"<% if \(awCanEdit\) \{ %>\s*<button type=\"button\" id=\"aw_edit_toggle\"")
+        self.assertRegex(TOGGLE, r"(?s)<% if \(awCanEdit\) \{ %>(?:(?!<% \} %>).)*<button type=\"button\" id=\"aw_edit_toggle\"")
         cond = re.search(r"boolean awCanEdit = ([^;]*);", TOGGLE).group(1)
         for who in ("canEditDesc", "LoginMgr.isCurator", "LoginMgr.isAdmin"):
             self.assertIn(who, cond)

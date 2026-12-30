@@ -272,8 +272,8 @@ if (theImage.getNumber() > 1) {
      "when you are logged in as an administrator, you should normally see AntWeb as a researcher sees it") --%>
 <% boolean canEditDesc = false;
    String editField = "none";
-   request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request));
-   request.setAttribute("awEditStrip", "Editing tools are shown: Curator and Admin Information, Delete."); %>
+   request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request));
+   request.setAttribute("awEditStrip", "The editing tools you have for this image are shown."); %>
 <%@ include file="/common/editToggle.jsp" %>
 <% if (LoginMgr.isCurator(request)) { %>
     <div id="overview_data" class="plain aw_edit_only">
