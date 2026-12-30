@@ -216,7 +216,7 @@
       boolean canEditDesc = false;
       String editField = "none";
       request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null || LoginMgr.isAdmin(request));
-      request.setAttribute("awEditStrip", "Editing tools are shown: Edit Species List and the administrators' list of the place's parts."); %>
+      request.setAttribute("awEditStrip", editSpeciesListUrl != null ? "Editing tools are shown: Edit Species List." : "Editing tools are shown."); %>
 <%@ include file="/common/editToggle.jsp" %>
 <%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">

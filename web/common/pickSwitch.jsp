@@ -15,7 +15,9 @@ body.aw-picking #aw_pick_toggle { background: #2a6db0; color: #fff; }
 <script>
 (function () {
   var KEY = 'aw.pickKeep', on = false;
-  try { on = sessionStorage.getItem(KEY) === '1'; sessionStorage.removeItem(KEY); } catch (e) {}
+  // the mark holds the time of the Pick: it counts only for a page opened within a minute of it (a Pick that did not
+  // come back to this page must not switch a later page on; review of #562)
+  try { var at = parseInt(sessionStorage.getItem(KEY), 10); sessionStorage.removeItem(KEY); on = at > 0 && Date.now() - at >= 0 && Date.now() - at < 60000; } catch (e) {}
   var btn = document.getElementById('aw_pick_toggle');
   function apply() {
     document.body.classList.toggle('aw-picking', on);
@@ -26,7 +28,7 @@ body.aw-picking #aw_pick_toggle { background: #2a6db0; color: #fff; }
   // the page comes back after a Pick or Unpick: keep the switch on for that one reload
   document.addEventListener('submit', function (e) {
     var t = e.target;
-    if (on && t && t.closest && t.closest('.aw_pick_only')) { try { sessionStorage.setItem(KEY, '1'); } catch (err) {} }
+    if (on && t && t.closest && t.closest('.aw_pick_only')) { try { sessionStorage.setItem(KEY, String(Date.now())); } catch (err) {} }
   }, true);
   function show() { if (document.querySelector('.aw_pick_only')) btn.style.display = 'inline-block'; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();

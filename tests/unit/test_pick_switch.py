@@ -79,6 +79,7 @@ p.submit(true);                                                                 
 p = page(true); out.push([p.classes.has('aw-picking'), p.btn.textContent]);               // the reload: still on
 p = page(true); out.push([p.classes.has('aw-picking'), p.btn.textContent]);               // the next page: off
 p.click(); p.submit(false); p = page(true); out.push([p.classes.has('aw-picking')]);      // another form: not kept
+p.click(); p.submit(true); store['aw.pickKeep'] = String(Date.now() - 120000); p = page(true); out.push([p.classes.has('aw-picking')]);   // an old mark: off
 p = page(false); out.push([p.btn.style.display === undefined]);                           // nothing to pick: no button
 console.log(JSON.stringify(out));
 """ % js
@@ -87,7 +88,7 @@ console.log(JSON.stringify(out));
         print("node is not installed: the script was not run")
         return
     assert out == [[False, "Pick images", "inline-block"], [True, "Done picking", "true"], [True, "Done picking"],
-                   [False, "Pick images"], [False], [True]], out
+                   [False, "Pick images"], [False], [False], [True]], out
 
 
 def main():
