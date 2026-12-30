@@ -139,6 +139,7 @@ Examples of species with images that don't have h1 images:
             String subcaste = specChild.getSubcaste();
             if (LoginMgr.isCurator(request) && isSpecimen) { 
 			  // Pick and Unpick change data: small POST forms with the form token.
+			  // Shown only while the switch "Pick images" is on (common/pickSwitch.jsp; Brian Fisher 2026-12-29 06:25, D-740).
 			  String pickerUrl = AntwebProps.getDomainApp() + "/defaultSpecimen.do?taxonName=" + org.calacademy.antweb.util.Html.url(thisChild.getTaxonName())
 				+ "&caste=" + org.calacademy.antweb.util.Html.url(caste) + "&specimenCode=" + org.calacademy.antweb.util.Html.url(thisChild.getCode());
               String pickerTarget = HttpUtil.getTarget(request);
@@ -146,13 +147,13 @@ Examples of species with images that don't have h1 images:
               if (isDefault) {
                   pickerUrl += "&command=unpost";
 				  if (thisChild.getRank().equals("specimen") && pickerTarget != null && pickerTarget.contains("images.do")) { %>
-					<%= org.calacademy.antweb.util.Csrf.postButton(request, pickerUrl, "Unpick") %>
+					<span class="aw_pick_only"><%= org.calacademy.antweb.util.Csrf.postButton(request, pickerUrl, "Unpick") %></span>
                <% }
               } else {
   	  	 	      // if not already the selected default                
                   pickerUrl += "&command=post";
 				  if (thisChild.getRank().equals("specimen") && pickerTarget != null && pickerTarget.contains("images.do")) { %>
-					<%= org.calacademy.antweb.util.Csrf.postButton(request, pickerUrl, "Pick") %>
+					<span class="aw_pick_only"><%= org.calacademy.antweb.util.Csrf.postButton(request, pickerUrl, "Pick") %></span>
 			   <% }
               }
             } %>

@@ -105,6 +105,8 @@ jobs:
 
       - name: Place, taxon and specimen pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
         run: python3 tests/unit/test_place_edit_toggle.py
+      - name: Pick images switch on a species' Images tab (D-740; tests/unit/test_pick_switch.py)
+        run: python3 tests/unit/test_pick_switch.py
 
       - name: Header search boxes without Go buttons (tests/unit/test_header_no_go_buttons.py)
         run: python3 tests/unit/test_header_no_go_buttons.py
