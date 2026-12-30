@@ -17,9 +17,10 @@ from antweb import BASE_URL, TIMEOUT, new_session
 
 COUNTRIES = ["Reunion", "Comoros", "Mayotte"]   # the three Brian compared by hand on 30 Dec 2026
 BIOREGION = "Malagasy"
+INDET = "(indet)"   # no species (D-NAM-4): a list and a search show it apart, each in its own form, so it is left out here
 
 _ROW = re.compile(
-    r'<a href="[^"]*description\.do\?[^"]*Name=[^"]*">\s*(?P<name><i>.*?)</a>'
+    r'<a href="[^"]*description\.do\?(?P<taxon>[^"]*Name=[^"]*)">\s*(?P<name><i>.*?)</a>'
     r"|<a href='[^']*browse\.do\?(?P<browse>[^']*)'><span class='numbers'>(?P<n>[\d,]+)</span>", re.S)
 _SEARCH_ROW = re.compile(r'<a href="[^"]*description\.do\?[^"]*">\s*(<i>.*?)</a>\s*</td>', re.S)
 
@@ -37,18 +38,26 @@ def _name(markup):
 def list_names(text):
     """{name: specimens from the place}, in the order of the page. The second Specimens link of a row (the one without
     global=true) counts the specimens collected in the place; a row without it has none."""
-    names, current = {}, None
+    names, current, taxon = {}, None, None
     for m in _ROW.finditer(text):
         if m.group("name"):
-            current = _name(m.group("name"))
-            names.setdefault(current, 0)
-        elif current and "global=true" not in m.group("browse"):
-            names[current] = int(m.group("n").replace(",", ""))
+            current, taxon = _name(m.group("name")), _taxon(m.group("taxon"))
+            if current.endswith(INDET):
+                current = None
+            else:
+                names.setdefault(current, 0)
+        elif current and "global=true" not in m.group("browse") and _taxon(m.group("browse")) == taxon:
+            names[current] = int(m.group("n").replace(",", ""))   # only a link of the row's own taxon counts for it
     return names
 
 
+def _taxon(query):
+    """The genus, species and subspecies an address names: what ties a Specimens link to its row."""
+    return tuple(sorted(re.findall(r"(?:^|&)(genus|species|subspecies)=([^&]*)", _html.unescape(query))))
+
+
 def search_names(text):
-    return {_name(m) for m in _SEARCH_ROW.findall(text)}
+    return {n for n in (_name(m) for m in _SEARCH_ROW.findall(text)) if not n.endswith(INDET)}
 
 
 def _list(where, names=None):
@@ -87,7 +96,10 @@ def test_the_two_readers_keep_the_whole_name():
     row = ('<a href="x/description.do?genus=plagiolepis&species=mu01&rank=species&countryName=Reunion"><i>Plagiolepis</i> mu01</a>'
            " <a href='x/browse.do?genus=plagiolepis&species=mu01&countryName=Reunion&global=true'><span class='numbers'>3</span> Specimens</a>"
            '<a href="x/description.do?genus=mystrium&species=mysticum&rank=species&countryName=Reunion"><i>Mystrium mysticum</i></a>'
-           " <a href='x/browse.do?genus=mystrium&countryName=Reunion&global=true'><span class='numbers'>7</span> Specimens</a>"
-           " <a href='x/browse.do?genus=mystrium&countryName=Reunion'><span class='numbers'>1,204</span> Specimens</a>")
+           " <a href='x/browse.do?genus=mystrium&species=mysticum&countryName=Reunion&global=true'><span class='numbers'>7</span> Specimens</a>"
+           " <a href='x/browse.do?genus=mystrium&species=mysticum&countryName=Reunion'><span class='numbers'>1,204</span> Specimens</a>")
+    row += (" <a href='x/browse.do?countryName=Reunion'><span class='numbers'>9</span> Specimens</a>"   # a link of no row
+            '<a href="x/description.do?genus=mystrium&species=(indet)&rank=species&countryName=Reunion"><i>Mystrium</i> (indet)</a>')
     assert list_names(row) == {"Plagiolepis mu01": 0, "Mystrium mysticum": 1204}
-    assert search_names('<td><a href="x/description.do?rank=species&amp;genus=plagiolepis"><i>Plagiolepis</i> mu01</a></td>') == {"Plagiolepis mu01"}
+    assert search_names('<td><a href="x/description.do?rank=species&amp;genus=plagiolepis"><i>Plagiolepis</i> mu01</a></td>'
+                        '<td><a href="x/description.do?genus=mystrium"><i>Mystrium</i> (indet)</a></td>') == {"Plagiolepis mu01"}

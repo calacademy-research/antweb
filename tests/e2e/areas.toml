@@ -484,6 +484,7 @@ paths = [
   "web/util/imagingProgress*",
 ]
 tests = [
+  "test_inventory_identity.py",      # a place's lists and its search name the same taxa (2026-12-30, D-746)
   "test_count_check.py",
   "test_region_counts.py",
   "test_place_image_counts.py",
@@ -543,6 +544,7 @@ paths = [
   "web/reports/bioregionCountryList*",
 ]
 tests = [
+  "test_inventory_identity.py",      # a place's lists and its search name the same taxa (2026-12-30, D-746)
   "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)
   "test_place_equals_search.py",       # the place page equals the search for the same place (2026-12-24)
