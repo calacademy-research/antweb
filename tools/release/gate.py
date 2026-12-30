@@ -111,6 +111,7 @@ NIGHTLY_PATHS = [
     "src/org/calacademy/antweb/home/Place*Db.java",
     "src/org/calacademy/antweb/home/PlaceSpecimens.java",   # the Specimens of every place page (2026-12-24)
     "src/org/calacademy/antweb/home/PlaceTotals.java",
+    "src/org/calacademy/antweb/home/ObjectMapDb.java",      # the stored maps of taxa, places and groups (29 Dec 2026)
     "src/org/calacademy/antweb/home/GeolocaleDb.java",
     "src/org/calacademy/antweb/home/BioregionDb.java",
     "src/org/calacademy/antweb/home/MuseumDb.java",
