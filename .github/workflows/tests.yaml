@@ -817,6 +817,21 @@ jobs:
             grep -q "^OK (16 tests)" /tmp/out.txt
           '
 
+      - name: Something amiss opens the feedback form, the curator of the record is told, a curator handles the own group (FeedbackReportTest)
+        # 2026-12-29 (Brian Fisher, D-743): the email link gave the curator no link and AntWeb no record.
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/FeedbackReports.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/FeedbackReportTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackReportTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
+          '
+
       - name: Feedback answers have status values and changes, a note, badge and its kept count, digest of open answers, tsv lines (FeedbackStatusTest)
         # 2026-12-23 (Brian Fisher): a red dot for new answers and a mark that an answer was dealt with.
         run: |
@@ -1499,6 +1514,8 @@ jobs:
 
       - name: Claude review of a whole pull request in parts (split, one batch, combined comment, the gate reads it; tests/unit/test_claude_review_parts.py)
         run: python3 tests/unit/test_claude_review_parts.py
+      - name: Claude review at once at the full price, the batch queue stays the default (tests/unit/test_claude_review_now.py)
+        run: python3 tests/unit/test_claude_review_now.py
 
       - name: Public pages, search, image upload and server scripts, fixes of 2026-10-27 (tests/unit/test_page_ops_fixes.py)
         run: python3 tests/unit/test_page_ops_fixes.py
@@ -2247,6 +2264,7 @@ jobs:
               /t/org/calacademy/antweb/home/OutlierSettingDbTest.java \
               /t/org/calacademy/antweb/curate/OutlierLimitTest.java \
               /t/org/calacademy/antweb/util/FeedbackStatusDbTest.java \
+              /t/org/calacademy/antweb/util/FeedbackReportDbTest.java \
               /t/org/calacademy/antweb/search/ImagedSpeciesAgreeDbTest.java \
               /t/org/calacademy/antweb/search/SuggestCountsDbTest.java \
               /t/org/calacademy/antweb/search/RedFlagDefaultDbTest.java \
@@ -2257,7 +2275,7 @@ jobs:
               /t/org/calacademy/antweb/TypeStatusDbTest.java \
               /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
               /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 MapMarksDbTest:4 TypeStatusDbTest:5 util.CountCheckTest:10 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.GroupMapsDbTest:3 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:21 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:13 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:8 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:8 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:18; do
+            for t in upload.SpecimenNameUpdateDbTest:17 MapMarksDbTest:4 TypeStatusDbTest:5 util.CountCheckTest:10 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.GroupMapsDbTest:3 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:21 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 util.FeedbackReportDbTest:6 search.ImagedSpeciesAgreeDbTest:13 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:8 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:8 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:18; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
