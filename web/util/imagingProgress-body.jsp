@@ -248,7 +248,7 @@
        }
        double pct = r.total <= 0 ? 0 : 100.0 * r.imaged / r.total; %>
 <tr data-key="<%= Html.escAttr(r.key) %>"><td><a href="<%= Html.escAttr(placeLink) %>"><%= ImagingProgressDb.GENUS.equals(r.type) ? "<i>" + Html.esc(r.label()) + "</i>" : Html.esc(r.label()) %></a></td>
-<% if (ImagingProgressDb.COUNTRY.equals(r.type) || ImagingProgressDb.GENUS.equals(r.type)) { %><td><%= Html.esc(r.parent == null ? "" : r.parent) %></td><% } %>
+<% if (ImagingProgressDb.COUNTRY.equals(r.type) || ImagingProgressDb.GENUS.equals(r.type)) { %><td><%= Html.esc(r.parent == null ? "" : ImagingProgressDb.GENUS.equals(r.type) ? org.calacademy.antweb.Formatter.initCap(r.parent) : r.parent) %></td><% } %>
 <td class="num" data-v="<%= r.total %>"><%= n(r.total) %></td><td class="num" data-v="<%= r.imaged %>"><%= n(r.imaged) %></td>
 <td class="num" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= r.percent() %></td><td class="ip-share" data-v="<%= String.format(java.util.Locale.ROOT, "%.3f", pct) %>"><%= bar(r.imaged, r.total) %></td>
 <% if (hasHere) { %><td class="num" data-v="<%= r.imagedHere %>"><%= r.imagedHere < 0 ? "-" : n(r.imagedHere) %></td><td class="num" data-v="<%= r.imagedHere < 0 || r.total <= 0 ? "-1" : String.format(java.util.Locale.ROOT, "%.3f", 100.0 * r.imagedHere / r.total) %>"><%= r.imagedHere < 0 || r.total <= 0 ? "-" : org.calacademy.antweb.util.TaxonWords.percent(r.imagedHere, r.total) %></td><% } %>
