@@ -6170,5 +6170,9 @@ def test_something_amiss_opens_the_form_as_a_report_and_the_button_as_before(des
             useful: getComputedStyle(document.getElementById('fb_useful')).display,
             err: document.getElementById('fb_err').checked, required: document.getElementById('fb_comment').required})""")
         assert again == {"title": "Was this page useful?", "useful": "flex", "err": False, "required": False}, again
+        # after an answer the form is kept, so the link works a second time on the same page (the review of #560)
+        ok = page.evaluate("""() => { const f = document.getElementById('fb_form');
+            return !!f && !!document.getElementById('fb_title') && !!document.getElementById('fb_done'); }""")
+        assert ok, "the form or its thank-you part is missing"
     finally:
         page.close()

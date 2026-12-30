@@ -47,9 +47,12 @@
 <div class="aw-tools" id="feedback-page">
 <p class="aw-crumbs"><a href="<%= domainApp %>">Home</a> | <a href="<%= domainApp %>/curate.do">Curator Tools</a> | <a href="<%= domainApp %>/toolUse.do">Tool use</a></p>
 <h1>Feedback</h1>
-<p class="aw-lead">Answers given with the Feedback button on the search, tool, taxon and specimen pages, newest first: <span id="fb-new-count"><%= String.format("%,d", counts.getOrDefault("new", 0)) %></span> new, <span id="fb-progress-count"><%= String.format("%,d", counts.getOrDefault("progress", 0)) %></span> in progress, <%= String.format("%,d", counts.getOrDefault("all", 0)) %> in all. <%= String.format("%,d", rows.size()) %> shown here; <%= String.format("%,d", yes) %> of them said useful.</p>
 <% if (ofGroup != null) { %><p class="aw-lead" id="feedback-own-group">You see the reports of something amiss on the records of your upload group<%= Html.esc(ofGroup.isEmpty() ? "" : " (" + ofGroup + ")") %>, sent with the link "See something amiss? Let us know." on specimen, collection and locality pages. Correct the record where it is kept, then set the report to Done with a note.</p><% } %>
+<% if (ofGroup == null) { %>
+<p class="aw-lead">Answers given with the Feedback button on the search, tool, taxon and specimen pages, newest first: <span id="fb-new-count"><%= String.format("%,d", counts.getOrDefault("new", 0)) %></span> new, <span id="fb-progress-count"><%= String.format("%,d", counts.getOrDefault("progress", 0)) %></span> in progress, <%= String.format("%,d", counts.getOrDefault("all", 0)) %> in all. <%= String.format("%,d", rows.size()) %> shown here; <%= String.format("%,d", yes) %> of them said useful.</p>
+
 <p class="aw-lead" id="feedback-how">New means no administrator has set a status yet; the red number beside Feedback on the Curate page and beside Curate in the header counts these answers. Look at an answer, then set its status: setting a status, with a note saying what was done, is how an answer is closed. On Mondays the answers still open are emailed to the administrator.</p>
+<% } %>
 <% if (err != null) { %><p style="color:#b00020"><%= Html.esc(err) %></p><% } %>
 <% if (flash != null) { %><p id="feedback-flash" role="status"><b><%= Html.esc(flash) %></b></p><% } %>
 <p id="feedback-tabs">
@@ -61,7 +64,7 @@
 <div class="aw-card">
 <% if (rows.isEmpty()) { %><p><%= Html.esc("open".equals(tab) ? "No open answers: nothing is waiting." : "No answers here.") %></p><% } else { %>
 <table id="feedback-table">
-<tr><th>When (Pacific)</th><th>Useful</th><th>Comment</th><th>Page</th><th>Upload group</th><th>From</th><th>Status</th></tr>
+<tr><th>When (Pacific)</th><th>Useful, or report</th><th>Comment</th><th>Page</th><th>Upload group</th><th>From</th><th>Status</th></tr>
 <% for (java.util.Map<String, String> r : rows) {
      int rowId = Feedback.rowId(r);
      String status = Feedback.statusOf(r);

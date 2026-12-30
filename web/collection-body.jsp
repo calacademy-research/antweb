@@ -413,7 +413,7 @@ function selectAll(thisForm) {
  %>
 <div class=clear></div>
 <br />
-<%-- The form the link "See something amiss? Let us know." opens (2026-12-29, D-743); its own button is not shown here. --%><div id="page_feedback" class="fb_no_pill"<%= org.calacademy.antweb.util.Feedback.pageData(null, null, collection.getCode()) %>><%@ include file="/common/feedbackButton.jsp" %></div>
+<%-- The form the link "See something amiss? Let us know." opens (2026-12-29, D-743); its own button is not shown here. --%><div id="page_feedback" class="fb_no_pill"<%= org.calacademy.antweb.util.Feedback.recordData(collection.getCode()) %>><%@ include file="/common/feedbackButton.jsp" %></div>
 <p>Specimen data uploaded by <%= institutionsStr %> | <a id="amiss-report" class="amiss-report" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, "collection " + collection.getCode(), the_page)) %>">See something amiss? Let us know.</a></p>
 </div>
 

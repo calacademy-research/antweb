@@ -60,7 +60,7 @@ public class FeedbackReportDbTest extends TestCase {
         assertEquals(21, FeedbackReports.groupOf(connection, "/specimen.do (CASENT0900001)"));
         assertEquals(2, FeedbackReports.groupOf(connection, "/specimenImages.do (SAM-HYM-C000003)"));
         assertEquals("a collection of one group", 21, FeedbackReports.groupOf(connection, "/collection.do (BLF100)"));
-        assertEquals("a locality of two groups has none", 0, FeedbackReports.groupOf(connection, "/locality.do (GALOKO_1)"));
+        assertEquals("a locality of two groups has none", 0, FeedbackReports.groupOf(connection, "/locality.do (Galoko_1)"));
         assertEquals(0, FeedbackReports.groupOf(connection, "/specimen.do (CASENT0999999)"));
         assertEquals(0, FeedbackReports.groupOf(connection, "/description.do (species: Mystrium rogeri, tab Images)"));
         assertEquals(0, FeedbackReports.groupOf(connection, "/advancedSearch.do"));

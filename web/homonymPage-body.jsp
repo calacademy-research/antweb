@@ -499,7 +499,7 @@ Was Original Combo:
 
 <div class="clear"></div>
 <br /><br />
-<%-- The form the link "See something amiss? Let us know." opens (2026-12-29, D-743); its own button is not shown here. --%><div id="page_feedback" class="fb_no_pill"<%= "" %>><%@ include file="/common/feedbackButton.jsp" %></div>
+<%-- The form the link "See something amiss? Let us know." opens (2026-12-29, D-743); its own button is not shown here. A homonym page is no record: its reports go to the AntWeb address. --%><div id="page_feedback" class="fb_no_pill"><%@ include file="/common/feedbackButton.jsp" %></div>
 <a id="amiss-report" class="amiss-report" href="mailto:antweb@antweb.org?subject=Regarding AntWeb page <%= Html.escAttr(thePage) %>">See something amiss? Let us know.</a>
 
 

@@ -52,6 +52,7 @@
       <button type="submit">Send</button>
     </div>
   </form>
+  <div id="fb_done" hidden><h2>Thank you</h2><p id="fb_thanks"></p></div>
 </dialog>
 <script>
 (function () {
@@ -63,7 +64,6 @@
     fbReport = report;
     var title = document.getElementById('fb_title'), label = document.getElementById('fb_comment_label'),
         useful = document.getElementById('fb_useful'), err = document.getElementById('fb_err'), comment = document.getElementById('fb_comment');
-    if (!title) return;   // already sent
     title.textContent = report ? 'What is amiss on this page?' : 'Was this page useful?';
     label.textContent = report ? 'What is wrong, and what should it be?' : 'What worked, what was missing? (optional)';
     useful.hidden = report;
@@ -73,6 +73,8 @@
     comment.required = report;
   }
   function fbShow(report) {
+    // a second answer on the same page: the form again, empty (the form is kept after an answer, 2026-12-29)
+    form.hidden = false; document.getElementById('fb_done').hidden = true; msg.textContent = '';
     fbMode(report);
     document.getElementById('fb_page').value = location.pathname;
     // which view of a search this is (its output and resultRank only; the rest of the query is not sent)
@@ -111,8 +113,10 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.ok) {
-          form.innerHTML = fbReport ? '<h2>Thank you</h2><p id="fb_thanks">Your report is recorded and goes to the people who look after this page.</p>'
-            : '<h2>Thank you</h2><p id="fb_thanks">Your answer helps us decide what to improve.</p>';
+          document.getElementById('fb_thanks').textContent = fbReport ? 'Your report is recorded and goes to the people who look after this page.'
+            : 'Your answer helps us decide what to improve.';
+          form.reset(); form.hidden = true; document.getElementById('fb_done').hidden = false;
+          if (window.turnstile && ts) window.turnstile.reset();
           setTimeout(function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); }, 1800);
         } else { msg.style.color = '#b00020'; msg.textContent = d.error || 'Not sent.'; if (window.turnstile && ts) window.turnstile.reset(); }
       })

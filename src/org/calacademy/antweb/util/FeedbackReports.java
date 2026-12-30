@@ -29,6 +29,12 @@ import org.calacademy.antweb.Group;
  * the report is saved first, stays without notified_at, and the daily update (runNotices) sends one email a
  * recipient with all that still wait.
  *
+ * What bounds the mail a visitor can cause: the human check and MAX_PER_HOUR answers a network (FeedbackAction);
+ * the limits of Emailer.sendNotice (a day: to one address and in all), beyond which a report waits for the one
+ * daily email; only the curator of a group that owns the record is written to, never an address the visitor names
+ * (the visitor's own address is the Reply-To alone). A notice is sent at least once: if marking it fails after the
+ * mail went out, the daily email repeats it, which is the safe side of "nothing lost".
+ *
  * A curator sees and sets the status of the reports of the own group, nothing else (mayHandle); an administrator
  * sees everything. Tests: FeedbackReportTest, FeedbackReportDbTest, tests/e2e/test_feedback_reports.py.
  */
@@ -176,7 +182,7 @@ public final class FeedbackReports {
         Map<String, List<String[]>> byRecipient = new LinkedHashMap<>();
         try (PreparedStatement p = c.prepareStatement("select id, group_id, page, comment, email from " + Feedback.TABLE
                 + " where verdict = '" + REPORT + "' and notified_at is null and status in ('" + Feedback.NEW + "', '" + Feedback.IN_PROGRESS + "')"
-                + " order by id limit 500");
+                + " order by id desc limit 2000");   // the newest first, so old ones that cannot be sent never crowd out new ones
              ResultSet r = p.executeQuery()) {
             while (r.next())
                 byRecipient.computeIfAbsent(recipient(r.getInt(2)), k -> new ArrayList<>())

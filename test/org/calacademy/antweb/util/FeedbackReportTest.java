@@ -23,8 +23,11 @@ public class FeedbackReportTest extends TestCase {
     }
 
     public void testCollectionAndLocalityPagesKeepTheirCode() {
-        assertEquals("/collection.do (BLF30605)", Feedback.pageText("/collection.do", null, null, null, null, "blf30605"));
-        assertEquals("/locality.do (GALOKO_520)", Feedback.pageText("/locality.do", null, null, null, null, "Galoko_520"));
+        assertEquals("/collection.do (BLF30605)", Feedback.pageText("/collection.do", null, null, null, null, "BLF30605"));
+        assertEquals("as written: these codes are not all capitals", "/locality.do (Galoko_520)", Feedback.pageText("/locality.do", null, null, null, null, " Galoko_520 "));
+        assertEquals(" data-fb-code=\"Galoko_520\"", Feedback.recordData("Galoko_520"));
+        assertEquals("a code with a quote is not handed over", "", Feedback.recordData("x\" onclick=\"y"));
+        assertEquals("", Feedback.recordData(null));
         assertEquals("the short address of a specimen", "/specimen.do (CASENT0172015)",
             Feedback.pageText("/specimen/CASENT0172015", null, null, null, null, "casent0172015"));
         assertEquals("only its own code", "/specimen/CASENT0172015",
@@ -37,7 +40,7 @@ public class FeedbackReportTest extends TestCase {
         assertEquals("specimen CASENT0172015", FeedbackReports.record("/specimen.do (CASENT0172015)"));
         assertEquals("specimen CASENT0172015", FeedbackReports.record("/specimenImages.do (CASENT0172015)"));
         assertEquals("collection BLF30605", FeedbackReports.record("/collection.do (BLF30605)"));
-        assertEquals("locality GALOKO_520", FeedbackReports.record("/locality.do (GALOKO_520)"));
+        assertEquals("locality Galoko_520", FeedbackReports.record("/locality.do (Galoko_520)"));
         assertEquals("", FeedbackReports.record("/description.do (species: Mystrium rogeri, tab Images)"));
         assertEquals("", FeedbackReports.record(null));
     }
@@ -46,7 +49,7 @@ public class FeedbackReportTest extends TestCase {
         String site = "https://www.antweb.org";
         assertEquals(site + "/specimen.do?code=CASENT0172015", FeedbackReports.link("/specimen.do (CASENT0172015)", site));
         assertEquals(site + "/collection.do?name=BLF30605", FeedbackReports.link("/collection.do (BLF30605)", site));
-        assertEquals(site + "/locality.do?code=GALOKO_520", FeedbackReports.link("/locality.do (GALOKO_520)", site));
+        assertEquals(site + "/locality.do?code=Galoko_520", FeedbackReports.link("/locality.do (Galoko_520)", site));
         assertEquals("another page: its path", site + "/description.do",
             FeedbackReports.link("/description.do (species: Mystrium rogeri, tab Images)", site));
     }

@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
  * form on the tool pages (common/feedbackButton.jsp): was this useful (yes, no), an optional comment, an optional
  * email for a reply. FeedbackAction takes it after the human check (Turnstile) and at most MAX_PER_HOUR from one
  * network; it is stored in the table feedback (created when missing) and listed for admins on feedback.do. Nothing
- * is emailed per answer, so junk never reaches an inbox.
+ * is emailed per answer about the site, so junk never reaches an inbox. Since 2026-12-29 (D-743) a report of
+ * something amiss (verdict "err", FeedbackReports) is the exception: the curator of the reported record is told.
  *
  *   feedback   id (auto), created (datetime), verdict (yes, no), comment (up to COMMENT_MAX), email (may be empty),
  *              page (the path of the page it was given on, no query; for a search with the name of the view it
@@ -198,6 +199,20 @@ public final class Feedback {
         return CODE.matcher(c).matches() ? c.toUpperCase(java.util.Locale.ROOT) : "";
     }
 
+    /** The code of a collection or a locality as kept with an answer: as written, the same characters and length
+     *  as a specimen code; "" for anything else. */
+    public static String recordCodeText(String code) {
+        String c = code == null ? "" : code.trim();
+        return CODE.matcher(c).matches() ? c : "";
+    }
+
+    /** What a collection or locality page hands the form: its code as written (data-fb-code), checked and
+     *  escaped; "" when there is none or it has other characters (the report then goes to the administrator). */
+    public static String recordData(String code) {
+        String c = recordCodeText(code);
+        return c.isEmpty() ? "" : " data-fb-code=\"" + Html.escAttr(c) + "\"";
+    }
+
     /** What a taxon or specimen page hands the form (common/pageFeedback.jsp), as attributes of the pill's box:
      *  for a specimen (a code is given) data-fb-code, else data-fb-rank and data-fb-taxon. Every value is checked as
      *  pageText checks it and escaped; "" when there is nothing to say. */
@@ -226,8 +241,12 @@ public final class Feedback {
         String key = "/" + file;
         String text = path;
         String code = specimenCodeText(pageCode);
-        if (!code.isEmpty()) {
-            if (SPECIMEN_PAGES.contains(key) || RECORD_PAGES.contains(key)) text = path + " (" + code + ")";
+        if (RECORD_PAGES.contains(key)) {
+            // a collection or a locality: its code as it is written (these codes are not all capitals), checked as a specimen's is
+            String record = recordCodeText(pageCode);
+            if (!record.isEmpty()) text = path + " (" + record + ")";
+        } else if (!code.isEmpty()) {
+            if (SPECIMEN_PAGES.contains(key)) text = path + " (" + code + ")";
             // the short address of a specimen, /specimen/CASENT0172015, is kept as its page is (2026-12-29)
             else if (path.endsWith("/specimen/" + file) && file.equalsIgnoreCase(code))
                 text = path.substring(0, path.length() - ("/specimen/" + file).length()) + "/specimen.do (" + code + ")";

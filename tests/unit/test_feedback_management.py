@@ -156,7 +156,7 @@ def test_the_tsv_is_for_administrators_and_is_text_alone():
     assert "return null;" in get
 
 
-def test_the_digest_lists_what_is_open_and_no_other_email_is_sent():
+def test_the_digest_lists_what_is_open_and_no_email_goes_out_per_answer_about_the_site():
     java = _java()
     run = _method(java, "public static String runDigest(Connection c, java.time.LocalDate today)")
     assert "open(c," in run and "lastWeek" not in java

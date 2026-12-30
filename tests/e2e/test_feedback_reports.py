@@ -41,7 +41,7 @@ def test_the_link_opens_the_form_on_a_specimen_its_collection_and_its_locality()
         assert len(LINK.findall(html)) == 1, kind + ": not exactly one link"
         # the form the link opens is on the page, once, with the choice of a report
         assert html.count('id="fb_dialog"') == 1 and html.count('<input type="radio" name="verdict" value="err" id="fb_err" hidden>') == 1, kind
-        assert re.search(r'id="page_feedback"[^>]* data-fb-code="[a-z0-9._:-]+"', html), kind + ": the page does not hand the form its code"
+        assert re.search(r'id="page_feedback"[^>]* data-fb-code="[A-Za-z0-9._:-]+"', html), kind + ": the page does not hand the form its code"
         if kind != "specimen":
             assert re.search(r'<div id="page_feedback" class="fb_no_pill"', html), kind + ": a second Feedback button"
         seen.append(kind)
