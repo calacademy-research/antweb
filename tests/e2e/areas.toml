@@ -118,6 +118,7 @@ tests = [
   "test_names_switch.py",             # the switch Names on View images and Compare images (2026-12-27)
   "test_compare_images.py",
   "test_feedback.py",
+  "test_feedback_reports.py",
   "test_smart_box.py",
   "test_filters_page.py",
   "test_species_table.py",
@@ -597,6 +598,7 @@ tests = [
   "test_names_switch.py",             # the switch Names on View images and Compare images (2026-12-27)
   "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
   "test_feedback.py",                 # the Feedback button and feedback.do (2026-12-19)
+  "test_feedback_reports.py",         # See something amiss opens the form; curators get their own group's reports (2026-12-29)
   "test_smart_box.py",                # the smart search box and suggest.do (2026-12-19)
   "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
@@ -725,6 +727,7 @@ tests = [
   "test_memory_after_visits.py",       # 280 visits leave no maps or specimens in memory (admin, 2026-12-25)
   "test_admin_switches.py",            # upload down time on and off, admin alerts, password campaign preview (admin, 2026-11-03)
   "test_feedback_management.py",       # feedback.do: status of an answer, tabs, red badge, tsv (admin, 2026-12-23)
+  "test_feedback_reports.py",          # reports of something amiss: who gets the list (curator and admin, 2026-12-29)
   "test_museum_manager.py",            # Museum Manager save, rename, delete with confirmation (admin, 2026-11-03)
   "test_admin_staging.py",
   "test_nightly_jobs_ran.py",          # each nightly job wrote its line in the last nightly run (admin, read-only, 2026-11-04)

@@ -94,7 +94,8 @@ def test_04_no_page_gets_the_button_twice():
                 for body in ("filters-body.jsp", "advancedSearch-body.jsp", "smartResults-body.jsp"):
                     assert "/search/" + body not in page, rel + " includes " + body
     # common/pageFeedback.jsp: the pill of taxon and specimen pages (23 Dec 2026), which include no search part
-    assert sorted(direct) == ["common/pageFeedback.jsp", "search/advancedSearch-body.jsp", "search/filters-body.jsp",
+    # collection, locality and homonym pages (29 Dec 2026, D-743): the form alone, for "See something amiss? Let us know."
+    assert sorted(direct) == ["collection-body.jsp", "common/pageFeedback.jsp", "homonymPage-body.jsp", "locality-body.jsp", "search/advancedSearch-body.jsp", "search/filters-body.jsp",
                               "search/searchSummary.jsp", "search/smartResults-body.jsp"], direct
 
 

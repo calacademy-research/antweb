@@ -369,8 +369,10 @@ def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
     import html as html_lib
     from urllib.parse import unquote
     code, page = _specimen()
-    m = re.search(r'<a id="amiss-email" href="([^"]+)"', page)
-    assert m, "no amiss-email link on the specimen page"
+    # 2026-12-29 (D-743): the link opens the feedback form (tests/e2e/test_feedback_reports.py); without the page's
+    # script it is still this email link.
+    m = re.search(r'<a id="amiss-report" class="amiss-report" href="([^"]+)"', page)
+    assert m, "no amiss-report link on the specimen page"
     href = html_lib.unescape(m.group(1))
     assert re.match(r"mailto:[^@?\s]+@[^@?\s]+\.[a-z]+\?subject=", href), href
     subject, body = href.split("?subject=", 1)[1].split("&body=", 1)

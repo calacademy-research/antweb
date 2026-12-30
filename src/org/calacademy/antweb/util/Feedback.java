@@ -96,7 +96,9 @@ public final class Feedback {
 
         /** What is wrong with the answer, for the person to fix; null when it can be kept. */
         public String problem() {
-            if (!"yes".equals(verdict) && !"no".equals(verdict)) return "Please say whether this was useful.";
+            if (FeedbackReports.REPORT.equals(verdict)) {   // a report of something amiss (D-743): its words are the report
+                if (comment.isEmpty()) return "Please say what is amiss.";
+            } else if (!"yes".equals(verdict) && !"no".equals(verdict)) return "Please say whether this was useful.";
             if (comment.length() > COMMENT_MAX) return "Please keep the comment under " + COMMENT_MAX + " characters.";
             if (!email.isEmpty() && (email.length() > EMAIL_MAX || !EMAIL.matcher(email).matches()))
                 return "The email address does not look right (or leave it empty).";
@@ -156,6 +158,8 @@ public final class Feedback {
     /** The ranks of a taxon page and the name of the list tab of each. */
     private static final Map<String, String> RANK_LISTS = Map.of("family", "Subfamilies", "subfamily", "Genera",
         "tribe", "Genera", "genus", "Species", "subgenus", "Species", "species", "Specimens", "subspecies", "Specimens");
+    /** The pages of a collection and of a locality: their code is kept as a specimen's is (2026-12-29, D-743). */
+    private static final java.util.Set<String> RECORD_PAGES = java.util.Set.of("/collection.do", "/locality.do");
     private static final Pattern CODE = Pattern.compile("^[A-Za-z0-9._:-]{1," + CODE_MAX + "}$");
 
     /** The rank as the site writes it (family ... subspecies); "" for anything else. */
@@ -223,7 +227,10 @@ public final class Feedback {
         String text = path;
         String code = specimenCodeText(pageCode);
         if (!code.isEmpty()) {
-            if (SPECIMEN_PAGES.contains(key)) text = path + " (" + code + ")";
+            if (SPECIMEN_PAGES.contains(key) || RECORD_PAGES.contains(key)) text = path + " (" + code + ")";
+            // the short address of a specimen, /specimen/CASENT0172015, is kept as its page is (2026-12-29)
+            else if (path.endsWith("/specimen/" + file) && file.equalsIgnoreCase(code))
+                text = path.substring(0, path.length() - ("/specimen/" + file).length()) + "/specimen.do (" + code + ")";
         } else if (TAXON_TABS.containsKey(key)) {
             String rank = taxonRank(pageRank);
             String name = taxonNameText(pageTaxon);
@@ -260,6 +267,9 @@ public final class Feedback {
         {"status_note", "status_note varchar(" + NOTE_MAX + ") not null default ''"},
         {"status_by", "status_by int not null default 0"},
         {"status_at", "status_at datetime null"},
+        // 2026-12-29 (D-743): the upload group of a reported record, and when its curator was told
+        {"group_id", "group_id int not null default 0"},
+        {"notified_at", "notified_at datetime null"},
     };
 
     /** True once this server has seen the status columns (they are never taken away while it runs). */
@@ -280,7 +290,8 @@ public final class Feedback {
                 + " created datetime not null, verdict varchar(3) not null, comment varchar(" + COMMENT_MAX + ") not null,"
                 + " email varchar(" + EMAIL_MAX + ") not null, page varchar(" + PAGE_MAX + ") not null,"
                 + " login_id int not null default 0, " + STATUS_COLUMNS[0][1] + ", " + STATUS_COLUMNS[1][1] + ", "
-                + STATUS_COLUMNS[2][1] + ", " + STATUS_COLUMNS[3][1] + ", key (created), key (status))"
+                + STATUS_COLUMNS[2][1] + ", " + STATUS_COLUMNS[3][1] + ", " + STATUS_COLUMNS[4][1] + ", " + STATUS_COLUMNS[5][1]
+                + ", key (created), key (status))"
                 + " engine=InnoDB default charset=utf8mb4");
             if (s_statusColumnsSeen) return;
             java.util.Set<String> have = new java.util.HashSet<>();
@@ -301,24 +312,35 @@ public final class Feedback {
     }
 
     public static void save(Connection c, Entry e, int loginId) throws SQLException {
+        save(c, e, loginId, 0);
+    }
+
+    /** Keeps an answer with the upload group of its record (0: none); returns its id (0 when the database gave none). */
+    public static int save(Connection c, Entry e, int loginId, int groupId) throws SQLException {
         ensureSchema(c);
+        int id = 0;
         try (PreparedStatement p = c.prepareStatement("insert into " + TABLE
-                + " (created, verdict, comment, email, page, login_id) values (now(), ?, ?, ?, ?, ?)")) {
+                + " (created, verdict, comment, email, page, login_id, group_id) values (now(), ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
             p.setString(1, e.verdict);
             p.setString(2, e.comment);
             p.setString(3, e.email);
             p.setString(4, e.page);
             p.setInt(5, loginId);
+            p.setInt(6, Math.max(0, groupId));
             p.executeUpdate();
+            try (ResultSet keys = p.getGeneratedKeys()) {
+                if (keys.next()) id = keys.getInt(1);
+            }
         }
         forgetNewCount();   // the red badge follows at the next page
+        return id;
     }
 
     /** The answers with who sent them, in one query: the login's names and email come with each row (left join,
      *  so a visitor's answer and one whose login was deleted are still listed). */
     private static final String SELECT_WITH_LOGIN = "select f.id, f.created, f.verdict, f.comment, f.email, f.page, f.login_id,"
         + " l.id, l.first_name, l.last_name, l.name, l.email,"
-        + " f.status, f.status_note, f.status_by, f.status_at, s.first_name, s.last_name, s.name"
+        + " f.status, f.status_note, f.status_by, f.status_at, s.first_name, s.last_name, s.name, f.group_id"
         + " from " + TABLE + " f left join login l on l.id = f.login_id left join login s on s.id = f.status_by";
 
     private static Map<String, String> rowWithLogin(ResultSet r) throws SQLException {
@@ -342,6 +364,7 @@ public final class Feedback {
         String by = ((r.getString(17) == null ? "" : r.getString(17).trim()) + " " + (r.getString(18) == null ? "" : r.getString(18).trim())).trim();
         if (by.isEmpty() && r.getString(19) != null) by = r.getString(19).trim();
         m.put("status_by_name", by);
+        m.put("group_id", r.getString(20));
         return m;
     }
 
@@ -352,6 +375,21 @@ public final class Feedback {
     public static List<Map<String, String>> list(Connection c, String tab, int limit) throws SQLException {
         ensureSchema(c);
         return rows(c, SELECT_WITH_LOGIN + tabWhere(tabOf(tab)) + " order by f.id desc limit ?", limit);
+    }
+
+    /** The reports of something amiss of one upload group, of a tab, the newest first: all a curator sees
+     *  (FeedbackReports.mayHandle; 2026-12-29, D-743). */
+    public static List<Map<String, String>> listOfGroup(Connection c, String tab, int groupId, int limit) throws SQLException {
+        ensureSchema(c);
+        if (groupId <= 0) return new ArrayList<>();   // no group: nothing, never the reports without a group
+        String where = tabWhere(tabOf(tab));
+        String own = "f.verdict = '" + FeedbackReports.REPORT + "' and f.group_id = " + Math.max(0, groupId);
+        return rows(c, SELECT_WITH_LOGIN + (where.isEmpty() ? " where " + own : where + " and " + own) + " order by f.id desc limit ?", limit);
+    }
+
+    /** counts() of the reports of one upload group. */
+    public static Map<String, Integer> countsOfGroup(Connection c, int groupId) throws SQLException {
+        return counts(c, groupId <= 0 ? " where 1 = 0" : " where verdict = '" + FeedbackReports.REPORT + "' and group_id = " + groupId);
     }
 
     /** What still waits (New and In progress), the oldest first, at most limit: the rows of the digest. */
@@ -389,11 +427,16 @@ public final class Feedback {
     /** How many answers have each status (new, progress, done, noaction; 0 when none), with open (new and
      *  progress) and all. One query. */
     public static Map<String, Integer> counts(Connection c) throws SQLException {
+        return counts(c, "");
+    }
+
+    /** where: "" or one of the fixed texts of countsOfGroup (never anything typed). */
+    private static Map<String, Integer> counts(Connection c, String where) throws SQLException {
         ensureSchema(c);
         Map<String, Integer> out = new HashMap<>();
         for (String st : STATUSES) out.put(st, 0);
         int all = 0;
-        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("select status, count(*) from " + TABLE + " group by status")) {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("select status, count(*) from " + TABLE + where + " group by status")) {
             while (r.next()) {
                 String st = isStatus(r.getString(1)) ? r.getString(1) : NEW;
                 out.put(st, out.get(st) + r.getInt(2));
@@ -408,14 +451,24 @@ public final class Feedback {
     /** Sets the status of one answer, with the note, who and when. Only a change the buttons offer (mayChange) of
      *  an answer that exists; returns null when it was made, else what was wrong (nothing is changed then). */
     public static String setStatus(Connection c, int id, String status, String note, int loginId) throws SQLException {
+        return setStatus(c, id, status, note, loginId, true, 0);
+    }
+
+    /** As setStatus of five, for this login: an administrator any answer, a curator a report of the own upload
+     *  group (FeedbackReports.mayHandle); any other answer is "not found" to them, as if it did not exist. */
+    public static String setStatus(Connection c, int id, String status, String note, int loginId, boolean isAdmin, int loginGroupId) throws SQLException {
         ensureSchema(c);
         if (!isStatus(status)) return "That is not a status.";
         String from = null;
-        try (PreparedStatement p = c.prepareStatement("select status from " + TABLE + " where id = ?")) {
+        try (PreparedStatement p = c.prepareStatement("select status, verdict, group_id from " + TABLE + " where id = ?")) {
             p.setInt(1, id);
             try (ResultSet r = p.executeQuery()) {
                 if (!r.next()) return "That answer was not found.";
                 from = isStatus(r.getString(1)) ? r.getString(1) : NEW;
+                Map<String, String> row = new HashMap<>();
+                row.put("verdict", r.getString(2));
+                row.put("group_id", r.getString(3));
+                if (!FeedbackReports.mayHandle(isAdmin, loginGroupId, row)) return "That answer was not found.";
             }
         }
         if (!mayChange(from, status)) return "This answer is " + statusLabel(from) + " now; it cannot be set to " + statusLabel(status) + " from there.";
@@ -712,7 +765,7 @@ public final class Feedback {
               .append(" open answers are listed.\n\n");
         for (Map<String, String> r : rows) {
             sb.append(r.get("created")).append("  ").append(statusLabel(statusOf(r))).append("  ")
-              .append("yes".equals(r.get("verdict")) ? "useful" : "not useful")
+              .append(FeedbackReports.REPORT.equals(r.get("verdict")) ? "report of something amiss" : "yes".equals(r.get("verdict")) ? "useful" : "not useful")
               .append("  ").append(r.get("page")).append("  from ").append(fromText(r)).append("\n");
             String comment = r.get("comment");
             if (comment != null && !comment.isEmpty()) sb.append("    ").append(comment.replace("\n", "\n    ")).append("\n");
@@ -725,11 +778,17 @@ public final class Feedback {
 
     /** The daily update's step: on a Monday, email the answers still open; returns a line for compute.log. */
     public static String runDigest(Connection c, java.time.LocalDate today) throws SQLException {
-        if (!isDigestDay(today)) return "feedback digest: not Monday";
+        String notices;   // every day: the reports of something amiss whose curator could not be told at once (D-743)
+        try {
+            notices = FeedbackReports.runNotices(c) + "; ";
+        } catch (Exception e) {
+            notices = "feedback notices: not sent e:" + e + "; ";
+        }
+        if (!isDigestDay(today)) return notices + "feedback digest: not Monday";
         Map<String, Integer> counts = counts(c);
         String text = digest(open(c, DIGEST_MAX), counts.get(NEW), counts.get(IN_PROGRESS), AntwebProps.getDomainApp());
-        if (text == null) return "feedback digest: no open answers, nothing sent";
+        if (text == null) return notices + "feedback digest: no open answers, nothing sent";
         Emailer.sendMail(AntwebUtil.getAdminEmail(), "AntWeb feedback: answers waiting", text);
-        return "feedback digest: sent to " + AntwebUtil.getAdminEmail();
+        return notices + "feedback digest: sent to " + AntwebUtil.getAdminEmail();
     }
 }

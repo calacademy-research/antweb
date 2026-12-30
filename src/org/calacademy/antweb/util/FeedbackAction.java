@@ -27,6 +27,10 @@ import org.calacademy.antweb.Login;
  * Feedback.MAX_PER_HOUR an hour from one network, then stores it; answers JSON {"ok":true} or {"error":"..."}.
  * GET, admins only (Check.admin): the answers of a tab (tab=open, the default: New and In progress; done; noaction;
  * all), the newest 500, with who sent each and its status (util/feedback.jsp, feedback-body.jsp).
+ * Since 2026-12-29 (D-743): an answer with verdict "err" is a report of something amiss (FeedbackReports): kept with
+ * the upload group of its record, and that group's curator is told by email. A curator (a login of an upload group
+ * that is no administrator) gets the list and the status change for the reports of the own group only; everything
+ * else below is the administrator's.
  * GET format=tsv, admins only: the open answers as tab-separated text and nothing else (Feedback.tsv), for the daily
  * review.
  * POST op=status, admins only (Check.admin; the form token is checked by SessionRequestFilter as for every POST of a
@@ -45,14 +49,25 @@ public final class FeedbackAction extends AntwebAction {
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response)
         throws IOException, ServletException {
         response.setHeader("Cache-Control", "no-store");
+        // A curator sees and closes the reports of something amiss of the own upload group (2026-12-29, D-743);
+        // everything else of this page is the administrator's, as before.
+        Login viewer = LoginMgr.getAccessLogin(request);
+        boolean viewerIsAdmin = viewer != null && viewer.isAdmin();
+        int curatorGroup = viewer != null && !viewerIsAdmin && viewer.isCurator() ? viewer.getGroupId() : 0;
         if (!HttpUtil.isPost(request)) {
-            ActionForward c = Check.admin(request, mapping); if (c != null) return c;
+            if (curatorGroup <= 0) {
+                ActionForward c = Check.admin(request, mapping); if (c != null) return c;
+            }
             Connection connection = null;
             String name = DBUtil.getDbMethodName("FeedbackAction.list()");
             try {
                 DataSource dataSource = getDataSource(request, "conPool");
                 connection = DBUtil.getConnection(dataSource, name);
                 if ("tsv".equals(request.getParameter("format"))) {
+                    if (curatorGroup > 0) {   // the export is the administrator's: a curator is turned away as before
+                        ActionForward c = Check.admin(request, mapping); if (c != null) return c;
+                        return null;
+                    }
                     String text = Feedback.tsv(Feedback.list(connection, "open", SHOWN));
                     response.setContentType("text/plain;charset=UTF-8");
                     response.setHeader("X-Content-Type-Options", "nosniff");
@@ -61,8 +76,14 @@ public final class FeedbackAction extends AntwebAction {
                 }
                 String tab = Feedback.tabOf(request.getParameter("tab"));
                 request.setAttribute("feedbackTab", tab);
-                request.setAttribute("feedback", Feedback.list(connection, tab, SHOWN));
-                request.setAttribute("feedbackCounts", Feedback.counts(connection));
+                if (curatorGroup > 0) {
+                    request.setAttribute("feedback", Feedback.listOfGroup(connection, tab, curatorGroup, SHOWN));
+                    request.setAttribute("feedbackCounts", Feedback.countsOfGroup(connection, curatorGroup));
+                    request.setAttribute("feedbackOfGroup", FeedbackReports.groupName(String.valueOf(curatorGroup)));
+                } else {
+                    request.setAttribute("feedback", Feedback.list(connection, tab, SHOWN));
+                    request.setAttribute("feedbackCounts", Feedback.counts(connection));
+                }
                 Object flash = request.getSession().getAttribute(FLASH);
                 if (flash != null) {
                     request.getSession().removeAttribute(FLASH);
@@ -77,8 +98,11 @@ public final class FeedbackAction extends AntwebAction {
             return mapping.findForward("success");
         }
         if ("status".equals(request.getParameter("op"))) {
-            // An administrator sets the status of one answer. The form token was checked before this action ran.
-            ActionForward c = Check.admin(request, mapping); if (c != null) return c;
+            // An administrator sets the status of one answer, a curator that of a report of the own group
+            // (Feedback.setStatus checks the row). The form token was checked before this action ran.
+            if (curatorGroup <= 0) {
+                ActionForward c = Check.admin(request, mapping); if (c != null) return c;
+            }
             Login admin = LoginMgr.getAccessLogin(request);
             int id = 0;
             try {
@@ -93,7 +117,8 @@ public final class FeedbackAction extends AntwebAction {
             try {
                 DataSource dataSource = getDataSource(request, "conPool");
                 connection = DBUtil.getConnection(dataSource, name);
-                String problem = Feedback.setStatus(connection, id, status, request.getParameter("note"), admin == null ? 0 : admin.getId());
+                String problem = Feedback.setStatus(connection, id, status, request.getParameter("note"), admin == null ? 0 : admin.getId(),
+                    curatorGroup <= 0, curatorGroup);
                 result = problem == null ? "Answer " + id + " is now " + Feedback.statusLabel(status) + "." : "Nothing changed: " + problem;
             } catch (Exception e) {
                 s_log.error("status e:" + e);
@@ -126,7 +151,14 @@ public final class FeedbackAction extends AntwebAction {
                 DataSource dataSource = getDataSource(request, "conPool");
                 connection = DBUtil.getConnection(dataSource, name);
                 Login login = LoginMgr.getLogin(request);
-                Feedback.save(connection, entry, login == null ? 0 : login.getId());
+                if (FeedbackReports.REPORT.equals(entry.verdict)) {
+                    // a report of something amiss: kept with the upload group of its record, then its curator is told
+                    int group = FeedbackReports.groupOf(connection, entry.page);
+                    int saved = Feedback.save(connection, entry, login == null ? 0 : login.getId(), group);
+                    FeedbackReports.notifyNow(connection, saved, group, entry);
+                } else {
+                    Feedback.save(connection, entry, login == null ? 0 : login.getId());
+                }
             } catch (Exception e) {
                 s_log.error("save e:" + e);
                 error = "Your answer could not be saved just now. Please try again later.";

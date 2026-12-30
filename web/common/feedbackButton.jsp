@@ -18,18 +18,21 @@
 #fb_dialog .fb_actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
 #fb_dialog .fb_actions button { font: inherit; padding: 7px 14px; border-radius: 5px; border: 1px solid #556b83; background: #fff; cursor: pointer; }
 #fb_dialog .fb_actions button[type=submit] { background: #556b83; color: #fff; }
+.fb_no_pill #fb_open { display: none; }
 #fb_msg { font-size: 14px; color: #b00020; min-height: 1em; }
 </style>
 <button type="button" id="fb_open">Feedback</button>
 <dialog id="fb_dialog" aria-labelledby="fb_title">
   <form id="fb_form" method="post" action="<%= org.calacademy.antweb.util.AntwebProps.getDomainApp() %>/feedback.do">
     <h2 id="fb_title">Was this page useful?</h2>
-    <fieldset>
+    <%-- a report of something amiss (the link "See something amiss? Let us know.", D-743): this choice, never shown --%>
+    <input type="radio" name="verdict" value="err" id="fb_err" hidden>
+    <fieldset id="fb_useful">
       <legend style="position:absolute;left:-9999px">Useful</legend>
       <label><input type="radio" name="verdict" value="yes" required> Yes</label>
       <label><input type="radio" name="verdict" value="no"> No</label>
     </fieldset>
-    <label class="fb_block" for="fb_comment">What worked, what was missing? (optional)</label>
+    <label class="fb_block" for="fb_comment" id="fb_comment_label">What worked, what was missing? (optional)</label>
     <textarea id="fb_comment" name="comment" rows="4" maxlength="<%= org.calacademy.antweb.util.Feedback.COMMENT_MAX %>"></textarea>
     <label class="fb_block" for="fb_email">Your email, if you would like a reply (optional)</label>
     <input type="email" id="fb_email" name="email" maxlength="<%= org.calacademy.antweb.util.Feedback.EMAIL_MAX %>">
@@ -54,7 +57,23 @@
 (function () {
   var dlg = document.getElementById('fb_dialog'), form = document.getElementById('fb_form'), msg = document.getElementById('fb_msg');
   var ts = document.getElementById('fb_turnstile'), tsLoaded = false;
-  document.getElementById('fb_open').addEventListener('click', function () {
+  var fbReport = false;
+  // The form as a report of something amiss, or as the answer "was this page useful" (the Feedback button).
+  function fbMode(report) {
+    fbReport = report;
+    var title = document.getElementById('fb_title'), label = document.getElementById('fb_comment_label'),
+        useful = document.getElementById('fb_useful'), err = document.getElementById('fb_err'), comment = document.getElementById('fb_comment');
+    if (!title) return;   // already sent
+    title.textContent = report ? 'What is amiss on this page?' : 'Was this page useful?';
+    label.textContent = report ? 'What is wrong, and what should it be?' : 'What worked, what was missing? (optional)';
+    useful.hidden = report;
+    useful.style.display = report ? 'none' : '';
+    err.checked = report;
+    if (!report) { var picked = form.querySelector('input[name=verdict]:checked'); if (picked && picked.value === 'err') picked.checked = false; }
+    comment.required = report;
+  }
+  function fbShow(report) {
+    fbMode(report);
     document.getElementById('fb_page').value = location.pathname;
     // which view of a search this is (its output and resultRank only; the rest of the query is not sent)
     var fbQuery = new URLSearchParams(location.search);
@@ -73,6 +92,15 @@
       document.head.appendChild(s);
     }
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  document.getElementById('fb_open').addEventListener('click', function () { fbShow(false); });
+  // "See something amiss? Let us know." anywhere on the page opens this form as a report; without this script
+  // the link is still the old email link.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.amiss-report') : null;
+    if (!a) return;
+    e.preventDefault();
+    fbShow(true);
   });
   document.getElementById('fb_cancel').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
   form.addEventListener('submit', function (e) {
@@ -83,7 +111,8 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.ok) {
-          form.innerHTML = '<h2>Thank you</h2><p>Your answer helps us decide what to improve.</p>';
+          form.innerHTML = fbReport ? '<h2>Thank you</h2><p id="fb_thanks">Your report is recorded and goes to the people who look after this page.</p>'
+            : '<h2>Thank you</h2><p id="fb_thanks">Your answer helps us decide what to improve.</p>';
           setTimeout(function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); }, 1800);
         } else { msg.style.color = '#b00020'; msg.textContent = d.error || 'Not sent.'; if (window.turnstile && ts) window.turnstile.reset(); }
       })

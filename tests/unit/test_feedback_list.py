@@ -32,11 +32,13 @@ def test_the_last_column_is_from_and_names_the_person():
 
 def test_every_other_value_is_escaped():
     body = _body()
-    for key in ("created", "verdict", "comment", "page"):
+    for key in ("created", "comment", "page"):
         assert re.search(r'<%= Html\.esc\(r\.get\("' + key + r'"\)\) %>', body), key + " is not escaped"
+    # 2026-12-29 (D-743): a report of something amiss is named "report"; the page of a record is a link to it
+    assert '<%= Html.esc(FeedbackReports.verdictLabel(r.get("verdict"))) %>' in body, "verdict is not escaped"
     for expr in re.findall(r"<%=\s*(.*?)\s*%>", body, flags=re.S):
         if "r.get(" in expr or "(r," in expr:
-            assert expr.startswith("Html.esc(") or expr.startswith("Feedback.fromHtml("), "unescaped: " + expr
+            assert expr.startswith("Html.esc(") or expr.startswith("Html.escAttr(") or expr.startswith("Feedback.fromHtml("), "unescaped: " + expr
     java = _read("src", "org", "calacademy", "antweb", "util", "Feedback.java")
     html = java[java.index("public static String fromHtml("):]
     html = html[:html.index("\n    }\n")]
@@ -68,7 +70,12 @@ def test_comments_keep_their_line_breaks():
 
 def test_the_page_has_the_administrators_layout():
     page = _code(_read("web", "util", "feedback.jsp"))
-    assert '<%@include file="/curate/adminCheck.jsp" %>' in page
+    # 2026-12-29 (D-743): a curator opens the page for the reports of the own upload group; FeedbackAction decides
+    # what is listed and turns everybody else away.
+    assert '<%@include file="/curate/curatorCheck.jsp" %>' in page
+    action = _read("src", "org", "calacademy", "antweb", "util", "FeedbackAction.java")
+    assert "Feedback.listOfGroup(connection, tab, curatorGroup, SHOWN)" in action
+    assert action.count("Check.admin(request, mapping)") == 3, "the list and the status change still ask for an administrator"
     assert '<%@include file="/common/antweb_admin-defs.jsp" %>' in page
     assert '<tiles:put name="body-content" value="/util/feedback-body.jsp" />' in page
     assert "<html" not in page and "<body" not in page

@@ -211,6 +211,7 @@
   <h2>Your uploads</h2>
   <ul class="aw-links">
     <li><a href="<%= domainApp %>/listImageUploads.do?groupId=<%= accessGroup.getId() %>">Image upload reports</a>: one report per batch of uploaded images.</li>
+    <li><a href="<%= domainApp %>/feedback.do">Reports of something amiss</a>: what visitors reported with the link "See something amiss? Let us know." on the specimens, collections and localities of your upload group; set a report to Done when it is dealt with.</li>
     <li><a href="<%= domainApp %>/listSpecimenUploads.do?groupId=<%= accessGroup.getId() %>">Specimen upload reports</a>: one report per specimen upload of your group, newest first.</li>
     <li><a href="<%= domainApp %>/jobStatus.do">Uploads and data jobs</a>: Follow an upload or data job and read its result.</li>
   </ul>

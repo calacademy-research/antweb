@@ -25,6 +25,10 @@ public class FeedbackReportTest extends TestCase {
     public void testCollectionAndLocalityPagesKeepTheirCode() {
         assertEquals("/collection.do (BLF30605)", Feedback.pageText("/collection.do", null, null, null, null, "blf30605"));
         assertEquals("/locality.do (GALOKO_520)", Feedback.pageText("/locality.do", null, null, null, null, "Galoko_520"));
+        assertEquals("the short address of a specimen", "/specimen.do (CASENT0172015)",
+            Feedback.pageText("/specimen/CASENT0172015", null, null, null, null, "casent0172015"));
+        assertEquals("only its own code", "/specimen/CASENT0172015",
+            Feedback.pageText("/specimen/CASENT0172015", null, null, null, null, "casent0000001"));
         assertEquals("a code with other characters is not kept", "/locality.do",
             Feedback.pageText("/locality.do", null, null, null, null, "a b\"<script>"));
     }

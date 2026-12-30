@@ -48,6 +48,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/countCheck.do',
         '<%= domainApp %>/curatorFiles.do',
         '<%= domainApp %>/documentation.do',
+        '<%= domainApp %>/feedback.do',   # a curator's reports of something amiss (29 Dec 2026, D-743)
         '<%= domainApp %>/genusConceptRules.do',
         '<%= domainApp %>/jobStatus.do',
         '<%= domainApp %>/jobStatus.do',
@@ -93,7 +94,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/viewLogins.do',
     ],
 }
-LINKS_BEFORE = 47
+LINKS_BEFORE = 48
 
 
 def _code(path):

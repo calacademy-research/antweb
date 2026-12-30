@@ -114,8 +114,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (31)
+### images (32)
 
+- D-740 · 2026-12-29 · current · A logged-in curator no longer sees "Pick" under every specimen: a button "Pick images" stands beside Fourth image, off when the page opens...
 - D-736 · 2026-12-28 · current · Imaging progress keeps counting red-flagged specimens in "Unimaged but with specimens" and "At CASC": they can still be photographed.
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
@@ -553,8 +554,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (74)
+### uploads (75)
 
+- D-742 · 2026-12-29 · current · A date of 1905 that a curator has checked and found right is marked "Checked, right" and not listed again unless the date changes (revises D-690)...
 - D-735 · 2026-12-28 · current · Public upload reports stay as they are; one change: the section of damaged text shows the damaged place, not the whole value.
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -631,8 +633,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (96)
+### design (97)
 
+- D-743 · 2026-12-29 · current · "See something amiss? Let us know." opens the feedback form on every page; the report is kept on AntWeb with the upload group of its record and the curator who got the old email is told automatically...
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
 - D-727 · 2026-12-27 · current · Words of museum and place pages: they describe the collection; counts are holdings recorded in AntWeb.
@@ -712,7 +715,6 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-443 · 2026-12-09 · current · "AntWeb" (never "Antweb"); "All AntWeb" for the default view.
 - D-464 · 2026-12-17 · current · Distribution outliers: the country plays no part; a record far from the species' other records is...
 - D-465 · 2026-12-17 · current · Administrators get one list of all flagged records with filters and a download; curators the same for...
-- D-468 · 2026-12-17 · current · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
 - D-498 · 2026-12-21 · current · Header search box: bioregions are added; museums and projects stay out (they have menus).
 - D-513 · 2026-12-21 · current · Drop the link to the Bolton catalogue.
 - D-515 · 2026-12-21 · current · AntCat's terms "Protonym" and "Current valid name"; never invented wording such as "filed under".
@@ -729,6 +731,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
+- D-468 · 2026-12-17 · replaced by D-743 · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
+
 
 ### releases (18)
 
@@ -752,8 +756,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
-### how we work (82)
+### how we work (83)
 
+- D-741 · 2026-12-29 · current · The code review of a pull request may be sent at full price, at once, when a change already waits on staging; the half-price queue stays the default...
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-004 · 2026-10-12 · current · AntCat has no active maintainers; AntCat work is done in-house like AntWeb.
@@ -4441,7 +4446,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the page's address.
 - **Brian's words:** | notes 12-17
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** replaced by D-743
 - **Applied:** not recorded.
 
 ### D-469 · 2026-12-17 · how we work
@@ -6612,6 +6617,38 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** on 21 Dec he said "remove" for the old tool (D-497); on 23 Dec "Overview of all species stays" was put to him as one of three defaults without saying that it reversed D-497 (D-573); on 27 Dec the new choices went to the Images tab only, and the button kept leading to the older page.
 - **Status:** current; replaces D-497 and the first point of D-573.
 - **Applied:** `web/common/pageToolLinks.jsp`, `BrowseAction`, `TaxonPages.imagesTabOfOldOverview`, `web/tools-body.jsp`; `TaxonPagesTest`, `tests/e2e/test_field_guide_compare.py`, `tests/e2e/test_login_needed.py`; class 2; recorded in: chat of 2026-12-29
+
+### D-740 · 2026-12-29 06:25 · images
+
+- **Decision:** Picking the images of a taxon is not editing its text, so it gets a switch of its own. A button "Pick images" stands in the row beside Fourth image, off when the page opens. Pressed, it reads "Done picking", and only then the links Pick and Unpick appear under each specimen. The same switch on every page that offers Pick (the page inventory names them). Agreed, not built yet.
+- **Brian's words:** "pick is not the same as edit (adding text in a text box) so for that option maybe we need "pick" and not "edit" to pick images"; "add yes to your proposal"
+- **Reason:** a curator who only reads a page saw a Pick link under every specimen; the unified tools give text editing an on and off switch (Edit page) and image picking had none.
+- **Status:** current
+- **Applied:** not built yet; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
+
+### D-741 · 2026-12-29 09:15 · how we work
+
+- **Decision:** The code review of a pull request normally waits in the half-price queue. When a change already waits on staging for its review, the review may be asked at once at full price. The queue stays the default, and a version that has its review is not reviewed again when the full-run label is set.
+- **Brian's words:** "OK" (to: "an option is to send the review at full price when a change is already waiting on staging")
+- **Reason:** on 29 Dec 2026 the queued review of one pull request took two and a half hours and the label then asked for a second review of the same version.
+- **Status:** current
+- **Applied:** pull request "Review at once on request" (#559); class 1; recorded in: chat of 2026-12-29
+
+### D-742 · 2026-12-29 12:27 · uploads
+
+- **Decision:** The note about dates of 1905 (D-690) lists a date until a curator confirms it. Each listed date gets a mark "Checked, right" in the upload report; a date so marked is not listed again unless the date itself changes. One small new table holds the marks. D-690 stands otherwise. With it goes a check sheet of all listed dates of an upload, sorted by how likely each is wrong. Agreed, not built yet.
+- **Brian's words:** "agree this is a better approach: 1. A quick way to check all 117. ... 2. "Checked, right" so it stops repeating. ... That adds one small new table and changes D-690 from "always list" to "list until confirmed"."
+- **Reason:** a curator checked a sample of the 117 dates of the CAS upload and found them right; a note that repeats every day for dates already checked is no longer read.
+- **Status:** current
+- **Applied:** not built yet; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
+
+### D-743 · 2026-12-29 15:41 · design
+
+- **Decision:** The link reads "See something amiss? Let us know." and opens the feedback form, on every page that had the email link. The report is kept on AntWeb with the page and, for a specimen, a collection or a locality, the upload group of the record, and has a status. The form replaces the mail program, not the routing: the curator who got the old email (the curator of the record's upload group; where there is none, the AntWeb address) is told by email automatically, with the address of the record on the first line, the report, and the reporter's address as the reply address when one was left. Nobody forwards reports by hand. A notice that cannot be sent at once (the limits on email, or no mail) never loses the report: it is kept and sent with the next daily update. Curators see and set the status of the reports of their own upload group and of no other; administrators see all feedback. The upload group is shown in the feedback list.
+- **Brian's words:** "Yes, replace the email link with the feedback form on all pages, but retain the existing email routing logic."; "I do not want to introduce a manual step where someone has to review and forward each submission to the appropriate curator."; "For the link, use "See something amiss? Let us know.""; "Curators should be able to view and resolve feedback associated with their own upload group, but not other groups. Administrators should retain access to all feedback."; "Just make sure rate limits on email notifications do not result in lost feedback."; "I never liked the emails since there was no link in the email and no information to go on"
+- **Reason:** the email link left no record on AntWeb and no status, and its email gave the curator no link to open; a form without the routing would have made the administrator pass every report on.
+- **Status:** current; replaces D-468 for the mechanism (one link for the page stays).
+- **Applied:** `FeedbackReports`, `Feedback` (columns group_id, notified_at), `FeedbackAction`, `web/common/feedbackButton.jsp`, the nine pages with the link, `web/util/feedback-body.jsp`; `FeedbackReportTest`, `FeedbackReportDbTest`, `tests/e2e/test_feedback_reports.py`; class 3 (email to curators, who sees the list); recorded in: chat of 2026-12-29
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
