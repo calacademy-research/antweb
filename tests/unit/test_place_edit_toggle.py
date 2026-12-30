@@ -53,12 +53,18 @@ class OneSwitchForCuratorTools(unittest.TestCase):
             self.assertIn('request.setAttribute("awEditOnlyIf"', body, name)
             self.assertLess(body.index('request.setAttribute("awEditOnlyIf"'), body.index('/common/editToggle.jsp'), name)
         self.assertIn('request.getAttribute("awEditOnlyIf") != null ? Boolean.TRUE.equals(request.getAttribute("awEditOnlyIf"))', TOGGLE)
+        for name in ("awEditOnlyIf", "awEditStrip"):   # of the page that set them only
+            self.assertIn('request.removeAttribute("%s");' % name, TOGGLE)
 
     def test_edit_species_list_is_a_tool(self):
         body = self._page("taxonomicPage-body.jsp")
         between = self._tool(body, ">Edit Species List</a>")
         self.assertNotIn("</span>", between)
-        self.assertIn('request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null);', body)
+        self.assertIn('request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null || LoginMgr.isAdmin(request));', body)
+        # the administrators' list of the place's parts is a tool too
+        admin = body[body.index('id="admin-children-list"') - 200:body.index('id="admin-children-list"')]
+        self.assertIn('<div class="aw_edit_only"', admin)
+        self.assertIn("if (LoginMgr.isAdmin(request)) {", admin)
         # the link to all specimens stays for every visitor
         link = body[body.index("allSpecimensLabel) %></a>") - 300:body.index("allSpecimensLabel) %></a>")]
         self.assertNotIn("aw_edit_only", link)
@@ -69,6 +75,9 @@ class OneSwitchForCuratorTools(unittest.TestCase):
         self.assertNotIn("</div>", between)
         self.assertIn("return confirm('Delete this image? This cannot be undone.');", between)
         self.assertIn("Csrf.field(request)", between)
+        for heading in ("<h3>Curator Information:</h3>", "<h3>Admin Information:</h3>"):
+            self.assertIn('class="plain aw_edit_only"', body[body.index(heading) - 80:body.index(heading)], heading)
+        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request));', body)
         cond = body[:body.index('id="image-delete"')]
         self.assertIn("LoginMgr.isAdmin(request) || (theImage.getGroup() != null && accessGroup != null && "
                       "theImage.getGroup().getId() == accessGroup.getId())", cond[-1400:])

@@ -343,12 +343,11 @@ def test_curator_tools_of_lists_are_behind_edit_page():
     of countries); a visitor gets neither. The tool's own server check is unchanged (tests of speciesListTool.do)."""
     from staging_accounts import login
     admin, _token, _id = login("admin")
-    for path, tool_id, words in ((MOZ_SPECIES, "edit-species-list", "Edit Species List"), ("/countries.do", "admin-note", "Admin Note:")):
+    for path, tool_id, words in ((MOZ_SPECIES, "edit-species-list", ">Edit Species List</a>"), ("/countries.do", "admin-note", "<b>Admin Note:</b>")):
         html = ns.get(path, admin)
         assert 'id="aw_edit_toggle"' in html, f"{path}: an administrator has no Edit page button"
         m = re.search(r'<(span|div) class="aw_edit_only" id="%s">(.*?)</\1>' % tool_id, html, re.S)
         assert m and words in m.group(2), f"{path}: {words!r} is not inside the part that Edit page shows"
-        assert html.count(words.rstrip(":")) == html[m.start():m.end()].count(words.rstrip(":")) or tool_id == "edit-species-list", \
-            f"{path}: {words!r} is also shown outside the switch"
+        assert html.count(words) == m.group(2).count(words), f"{path}: {words!r} is also shown outside the switch"
         visitor = ns.get(path, new_session())
         assert 'id="aw_edit_toggle"' not in visitor and 'id="%s"' % tool_id not in visitor, f"{path}: a visitor sees the switch or the tool"

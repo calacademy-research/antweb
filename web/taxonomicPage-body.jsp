@@ -67,11 +67,14 @@
 <%@ include file="/common/overviewHeading.jsp" %>
 
 <% if (LoginMgr.isAdmin(request)) { %>
+  <%-- the administrators' list of the place's parts: a tool, shown with "Edit page" (D-745) --%>
+  <div class="aw_edit_only" id="admin-children-list">
   <% if (LoginMgr.isCurator(request)) { %>
   <%= overview.getChildrenListDisplay("valid", "list", pageRank) %>
   <% } else { %>
   <%= overview.getChildrenListDisplay("live", "list", pageRank) %>
   <% } %>
+  </div>
 <% } %>
 
 </div>
@@ -212,8 +215,8 @@
       // check of the tool itself is unchanged)
       boolean canEditDesc = false;
       String editField = "none";
-      request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null);
-      request.setAttribute("awEditStrip", "Editing tools are shown: Edit Species List."); %>
+      request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null || LoginMgr.isAdmin(request));
+      request.setAttribute("awEditStrip", "Editing tools are shown: Edit Species List and the administrators' list of the place's parts."); %>
 <%@ include file="/common/editToggle.jsp" %>
 <%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">

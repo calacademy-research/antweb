@@ -40,3 +40,6 @@ body.aw-editing #aw_edit_strip { display: block; }
 })();
 </script>
 <% } %>
+<%  // the two attributes are of the page that set them: a later include of this file in the same request starts afresh
+    request.removeAttribute("awEditOnlyIf");
+    request.removeAttribute("awEditStrip"); %>
