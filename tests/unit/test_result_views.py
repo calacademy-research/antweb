@@ -183,11 +183,18 @@ def test_the_specimen_list_is_in_the_order_its_sort_box_says():
     taxon name, then code, when no sort is given; a sort or Next no longer scrolls the page past its heading."""
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     paged = action[action.index("private ActionForward doPagedSpecimenSearch("):]
-    assert 'String sortBy = listSort(request.getParameter("sortBy"));' in paged, "the list's order without a sort is not the default sort"
-    assert 'return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;' in action
+    assert 'String sortBy = SearchPaging.listSort(request.getParameter("sortBy"), ' in paged, "the list's order without a sort is not the default sort"
+    paging = read("src/org/calacademy/antweb/search/SearchPaging.java")
+    assert 'return none ? "taxonname" : sortBy;' in paging
     report = read("web/specimenReport.jsp")
-    assert 'if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (isAdvancedSearchPage ? "taxonname" : "code");' in report, \
-        "the arrow beside the sort box turns a list by name into a list by code"
+    assert 'if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (pastedOrder ? SearchPaging.PASTED : isAdvancedSearchPage ? "taxonname" : "code");' in report, \
+        "the arrow beside the sort box turns a list by name, or in pasted order, into a list by code"
+    # 29 Dec 2026: a pasted list of specimen codes is in the pasted order, and the Sort by box says so; the classic
+    # form no longer sends a sort nobody chose, and the downloads have the order of the page
+    assert 'value="pasted"' in report and ">Pasted order</option>" in report, "the Sort by box does not name the pasted order"
+    assert 'name="sortBy"' not in read("web/search/advancedSearch-body.jsp"), "the classic form sends a sort nobody chose"
+    assert action.count("search.pageOrder(") == 2, "the page and its download do not share one order"
+    assert "search.pageOrder(" in read("src/org/calacademy/antweb/search/SearchListAction.java")
     js = read("web/common/specimen_list.js")
     scroll = js[js.index("var sort_by ="):js.index("var open_tool")]
     assert "#results_tool_bar" in scroll, "a sorted search result still scrolls past its heading and tool bar"

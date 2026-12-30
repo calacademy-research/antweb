@@ -50,6 +50,32 @@ def test_codes_separated_by_line_breaks_tabs_and_commas():
         assert _found(r) == 3, "%r: found %s of 3 codes" % (sep, _found(r))
 
 
+def _listed(html):
+    shown = []
+    for c in CODE.findall(html):
+        c = unquote(unescape(c)).lower()
+        if c not in shown:
+            shown.append(c)
+    return shown
+
+
+def test_pasted_codes_keep_their_order_until_a_sort_is_chosen():
+    """Curator feedback of 29 Dec 2026: the Specimens list showed pasted codes by name, not as pasted. The same
+    specimens in every order; the Sort by box says which order the rows have."""
+    codes = sorted(_codes(5))
+    pasted = [codes[i] for i in (3, 0, 4, 1, 2)]   # not by code, up or down
+    _, r = _search("\n".join(pasted))
+    assert _listed(r.text) == pasted
+    assert re.search(r'<option value="pasted"\s+selected', r.text), "the Sort by box does not say Pasted order"
+    _, turned = _search("\n".join(pasted), "&sortBy=pasted&sortOrder=down")
+    assert _listed(turned.text) == pasted[::-1]
+    _, by_code = _search("\n".join(pasted), "&sortBy=code")
+    assert _listed(by_code.text) == codes
+    assert re.search(r'<option value="code"\s+selected', by_code.text)
+    # a search that is not a list of codes has no pasted order to choose
+    assert 'value="pasted"' not in new_session().get(BASE_URL + SOURCE, timeout=TIMEOUT).text
+
+
 def test_code_box_keeps_line_breaks():
     html = new_session().get(BASE_URL + "/advSearch.do", timeout=TIMEOUT).text
     assert re.search(r'<textarea[^>]*name="specimenCode"', html), "the specimen code box is not a textarea"
