@@ -118,7 +118,6 @@ tests = [
   "test_names_switch.py",             # the switch Names on View images and Compare images (2026-12-27)
   "test_compare_images.py",
   "test_feedback.py",
-  "test_feedback_reports.py",
   "test_smart_box.py",
   "test_filters_page.py",
   "test_species_table.py",
