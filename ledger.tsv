@@ -283,3 +283,5 @@
 2026-12-30T02:46:52Z	52661816285	audit	0.1652	ops-2 batch msgbatch_012pUyKPHcTEnLZ6vJpM5yMs
 2026-12-30T05:16:06Z	52685323148	audit	0.2448	upload-3 batch msgbatch_01RyRFjrLkr7WM4ZgDhwKTG7
 2026-12-30T05:16:06Z	52685323148	audit	0.4327	security-1 batch msgbatch_01RyRFjrLkr7WM4ZgDhwKTG7
+2026-12-30T06:24:02Z	52694257411	audit	0.4904	nightly-1 batch msgbatch_01EXUQirJE942iBczEwqfVin
+2026-12-30T06:24:02Z	52694257411	audit	0.3072	nightly-2 batch msgbatch_01EXUQirJE942iBczEwqfVin
