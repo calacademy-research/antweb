@@ -28,6 +28,16 @@ public class FeedbackReportTest extends TestCase {
         assertEquals(" data-fb-code=\"Galoko_520\"", Feedback.recordData("Galoko_520"));
         assertEquals("a code with a quote is not handed over", "", Feedback.recordData("x\" onclick=\"y"));
         assertEquals("", Feedback.recordData(null));
+        // review of 361e0ec: real codes have commas, spaces, slashes and accents (codes AntWeb makes from coordinates,
+        // old collection codes); they keep their routing. Quotes, angle brackets, brackets and control characters do not.
+        assertEquals("/locality.do (loc-12.5,49.25)", Feedback.pageText("/locality.do", null, null, null, null, "loc-12.5,49.25"));
+        assertEquals("/collection.do (JTL 4/1998 Vi\u00e7osa)", Feedback.pageText("/collection.do", null, null, null, null, "JTL 4/1998 Vi\u00e7osa"));
+        assertEquals("collection JTL 4/1998 Vi\u00e7osa", FeedbackReports.record("/collection.do (JTL 4/1998 Vi\u00e7osa)"));
+        assertEquals("a specimen page keeps the strict code", "", FeedbackReports.record("/specimen.do (CASENT 1,2)"));
+        assertEquals(" data-fb-code=\"A &amp; B, 3\"", Feedback.recordData("A & B, 3"));
+        for (String bad : new String[] {"a(b)", "a<b", "a>b", "a'b", "a\\b", "a\nb", "a\tb"})
+            assertEquals(bad, "/locality.do", Feedback.pageText("/locality.do", null, null, null, null, bad));
+        assertEquals("a specimen code stays strict", "/specimen.do", Feedback.pageText("/specimen.do", null, null, null, null, "CASENT 1,2"));
         assertEquals("the short address of a specimen", "/specimen.do (CASENT0172015)",
             Feedback.pageText("/specimen/CASENT0172015", null, null, null, null, "casent0172015"));
         assertEquals("only its own code", "/specimen/CASENT0172015",
