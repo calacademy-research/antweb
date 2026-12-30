@@ -1982,6 +1982,8 @@ jobs:
             grep -q "^OK (7 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
+      - name: Small faults of the review of 557 (tests/unit/test_review_557.py)
+        run: python3 tests/unit/test_review_557.py
       - name: Place pages say Species / subspecies / morphospecies (tests/unit/test_place_species_label.py)
         run: python3 tests/unit/test_place_species_label.py
 

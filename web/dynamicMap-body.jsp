@@ -238,6 +238,7 @@
 	
 	<div id="page_data">
 		<div id="map">
+			<% if (map == null || map.getGoogleMapFunction() == null || map.getGoogleMapFunction().isEmpty()) { // the page was empty (review of #557) %><p id="no_map_point">This specimen has no map point in AntWeb.</p><% } %>
 			<%@include file="/maps/googleMapInclude.jsp" %>
 			<div class="clear"></div>
 		</div>
