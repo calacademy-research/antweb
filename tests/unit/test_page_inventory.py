@@ -13,8 +13,10 @@ sys.path.insert(0, str(ROOT / "tools" / "catalog"))
 import page_inventory as pi  # noqa: E402
 
 
-def tools_of(address):
-    return next(r for r in pi.build() if r["key"] == address)["tools"]
+def tools_of(address, page=None):
+    """The tools of an address, or of one of its pages."""
+    row = next(r for r in pi.build() if r["key"] == address)
+    return row["by_page"][page] if page else row["tools"]
 
 
 def test_every_address_has_one_family():
@@ -46,6 +48,16 @@ def test_tools_seen_on_production_are_found_in_the_code():
 def test_pages_without_cite_this_page():
     for address in ("/statsPage", "/tools", "/curators", "/advSearch", "/countries"):
         assert "cite" not in tools_of(address), address
+
+
+def test_what_the_live_look_did_not_find_is_not_claimed():
+    """The same look: a tool that is only named in a script, hidden, or on another page of the address is not a tool."""
+    assert "feedback" in tools_of("/bigPicture") and "amiss" not in tools_of("/bigPicture"), "the form's script names the link"
+    assert "feedback" not in tools_of("/locality") and "feedback" not in tools_of("/collection"), "form there, button hidden"
+    assert "amiss" not in tools_of("/advSearch") and "amiss" not in tools_of("/feedback")
+    assert "cite" not in tools_of("/advancedSearch"), "the map of a search has no Cite this page"
+    assert "edit page" not in tools_of("/browse", "/showBrowse.jsp") and "edit page" in tools_of("/browse", "/specimen.jsp")
+    assert "cite" in tools_of("/country", "/country.jsp") and "cite" not in tools_of("/country", "/countries.jsp")
 
 
 def test_a_comment_that_names_an_include_is_no_tool():

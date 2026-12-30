@@ -42,6 +42,11 @@ jobs:
         # purpose and status of the new rows, commit docs/catalog/ (see docs/README.md).
         run: python3 tools/catalog/build_catalog.py --check
 
+      - name: Page inventory names every page address and its shared tools (tests/unit/test_page_inventory.py)
+        # Fails when an address has no family in docs/catalog/page-families.csv, or a page gained or lost a shared
+        # tool. Fix: python3 tools/catalog/page_inventory.py, commit docs/page-inventory.md.
+        run: python3 tests/unit/test_page_inventory.py
+
       - name: Catalog tool rules (tests/unit/test_catalog_tool.py; version in a page name, status manual)
         run: python3 tests/unit/test_catalog_tool.py
       - name: Archived AntCat files are outside every clean-up (tests/unit/test_antcat_archive_kept.py; docs/antcat-archive-retention.md)
