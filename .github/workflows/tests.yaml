@@ -1512,6 +1512,8 @@ jobs:
 
       - name: Claude review of a whole pull request in parts (split, one batch, combined comment, the gate reads it; tests/unit/test_claude_review_parts.py)
         run: python3 tests/unit/test_claude_review_parts.py
+      - name: Claude review at once at the full price, the batch queue stays the default (tests/unit/test_claude_review_now.py)
+        run: python3 tests/unit/test_claude_review_now.py
 
       - name: Public pages, search, image upload and server scripts, fixes of 2026-10-27 (tests/unit/test_page_ops_fixes.py)
         run: python3 tests/unit/test_page_ops_fixes.py
