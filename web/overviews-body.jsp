@@ -107,7 +107,7 @@ else heading = heading + "s";
     java.util.List<org.calacademy.antweb.util.PlaceCharts.Bar> ocSpecimens = new java.util.ArrayList<>();
     java.util.List<org.calacademy.antweb.util.PlaceCharts.Bar> ocImages = new java.util.ArrayList<>();
     for (Overview overview : overviews) {
-      if (overview == null || "Antarctica_region".equals(overview.getName())) continue;   // as the table above
+      if ("Antarctica_region".equals(overview.getName())) continue;   // the rows of the table above, no other
       if (overview instanceof Project && ((Project) overview).isSpeciesListOnly()) continue;
       String ocName = overview.getDisplayName() == null ? overview.getName() : overview.getDisplayName();
       ocSpecimens.add(new org.calacademy.antweb.util.PlaceCharts.Bar(ocName, overview.getThisPageTarget(), overview.getSpecimenCount()));

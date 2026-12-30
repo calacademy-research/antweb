@@ -163,7 +163,7 @@ jobs:
       - name: The API page fits a phone screen; no fixed-width pie is left (tests/unit/test_phone_width_pages.py)
         run: python3 tests/unit/test_phone_width_pages.py
       - name: No page draws a pie chart; lists of places show bars (tests/unit/test_no_pie_charts.py)
-        run: python3 -m pytest -q -p no:cacheprovider tests/unit/test_no_pie_charts.py
+        run: python3 tests/unit/test_no_pie_charts.py
       - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
         run: python3 tests/unit/test_api_docs_refusals.py
       - name: The API page, llms.txt, the registration and admin pages, the docs and the release notes say the API needs a free key (tests/unit/test_api_key_required_docs.py)

@@ -146,12 +146,15 @@ def test_wide_charts_come_first_and_long_lists_take_two_columns():
     ("/museums.do", "museum"),
     ("/bioregions.do", "bioregion"),
     ("/projects.do", "project"),
+    ("/regions.do", "region"),
+    ("/subregions.do", "subregion"),
 ])
 def test_list_of_places_shows_bars_of_its_table(path, word):
     """Brian Fisher, 2026-12-29 18:13: the lists of places still had pie charts; "make the data presenation uniform,
     like we do now for countries and adm1". Two charts of bars, and the places and numbers of the bars are those of
     the table on the same page: same places (none lost, none added but those the table shows without specimens), same
-    numbers."""
+    numbers. The bars behind "Show all N" are in the same page (a <details> block, PlaceCharts.richness), so every
+    bar is read."""
     html = _page(path)
     assert "d3pie" not in html and "d3.min.js" not in html, f"{path} still loads the pie code"
     table = html[html.index("<table>"):html.index("</table>")]

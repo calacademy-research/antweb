@@ -7,7 +7,7 @@ projects.do, bioregions.do ..., web/overviews-body.jsp) kept two d3pie pies unti
 bars, drawn on the server from the numbers of the table on the page (PlaceCharts.richness). This test checks the code;
 the pages themselves: tests/e2e/test_place_charts.py::test_list_of_places_shows_bars_of_its_table.
 
-Run: python3 -m pytest tests/unit/test_no_pie_charts.py   (also in .github/workflows/tests.yaml)
+Run: python3 tests/unit/test_no_pie_charts.py   (also in .github/workflows/tests.yaml)
 """
 import os
 import re
@@ -52,3 +52,19 @@ def test_lists_of_places_draw_the_bars_of_their_table():
     chart = jsp[jsp.index("ocSpecimens = new"):]
     assert '"Antarctica_region".equals(overview.getName())' in chart
     assert "isSpeciesListOnly()" in chart
+    # the names and addresses of the bars are escaped where they are written (a curator can edit a museum's name)
+    java = open(os.path.join(ROOT, "src/org/calacademy/antweb/util/PlaceCharts.java"), encoding="utf-8").read()
+    row = java[java.index("private static void richnessRow("):]
+    row = row[:row.index("\n    }")]
+    assert "Html.escAttr(x.url)" in row and "Html.esc(x.label)" in row and "Html.escAttr(x.label)" in row
+
+
+def main():
+    test_the_pie_code_is_gone()
+    test_no_page_loads_or_draws_a_pie()
+    test_lists_of_places_draw_the_bars_of_their_table()
+    print("no page draws a pie chart; the lists of places draw the bars of their table")
+
+
+if __name__ == "__main__":
+    main()
