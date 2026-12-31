@@ -6648,11 +6648,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-742 · 2026-12-29 12:27 · uploads
 
-- **Decision:** The note about dates of 1905 (D-690) lists a date until a curator confirms it. Each listed date gets a mark "Checked, right" in the upload report; a date so marked is not listed again unless the date itself changes. One small new table holds the marks. D-690 stands otherwise. With it goes a check sheet of all listed dates of an upload, sorted by how likely each is wrong. Agreed, not built yet.
+- **Decision:** The note about dates of 1905 (D-690) lists a date until a curator confirms it. Each listed date gets a mark "Checked, right" in the upload report; a date so marked is not listed again unless the date itself changes. One small new table holds the marks. D-690 stands otherwise. With it goes a check sheet of all listed dates of an upload, sorted by how likely each is wrong.
 - **Brian's words:** "agree this is a better approach: 1. A quick way to check all 117. ... 2. "Checked, right" so it stops repeating. ... That adds one small new table and changes D-690 from "always list" to "list until confirmed"."
 - **Reason:** a curator checked a sample of the 117 dates of the CAS upload and found them right; a note that repeats every day for dates already checked is no longer read.
 - **Status:** current
-- **Applied:** not built yet; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
+- **Applied:** `CheckedDates`, `DatesToCheckAction` (datesToCheck.do, linked from the section of the upload report and from the Curate page), table `specimen_date_checked`; `CheckedDatesTest`, `CheckedDatesDbTest`, `tests/e2e/test_dates_to_check.py`; pull request "Dates of 1905: Checked, right"; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
 
 ### D-743 · 2026-12-29 15:41 · design
 
