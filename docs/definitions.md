@@ -91,7 +91,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   without a local specimen drops out: Réunion, inventory 59 taxa, View images 58); the Names setting on every view of a search
   (today the Species list, Map and Specimens of a search ignore it: 64 taxa); the inventory restriction as its own part of the
   address; "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
-  Download specimens; the map accounting; the words of D-753.
+  Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
   images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
   view and every search view reads (D-746).
@@ -1285,7 +1285,7 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
 ### D-OTH-3 Words on pages
 
-> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point".
+> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point". The sentence of a single specimen is on its map page (`web/dynamicMap-body.jsp`, test `tests/e2e/test_map_marks.py`).
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
   for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
