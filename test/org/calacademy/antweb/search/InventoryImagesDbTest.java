@@ -278,4 +278,63 @@ public class InventoryImagesDbTest extends TestCase {
             places.set(null, before);
         }
     }
+
+    private static Object swap(Class<?> manager, String field, Object value) throws Exception {
+        java.lang.reflect.Field f = manager.getDeclaredField(field);
+        f.setAccessible(true);
+        Object before = f.get(null);
+        f.set(null, value);
+        return before;
+    }
+
+    // the address of a list's View images as overviewHeading.jsp writes it, read back
+    private static Inventory roundTrip(Overview list) {
+        String place = list instanceof org.calacademy.antweb.Museum ? "&museumCodeSearchType=equals&museumCode=" + org.calacademy.antweb.util.Html.url(((org.calacademy.antweb.Museum) list).getCode())
+            : CompareImages.placeSearch(list.getSearchCriteria());
+        Map<String, String[]> params = new java.util.HashMap<>();
+        for (String part : ("searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + place
+                + "&redFlagOption=exclude&output=viewImages&namesView=curated" + Inventory.param(list)).split("&")) {
+            int eq = part.indexOf('=');
+            params.put(part.substring(0, eq), new String[] {java.net.URLDecoder.decode(part.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8)});
+        }
+        return Inventory.of(params);
+    }
+
+    /** The link of every kind of list leads back to that list: a province, a museum, a bioregion, a project (one known by another key too). */
+    public void testTheLinkOfEveryKindOfList() throws Exception {
+        org.calacademy.antweb.geolocale.Adm1 province = new org.calacademy.antweb.geolocale.Adm1();
+        province.setId(9100);
+        province.setName("Provence-Alpes-C\u00f4te d'Azur");
+        province.setParent("France");
+        org.calacademy.antweb.Museum museum = new org.calacademy.antweb.Museum();
+        museum.setCode("CASC");
+        museum.setName("California Academy of Sciences");
+        org.calacademy.antweb.geolocale.Bioregion bioregion = new org.calacademy.antweb.geolocale.Bioregion();
+        bioregion.setName("Malagasy");
+        org.calacademy.antweb.Project project = new org.calacademy.antweb.Project();
+        project.setName("madants");
+        org.calacademy.antweb.Project keyed = new org.calacademy.antweb.Project();
+        keyed.setName("kingants");
+        keyed.setDisplayKey("kingstonants");
+        java.util.HashMap<String, org.calacademy.antweb.Project> projects = new java.util.HashMap<>();
+        for (org.calacademy.antweb.Project p : new org.calacademy.antweb.Project[] {project, keyed}) projects.put(p.getName(), p);   // as ProjectDb.getAllProjects
+        Class<?> places = org.calacademy.antweb.util.GeolocaleMgr.class, museums = org.calacademy.antweb.util.MuseumMgr.class,
+            bioregions = org.calacademy.antweb.util.BioregionMgr.class, projectMgr = org.calacademy.antweb.util.ProjectMgr.class;
+        Object p = swap(places, "s_geolocales", new java.util.ArrayList<>(Arrays.asList(reunion(), province)));
+        Object m = swap(museums, "s_museums", new java.util.ArrayList<>(Arrays.asList(museum)));
+        Object b = swap(bioregions, "s_bioregions", new java.util.ArrayList<>(Arrays.asList(bioregion)));
+        Object j = swap(projectMgr, "s_allProjectsHash", projects);
+        try {
+            for (Overview list : new Overview[] {reunion(), province, museum, bioregion, project, keyed}) {
+                Inventory found = roundTrip(list);
+                assertNotNull(list.getClass().getSimpleName() + " " + list.getName(), found);
+                assertEquals(list.getDisplayName(), found.getName());
+            }
+        } finally {
+            swap(places, "s_geolocales", p);
+            swap(museums, "s_museums", m);
+            swap(bioregions, "s_bioregions", b);
+            swap(projectMgr, "s_allProjectsHash", j);
+        }
+    }
 }
