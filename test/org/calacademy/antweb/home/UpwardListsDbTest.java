@@ -219,8 +219,42 @@ public class UpwardListsDbTest extends TestCase {
         db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
         db.generateGeolocaleTaxaFromSpecimens();
         assertEquals("country", "curator", source(MADAGASCAR, MORPHO));
-        assertEquals("subregion", "proxycurator", source(INDIAN_OCEAN, MORPHO));
-        assertEquals("region", "proxycurator", source(AFRICA, MORPHO));
+        // the rows above stay, for the country's entry (they keep the source they were made with)
+        assertEquals("subregion", "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
+        assertEquals("region", "proxyspeciesListTool", source(AFRICA, MORPHO));
+    }
+
+    /**
+     * The genus row that came with a state's entry goes with it when nothing else of the genus is on the country's
+     * list (the Genera number equals the list it opens), and the removal is recorded; a genus with another species
+     * on the list stays.
+     */
+    public void testTheGenusRowGoesWithTheOnlyStateEntryAndTheRemovalIsRecorded() throws Exception {
+        String genus = "myrmicinaeupgenus", species = "myrmicinaeupgenus up01";
+        org.calacademy.antweb.home.ListRemovalLog.ensureSchema(connection);
+        exec("delete from list_removal_log");   // the table outlives a test run
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus) values ('" + genus
+            + "', 'genus', 'valid', '" + MYRM + "', 'formicidae', '" + MYRM + "', 'upgenus')");
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + species
+            + "', 'species', 'morphotaxon', '" + genus + "', 'formicidae', '" + MYRM + "', 'upgenus', 'up01')");
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), species, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertNotNull("the genus came up with it", source(MADAGASCAR, genus));
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), species);
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertNull("species, country", source(MADAGASCAR, species));
+        assertNull("genus, country", source(MADAGASCAR, genus));
+        assertNull("genus, region", source(AFRICA, genus));
+        assertNotNull("a genus with another species on the list stays", source(MADAGASCAR, PHEIDOLE));
+        try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery("select count(*) from list_removal_log where list_type = 'geolocale'"
+                + " and list_key = '" + MADAGASCAR + "' and taxon_name in ('" + species + "', '" + genus + "', '" + MORPHO + "') and removed_by_job = '"
+                + GeolocaleTaxonDb.JOB_STATE_ENTRY_GONE + "'")) {
+            r.next();
+            assertEquals("recorded removals on the country", 3, r.getInt(1));
+        }
     }
 
     /** A valid species with a specimen in the country: the state's entry removed, the specimen still lists it. */

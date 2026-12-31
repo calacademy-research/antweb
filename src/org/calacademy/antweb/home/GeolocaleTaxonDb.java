@@ -207,7 +207,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
 		  boolean stateEntryOfACurator = "adm1".equals(geolocale.getGeorank()) && CuratorEntryKept.isCuratorsOwn(source.startsWith(TaxonSet.PROXY) ? source.substring(TaxonSet.PROXY.length()) : source);
 		  if (stateEntryOfACurator || (!"adm1".equals(geolocale.getGeorank()) && !"region".equals(geolocale.getGeorank()))) {
 			// The parent of a state is a country: found among the countries, since a state can have the name of a region
-			Geolocale parentGeolocale = stateEntryOfACurator ? GeolocaleMgr.getCountry(geolocale.getParent())
+			Geolocale parentGeolocale = stateEntryOfACurator ? GeolocaleMgr.getValidCountry(geolocale.getParent())
 			    : GeolocaleMgr.getGeolocale(geolocale.getParent());
 			if (parentGeolocale == null) {
 			  s_log.debug("insert() parent is null for parent:" + geolocale.getName() + "!");
@@ -733,11 +733,11 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         // What the states' entries put above them is made again every day from the entries that are there today:
         // a name whose only source was a state's entry that a curator has removed leaves the country's list, and a
         // name with another source (a second state, the country's own entry, a specimen) stays (Brian Fisher, 31 Dec 2026).
-        int passedUpBefore = deletePassedUpStateEntries();
+        java.util.List<String[]> passedUpBefore = deletePassedUpStateEntries();
         int passedUp = passUpCuratorEntriesOfStates();
-        int countriesUp = passUpCuratorEntriesOfCountries();
-        deleteMorphoStr += "curatorEntriesRestored:" + restored + " stateEntriesPassedUp:" + passedUp + " (before:" + passedUpBefore
-            + ") countryEntriesPassedUp:" + countriesUp + " ";
+        int[] supported = restoreSupportedPassedUpRows(passedUpBefore);
+        deleteMorphoStr += "curatorEntriesRestored:" + restored + " stateEntriesPassedUp:" + passedUp + " (rows before:" + passedUpBefore.size()
+            + ", kept for another source:" + supported[0] + ", gone:" + supported[1] + ") ";
         insertTotal = insertGeolocaleTaxaFromSpecimens();
 
         new UtilDb(getConnection()).deleteFrom("geolocale_taxon", "where (geolocale_id, taxon_name) in (select geolocale_id, taxon_name from geolocale_taxon_dispute)");
@@ -761,54 +761,91 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         return count;
     }
 
+    /** The job name in list_removal_log of a row above a state that lost its source. */
+    public static final String JOB_STATE_ENTRY_GONE = "daily update: the province entry behind this row was removed";
+
     /**
-     * Takes out the species and subspecies rows that states' entries put above them (insert_method stateEntryUp, still
-     * with the source of a row passed up from a curator's entry); passUpCuratorEntriesOfStates and
-     * passUpCuratorEntriesOfCountries put back those that still have their source. Genus and subfamily rows stay.
+     * Takes out every row that states' entries put above them (insert_method stateEntryUp, still with the source of a
+     * row passed up from a curator's entry: species, and the genus and subfamily rows made with them), and returns
+     * them as {geolocale_id, taxon_name, source, taxarank, georank}. passUpCuratorEntriesOfStates then makes again those whose
+     * state entry is still there, and restoreSupportedPassedUpRows puts back those that something else stands for.
      */
-    public int deletePassedUpStateEntries() throws SQLException {
+    public java.util.List<String[]> deletePassedUpStateEntries() throws SQLException {
+        String where = " gt.insert_method = '" + STATE_ENTRY_UP + "'"
+            + " and gt.source in ('proxycurator', 'proxyspeciesList', 'proxyspeciesListTool', 'proxyspeciesListUpload')";
+        java.util.List<String[]> rows = new ArrayList<>();
         try (Statement stmt = getConnection().createStatement()) {
-            return stmt.executeUpdate("delete gt from geolocale_taxon gt join taxon t on t.taxon_name = gt.taxon_name"
-                + " where gt.insert_method = '" + STATE_ENTRY_UP + "' and t.taxarank in ('species', 'subspecies')"
-                + " and gt.source in ('proxycurator', 'proxyspeciesList', 'proxyspeciesListTool', 'proxyspeciesListUpload')");
+            try (ResultSet rset = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, t.taxarank, g.georank from geolocale_taxon gt"
+                    + " left join taxon t on t.taxon_name = gt.taxon_name left join geolocale g on g.id = gt.geolocale_id where" + where
+                    + " order by gt.geolocale_id, gt.taxon_name")) {
+                while (rset.next()) rows.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5)});
+            }
+            stmt.executeUpdate("delete gt from geolocale_taxon gt where" + where);
         }
+        return rows;
     }
 
     /**
-     * A curator's own entry on the list of a country that is not on the list of the place above it (its subregion) is
-     * put there, as insert did when the entry was made: the repair for a row above that deletePassedUpStateEntries
-     * took out although the country's own entry also stood for it. Returns the number passed up.
+     * Of the rows deletePassedUpStateEntries took out that the states' entries did not make again: a row comes back
+     * when something else stands for it, namely the same name on the list of a place below (a country's own entry
+     * under a subregion's row) or, for a genus, subfamily or family row, a row of the list under it. The others are
+     * gone, and recorded in list_removal_log. Lowest rank first, so a genus finds its species, and within a rank the
+     * country before its subregion and region, so a row above finds the one below. Returns {put back, gone}.
      */
-    public int passUpCuratorEntriesOfCountries() throws SQLException {
-        java.util.List<Object[]> rows = new ArrayList<>();
-        String query = "select gt.geolocale_id, gt.taxon_name, gt.source from geolocale_taxon gt"
-            + " join geolocale c on c.id = gt.geolocale_id and c.georank = 'country' and c.is_valid = 1"
-            + " join geolocale p on p.name = c.parent and p.georank in ('subregion', 'region') and p.is_valid = 1"
-            + " join taxon t on t.taxon_name = gt.taxon_name and t.taxarank in ('species', 'subspecies')"
-            + " left join geolocale_taxon up on up.geolocale_id = p.id and up.taxon_name = gt.taxon_name"
-            + " left join geolocale_taxon_dispute d on d.geolocale_id = p.id and d.taxon_name = gt.taxon_name"
-            + " where gt.source in ('curator', 'speciesList', 'speciesListTool', 'speciesListUpload')"
-            + " and up.taxon_name is null and d.taxon_name is null order by gt.geolocale_id, gt.taxon_name";
-        Statement stmt = null;
-        ResultSet rset = null;
-        try {
-            stmt = DBUtil.getStatement(getConnection(), "passUpCuratorEntriesOfCountries()");
-            rset = stmt.executeQuery(query);
-            while (rset.next()) rows.add(new Object[] {rset.getInt(1), rset.getString(2), rset.getString(3)});
-        } finally {
-            DBUtil.close(stmt, rset, "this", "passUpCuratorEntriesOfCountries()");
+    public int[] restoreSupportedPassedUpRows(java.util.List<String[]> before) throws SQLException {
+        int back = 0;
+        java.util.List<ListRemovalLog.Entry> gone = new ArrayList<>();
+        String[] order = {"subspecies", "species", "genus", "subfamily", "family"};
+        try (PreparedStatement there = getConnection().prepareStatement("select 1 from geolocale_taxon where geolocale_id = ? and taxon_name = ?");
+             PreparedStatement below = getConnection().prepareStatement("select 1 from geolocale p join geolocale c on c.parent = p.name and c.is_valid = 1"
+                 + " and ((p.georank = 'country' and c.georank = 'adm1') or (p.georank = 'subregion' and c.georank = 'country')"
+                 + " or (p.georank = 'region' and c.georank in ('subregion', 'country')))"
+                 + " join geolocale_taxon gt on gt.geolocale_id = c.id and gt.taxon_name = ? where p.id = ? limit 1");
+             PreparedStatement under = getConnection().prepareStatement("select 1 from geolocale_taxon gt join taxon t on t.taxon_name = gt.taxon_name"
+                 + " where gt.geolocale_id = ? and t.parent_taxon_name = ? and t.taxon_name <> ? limit 1");
+             PreparedStatement put = getConnection().prepareStatement("insert into geolocale_taxon (geolocale_id, taxon_name, insert_method, source)"
+                 + " values (?, ?, '" + STATE_ENTRY_UP + "', ?)")) {
+            String[] levels = {"country", "subregion", "region"};
+            for (String rank : order) {
+              for (String level : levels) {
+                for (String[] row : before) {
+                    String rowRank = row[3] == null ? "species" : row[3];
+                    if (!rank.equals(rowRank) && !("family".equals(rank) && !java.util.Arrays.asList(order).contains(rowRank))) continue;
+                    String rowLevel = java.util.Arrays.asList(levels).contains(row[4]) ? row[4] : "region";
+                    if (!level.equals(rowLevel)) continue;
+                    int place = Integer.parseInt(row[0]);
+                    there.setInt(1, place);
+                    there.setString(2, row[1]);
+                    try (ResultSet r = there.executeQuery()) { if (r.next()) continue; }   // made again from a state's entry
+                    boolean supported = false;
+                    boolean speciesRow = "species".equals(rowRank) || "subspecies".equals(rowRank);
+                    if (speciesRow) {   // the same name on the list of a place below
+                        below.setString(1, row[1]);
+                        below.setInt(2, place);
+                        try (ResultSet r = below.executeQuery()) { supported = r.next(); }
+                    } else {            // a genus, subfamily or family row: a row of this list under it
+                        under.setInt(1, place);
+                        under.setString(2, row[1]);
+                        under.setString(3, row[1]);
+                        try (ResultSet r = under.executeQuery()) { supported = r.next(); }
+                    }
+                    if (supported) {
+                        put.setInt(1, place);
+                        put.setString(2, row[1]);
+                        put.setString(3, row[2]);
+                        put.executeUpdate();
+                        ++back;
+                    } else {
+                        gone.add(new ListRemovalLog.Entry(ListRemovalLog.GEOLOCALE, row[0], row[1], row[2], null, JOB_STATE_ENTRY_GONE,
+                            "the curator's entry for a province that put this name here is no longer there"));
+                    }
+                }
+              }
+            }
         }
-        int count = 0;
-        for (Object[] row : rows) {
-            Geolocale country = GeolocaleMgr.getGeolocale((Integer) row[0]);
-            if (country == null) continue;
-            Geolocale parent = GeolocaleMgr.getGeolocale(country.getParent());
-            if (parent == null) continue;
-            insert(parent, (String) row[1], TaxonSet.PROXY + row[2]);
-            ++count;
-        }
-        if (count > 0) s_log.info("passUpCuratorEntriesOfCountries() passed up:" + count);
-        return count;
+        if (!gone.isEmpty()) ListRemovalLog.record(getConnection(), gone);
+        if (back > 0 || !gone.isEmpty()) s_log.info("restoreSupportedPassedUpRows() put back:" + back + " gone:" + gone.size());
+        return new int[] {back, gone.size()};
     }
 
     /**
@@ -819,7 +856,7 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
     public int passUpCuratorEntriesOfStates() throws SQLException {
         java.util.List<Object[]> rows = new ArrayList<>();
         String query = "select gt.geolocale_id, gt.taxon_name, gt.source from geolocale_taxon gt"
-            + " join geolocale a on a.id = gt.geolocale_id and a.georank = 'adm1'"
+            + " join geolocale a on a.id = gt.geolocale_id and a.georank = 'adm1' and a.is_valid = 1"
             + " join geolocale c on c.name = a.parent and c.georank = 'country' and c.is_valid = 1"
             + " left join geolocale_taxon up on up.geolocale_id = c.id and up.taxon_name = gt.taxon_name"
             + " left join geolocale_taxon_dispute d on d.geolocale_id = c.id and d.taxon_name = gt.taxon_name"
@@ -838,7 +875,7 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         for (Object[] row : rows) {
             Geolocale state = GeolocaleMgr.getGeolocale((Integer) row[0]);
             if (state == null) continue;
-            Geolocale country = GeolocaleMgr.getCountry(state.getParent());
+            Geolocale country = GeolocaleMgr.getValidCountry(state.getParent());
             if (country == null) continue;
             String source = (String) row[2];
             String methodBefore = m_insertMethod;

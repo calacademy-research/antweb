@@ -731,7 +731,11 @@ that is not in dispute at the place. Created when the site starts (`LoginMgr`), 
 transaction; record: `db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql`. No page reads it.
 
 In `geolocale_taxon`, `insert_method = 'stateEntryUp'` marks the rows that a curator's entry for a province added on
-its country and above (decision D-758).
+its country and above (decision D-758), species rows and the genus and subfamily rows made with them. The daily
+rebuild takes those out that still have a passed-up curator source, makes them again from the province entries that
+are there, puts back the ones something else stands for (the name on a place below; for a genus or subfamily, a row
+under it), and records the rest in `list_removal_log` (job "daily update: the province entry behind this row was
+removed").
 
 ### `proj_taxon_dispute`
 
