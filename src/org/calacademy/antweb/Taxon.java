@@ -680,6 +680,12 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
     public String getReplacedHomonymsHtml() { return replacedHomonymsHtml == null ? "" : replacedHomonymsHtml; }
     public void setReplacedHomonymsHtml(String html) { this.replacedHomonymsHtml = html; }
 
+    /** Who gave this name its present status, AntCat's phrase (upload.StatusAct), HTML; "" when AntCat has none. On a
+     *  specimen: of the name in its type status. */
+    private String statusActHtml = "";
+    public String getStatusActHtml() { return statusActHtml == null ? "" : statusActHtml; }
+    public void setStatusActHtml(String html) { this.statusActHtml = html; }
+
     public String getAlsoDatabased() {
       return alsoDatabased;
     }

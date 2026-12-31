@@ -151,8 +151,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (30)
+### names (31)
 
+- D-757 · 2026-12-30 · current · The page of an old name says who gave it its present status, with the paper, page and links, in place of AntWeb's own sentence; the same line under the type status of a type specimen.
 - D-756 · 2026-12-30 · current · The page of a name that replaced a homonym says where the history under the replaced name is ("For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat"); a homonym without a page answers "X is a homonym, replaced by Y".
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 - D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
@@ -6766,6 +6767,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** a user's report (30 Dec 2026, Anoplolepis gracilipes: no "Status as species" references between 1893 and 1995). No data is missing: in those years the species was called Anoplolepis longipes (Jerdon, 1851), a junior homonym that Bolton replaced in 1995; AntCat keeps those references on the homonym's record, and AntWeb has no page for a homonym unless a living name shares its spelling.
 - **Status:** current. Not part of it, for later: the eight valid names that were once the junior synonym of a name that is now their own synonym (the same gap for another reason).
 - **Applied:** `src/org/calacademy/antweb/upload/ReplacedHomonyms.java` (rule, table replaced_homonym, sentences), `SpeciesListUpload` (the import), `TaxonDb`, `web/taxonPage-body.jsp`, `util/NotFound.taxon(name, connection)`; tests `ReplacedHomonymsTest`, `tests/e2e/test_replaced_homonyms.py`; recorded in: chat of 2026-12-30
+
+### D-757 · 2026-12-30 09:07 · names
+
+- **Decision:** Where AntCat says who gave a name its present status, that phrase stands in the note at the top of the name's page in place of AntWeb's own sentence, so the status is not said twice: "Iridomyrmex bicknelli formosae: Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF." The current valid name follows with its link, author and year. The same line stands under the type status of a type specimen of that name. Where AntCat has no clear act the page keeps its present sentence; AntWeb never works the act out from the history text. "Show full taxonomic history" stays below. At most two papers; the wording is AntCat's (its decision D-20261230-5). From the column "status act html" of AntCat's export, with the daily import.
+- **Brian's words:** given in the chat AntCat: Bradley and types and reported on the coordination board, not quoted there: his go of 30 Dec 09:07 for both steps (the export's column and its display on AntWeb); 12:10, specimen pages: "YES"; 12:16, the wording and the rule. His principle, as the board gives it: whenever a name has changed in status, the taxonomic action, author, year, page and link to the publication are immediately visible alongside its current status.
+- **Reason:** a visitor (30 Dec 2026) could not find who made Iridomyrmex bicknelli formosae a synonym of I. anceps. The paper was there, but inside the collapsed history; pages of old combinations have no history at all.
+- **Status:** current. For later: a link to the exact page of the PDF.
+- **Applied:** `src/org/calacademy/antweb/upload/StatusAct.java` (table status_act), `SpeciesListUpload` (the import), `TaxonDb`, `TaxonPages.nameNoteHtml`, `web/common/nameNote.jsp`, the three pages of a specimen; tests `StatusActTest`, `tests/e2e/test_status_act.py`; recorded in: coordination board, 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

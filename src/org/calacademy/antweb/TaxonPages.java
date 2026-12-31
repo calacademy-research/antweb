@@ -160,6 +160,22 @@ public final class TaxonPages {
      * and antcatUrl, when not null, adds a link to the name in AntCat (antcatUrl(id)).
      */
     public static String nameNoteHtml(String kind, String rank, String prettyName, String status, String currentNameLink, String antcatUrl) {
+        return nameNoteHtml(kind, rank, prettyName, status, currentNameLink, antcatUrl, null);
+    }
+
+    /** The link to the current name followed by its author and year, "Iridomyrmex anceps (Roger, 1863)"; authorDate as stored. */
+    public static String withAuthor(String currentNameLink, String authorDate) {
+        String author = org.calacademy.antweb.upload.ReplacedHomonyms.plain(authorDate);
+        return currentNameLink == null || author.isEmpty() ? currentNameLink : currentNameLink + " " + org.calacademy.antweb.util.Html.esc(author);
+    }
+
+    /**
+     * As above; statusActHtml: AntCat's phrase on who gave the name its present status (upload.StatusAct, safe HTML with
+     * its links), "" or null when AntCat has none. The phrase stands in place of AntWeb's own sentence, so the status is
+     * not said twice; the current valid name follows with its link (Brian Fisher, 30 Dec 2026).
+     */
+    public static String nameNoteHtml(String kind, String rank, String prettyName, String status, String currentNameLink, String antcatUrl,
+                                      String statusActHtml) {
         if (kind == null || NAME_CURRENT.equals(kind)) return null;
         if (NAME_MORPHO.equals(kind)) {
             return "<div id=\"name_note\" class=\"name_note name_note_morpho\" style=\"" + NOTE_PLAIN_STYLE
@@ -177,7 +193,10 @@ public final class TaxonPages {
         String statusWords = status == null || status.isBlank() ? "" : " (" + org.calacademy.antweb.util.Html.esc(status) + ")";
         String text;
         String words = oldNameWords(status);
-        if (NAME_OLD.equals(kind) && currentNameLink != null && words != null) {
+        if (statusActHtml != null && !statusActHtml.isBlank()) {
+            text = "<b>" + name + ":</b> <span id=\"name_note_act\">" + statusActHtml + "</span>."
+                + (currentNameLink == null ? "" : " The current valid name is " + currentNameLink + ".");
+        } else if (NAME_OLD.equals(kind) && currentNameLink != null && words != null) {
             text = "<b>" + name + " is " + words + " " + currentNameLink + ".</b>";
         } else if (NAME_OLD.equals(kind) && currentNameLink != null && status != null && status.startsWith(Status.UNAVAILABLE)) {
             text = "<b>" + name + " is an unavailable name.</b> The current valid name is " + currentNameLink + ".";

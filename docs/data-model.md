@@ -195,6 +195,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `taxon` | [3](#taxon) | in use |
 | `homonym` | [3](#homonym) | in use |
 | `replaced_homonym` | [3](#replaced_homonym) | in use (2026-12-30) |
+| `status_act` | [3](#status_act) | in use (2026-12-30) |
 | `taxon_prop` | [3](#taxon_prop) | in use |
 | `geolocale` | [4](#geolocale) | in use |
 | `project` | [4](#project) | in use |
@@ -430,6 +431,20 @@ whole when the export's rows of status homonym were read; left as it is otherwis
 (`ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
 
 **Read by.** `home.TaxonDb` (the line of a valid species or subspecies page), `util.NotFound.taxon(name, connection)`.
+
+### `status_act`
+
+**Purpose.** Who gave a name its present status, AntCat's phrase (D-757, 2026-12-30): "Synonym of Iridomyrmex anceps
+(Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF", with links to the reference and the PDF. Shown in the note at the
+top of the page of an old name, and under the type status of a type specimen of that name.
+
+**Key columns.** `antcat_id` (key; of the name), `act_html` (safe HTML). A name without a clear act has no row.
+
+**Written by.** Set 1 AntCat import (`upload.StatusAct.Collector.store`, called by `SpeciesListUpload`), from the export's
+column `status act html`: rewritten whole when filled cells were read, emptied when the export has no such column.
+Created by the first import (`StatusAct.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-status-act.sql` records it.
+
+**Read by.** `StatusAct.of`: `home.TaxonDb.getFullTaxon`, `SpecimenAction`, `BigMapAction`.
 
 ### `taxon_prop`
 

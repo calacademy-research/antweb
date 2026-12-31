@@ -190,6 +190,8 @@ public final class SpecimenAction extends DescriptionAction {
 			}
 		    //if (AntwebProps.isDeveloper(request)) s_log.warn("execute() ogTitle:" + ogTitle + " ogImage:" + ogImage + " ogDesc:" + ogDesc);
 
+            // Under the type status: who gave the name of the type its present status (2026-12-30).
+            if (specimen.getIsType()) specimen.setStatusActHtml(org.calacademy.antweb.upload.StatusAct.of(connection, specimen.getTypeNameAntcatId()));
             request.setAttribute("specimen", specimen);
             //session.setAttribute("specimen", specimen);
 
