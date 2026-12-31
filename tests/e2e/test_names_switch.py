@@ -88,6 +88,30 @@ def test_the_overview_page_has_no_choice_of_names_to_hand_on():
     assert "namesView" not in _tool(_get(PAGE.replace("/images.do", "/description.do")), "taxon_view_images")
 
 
+@pytest.mark.parametrize("place", ("Reunion", "Comoros", "Mayotte"))
+def test_view_images_of_a_list_keeps_the_taxa_of_the_list(place):
+    """Brian Fisher, 30 Dec 2026, D-747: "I expect to retain all 59 taxa, including Plagiolepis mu01" (on Reunion's
+    curated list, without a specimen from Reunion). Shown and said to be without images add up to the list."""
+    page = _get("/taxonomicPage.do?rank=species&countryName=" + place)
+    href = _tool(page, "place_view_images")
+    assert "inventory=geolocale" in href and "namesView=curated" in href, href
+    text = _get(href)
+    line = _html.unescape(re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', text, re.S).group(1))
+    listed = int(re.search(r"Curated \S ([\d,]+) tax(?:a|on)\.", line).group(1).replace(",", ""))
+    in_header = re.search(r"([\d,]+) tax(?:a|on)\b", re.sub(r"<[^>]+>", "", page[page.index('id="totals_and_tools'):]))
+    assert listed == int(in_header.group(1).replace(",", "")), (line, in_header.group(0))
+    without = re.search(r"([\d,]+) (?:has|have) no images in AntWeb", line)
+    numbers, shown, _hrefs = _switch(text)
+    assert shown == ["curated"]
+    assert numbers["curated"] + (int(without.group(1).replace(",", "")) if without else 0) == listed, (numbers, line)
+
+
+def test_reunion_keeps_plagiolepis_mu01():
+    text = _get(_tool(_get("/taxonomicPage.do?rank=species&countryName=Reunion"), "place_view_images"))
+    assert "plagiolepis mu01" in text.lower()
+    assert "Species list of" in text
+
+
 def test_a_place_list_hands_its_choice_on():
     page = _get("/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=valid")
     assert "namesView=valid" in _tool(page, "place_view_images")
