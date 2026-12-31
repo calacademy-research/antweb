@@ -49,3 +49,20 @@ def test_a_taxon_map_and_a_stored_place_map_say_nothing_of_answers():
         r = fetch(path)
         assert_ok(r, path)
         assert set(_marks(r.text).values()) <= {"flagged", "outlier"}
+
+
+def test_a_specimen_without_coordinates_says_so_in_the_words_of_d753():
+    """Brian Fisher, 30 Dec 2026 (D-753): one specimen without coordinates reads "No geographic coordinates recorded in
+    AntWeb."; "map point" is only a point on a map, so no page says a specimen "has no map point". CASENT0172015 had no
+    coordinates on 30 Dec 2026; if it gets some, the page shows its map and no line."""
+    path = "/bigMap.do?specimen=casent0172015"
+    r = fetch(path)
+    assert_ok(r, path)
+    page = r.text
+    assert "has no map point" not in page
+    line = re.search(r'<p id="no_map_point">([^<]*)</p>', page)
+    drawn = re.search(r"drawGoogleMap\w*\(", page)   # the call that draws the map (staging 30 Dec: drawGoogleMapSpecimens("big", ...))
+    assert line or drawn, "the map page of casent0172015 has neither a map nor the sentence (the empty page of #557)"
+    if line:
+        assert line.group(1) in ("No geographic coordinates recorded in AntWeb.",
+                                 "This specimen has coordinates but is not shown on a map."), line.group(1)

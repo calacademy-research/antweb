@@ -238,7 +238,8 @@
 	
 	<div id="page_data">
 		<div id="map">
-			<% if (map == null || map.getGoogleMapFunction() == null || map.getGoogleMapFunction().isEmpty()) { // the page was empty (review of #557) %><p id="no_map_point">This specimen has no map point in AntWeb.</p><% } %>
+			<% if (map == null || map.getGoogleMapFunction() == null || map.getGoogleMapFunction().isEmpty()) { // the page was empty (review of #557); wording of D-753
+			     if (!org.calacademy.antweb.MapCounts.located(specimen.getDecimalLongitude(), specimen.getDecimalLatitude())) { // the maps' own rule (D-NUM-11) %><p id="no_map_point">No geographic coordinates recorded in AntWeb.</p><% } else { %><p id="no_map_point">This specimen has coordinates but is not shown on a map.</p><% } } %>
 			<%@include file="/maps/googleMapInclude.jsp" %>
 			<div class="clear"></div>
 		</div>
