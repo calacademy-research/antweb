@@ -692,6 +692,7 @@ tests = [
   "test_search_seven_worst.py",        # in a browser: Compare images columns, the lists on a phone (2026-12-24)
   "test_search_faults_b.py",           # read-only: list button names, Enter with one match, empty searches, separators (2026-12-24)
   "test_search_old_name.py",           # read-only: an old name in the advanced search leads to today's name and to AntCat (2026-12-26)
+  "test_replaced_homonyms.py",         # read-only: a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
   "test_specimen_name_note.py",        # read-only: what kind of name a specimen has: hybrid, genus only (2026-12-26)
   "test_review_faults_2026_12_27.py",  # read-only: an empty View images, the key of the specimen list's icons (2026-12-27)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)

@@ -10,9 +10,9 @@
 --     has_history          1: the homonym was in use as a name (its history has a line about its status), so the line is shown
 --
 -- Rewritten whole by every import of AntCat's names that read such rows (upload.ReplacedHomonyms). No specimen, taxon,
--- image or place record is touched. The application creates the table with the first import; this file records it and
+-- image or place record is touched. The application creates the table when it starts (LoginMgr); this file records it and
 -- can be run by hand (safe to run twice).
--- Undo: drop table replaced_homonym;   (the pages show no line; the next import creates it again)
+-- Undo: drop table replaced_homonym;   (the pages show no line; the next start creates it again)
 
 CREATE TABLE IF NOT EXISTS replaced_homonym (
   antcat_id int NOT NULL,

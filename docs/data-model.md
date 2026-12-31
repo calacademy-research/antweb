@@ -426,10 +426,12 @@ replaced by Y". Unlike `homonym`, it holds every such homonym, also one whose sp
 the replacing name), `current_name`, `has_history` (1: the homonym was in use as a name; only then the line is shown).
 
 **Written by.** Set 1 AntCat import (`upload.ReplacedHomonyms.Collector.store`, called by `SpeciesListUpload`): rewritten
-whole when the export's rows of status homonym were read; left as it is otherwise. Created by the first import
-(`ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
+whole when the export's rows of status homonym were read; left as it is otherwise. Created when the
+site starts (`LoginMgr`, `ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
 
 **Read by.** `home.TaxonDb` (the line of a valid species or subspecies page), `util.NotFound.taxon(name, connection)`.
+
+**Status.** In use (2026-12-30).
 
 ### `taxon_prop`
 
