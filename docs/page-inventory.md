@@ -211,6 +211,7 @@ Pages for curators.
 | `/bioregionMapMgr.do` |  | curator |
 | `/curate.do` |  | curator |
 | `/curatorFiles.do` |  | curator |
+| `/datesToCheck.do` |  | curator |
 | `/disputeMgr.do` |  | curator |
 | `/editGeolocale.do` |  | curator |
 | `/fieldHistory.do` |  | curator |
