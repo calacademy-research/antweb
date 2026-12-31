@@ -256,6 +256,8 @@ public class TaxaPage implements Serializable {
 	public String fetchChildren(Connection connection, Overview overview, String rank, boolean withImages, boolean withTaxa, boolean withSpecimen, boolean withFossil, String caste, StatusSet statusSet)
 	  throws SQLException 
 	{
+		if (!Rank.isListRank(rank)) return "invalid rank:" + Html.esc(rank);   // every caller: a list has one of four ranks (2026-12-31)
+
 		if (overview.getName().equals("allantwebants") && "species".equals(rank)) {
           String message = "fetchChildren() Expensive query averted. overview:" + overview + " rank:" + rank + " withImages:" + withImages + " withTaxa:" + withTaxa
 				  + " withSpecimen:" + withSpecimen + " withFossil:" + withFossil + " caste:" + caste + " statusSet:" + statusSet;

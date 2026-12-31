@@ -120,6 +120,8 @@ jobs:
         run: python3 tests/unit/test_place_images_fourth_map.py
       - name: The field guide of a search has options, Names, Only species with images, Caste (tests/unit/test_field_guide_options.py)
         run: python3 tests/unit/test_field_guide_options.py
+      - name: The field guide checks the rank it is asked for, as the list page does (tests/unit/test_field_guide_rank.py)
+        run: python3 tests/unit/test_field_guide_rank.py
       - name: Compare images and View images take images from all of AntWeb or the search only (tests/unit/test_images_from_all_antweb.py)
         run: python3 tests/unit/test_images_from_all_antweb.py
       - name: View images shows one specimen per species on request, and from a place page (tests/unit/test_view_images_one_per_species.py)
@@ -1095,7 +1097,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/BrowseActionRankTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.BrowseActionRankTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (4 tests)" /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # SpecimenBatchTest (2026-12-07): the code lists of the species page queries and what a specimen makes of its image rows
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/SpecimenBatchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenBatchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
