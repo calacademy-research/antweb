@@ -339,6 +339,8 @@ public class SpeciesListUpload extends AntwebUpload {
             ArrayList<String> headers = new ArrayList<>(Arrays.asList(components));
             int headCount = 0;
             int homonymCount = 0;
+            // The names that replaced a homonym (2026-12-30): gathered from the rows of status homonym, stored after the loop.
+            ReplacedHomonyms.Collector replacedHomonyms = new ReplacedHomonyms.Collector();
             
             int countryHeader = -1;
 
@@ -731,6 +733,15 @@ public class SpeciesListUpload extends AntwebUpload {
                             ++homonymCount;
                             //A.log("importSpeciesList() inserting homonym:" + taxonName + " homonymCount:" + homonymCount);
                             
+                            Object replacedBy = description.get(ReplacedHomonyms.COLUMN);
+                            if (isWorldants && replacedBy != null) {
+                                Object authorDate = thisAuthorDate != null ? thisAuthorDate : taxonHash.get("author_date");
+                                Object history = description.get("taxonomichistory");
+                                replacedHomonyms.add(antcatId, (String) taxonHash.get("genus"), thisSpecies, thisSubspecies,
+                                    authorDate == null ? null : authorDate.toString(), replacedBy.toString(),
+                                    history == null ? null : history.toString());
+                            }
+
                             setHigherTaxonomicHierarchy(taxonHash);
 
                             saveHomonym(taxonHash);
@@ -888,6 +899,16 @@ public class SpeciesListUpload extends AntwebUpload {
                 }                              
             } // end while loop through lines
             in.close();
+            if (isWorldants) {
+                // Never stops the import: the line on the page of the current name is an extra.
+                try {
+                    String stored = replacedHomonyms.store(getConnection());
+                    s_log.warn("importSpeciesList() " + stored);
+                    LogMgr.appendLog("compute.log", "  AntCat import: " + stored, true);
+                } catch (Exception e) {
+                    s_log.error("importSpeciesList() replaced homonyms not stored e:" + e);
+                }
+            }
 
             returnStr = "success";
         } catch (FileNotFoundException e) {

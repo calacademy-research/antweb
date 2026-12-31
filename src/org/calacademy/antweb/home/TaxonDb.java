@@ -399,6 +399,12 @@ public class TaxonDb extends AntwebDb {
         taxon.setBioregions(new BioregionTaxonDb(getConnection()).getBioregions(taxon.getTaxonName()));
 
         taxon.setHomonymAuthorDates(getConnection());
+        // A valid species or subspecies that replaced a homonym: where the history under the replaced name is (2026-12-30).
+        if (Status.VALID.equals(taxon.getStatus()) && taxon.isSpeciesOrSubspecies()) {
+            taxon.setReplacedHomonymsHtml(org.calacademy.antweb.upload.ReplacedHomonyms.lineHtml(
+                org.calacademy.antweb.upload.ReplacedHomonyms.replacedBy(getConnection(), taxon.getTaxonName()),
+                Rank.SUBSPECIES.equals(taxon.getRank())));
+        }
 
         return taxon;
     }
@@ -1168,4 +1174,4 @@ select taxon_name, source, created from taxon where taxon_name not in (select ta
 */
     
     
-}
+}

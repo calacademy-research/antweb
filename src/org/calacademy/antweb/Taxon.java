@@ -675,6 +675,11 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       return this.homonymAuthorDates;
     }
 
+    /** The line "For the history of this species under the replaced name ..." (upload.ReplacedHomonyms), HTML; "" when none. */
+    private String replacedHomonymsHtml = "";
+    public String getReplacedHomonymsHtml() { return replacedHomonymsHtml == null ? "" : replacedHomonymsHtml; }
+    public void setReplacedHomonymsHtml(String html) { this.replacedHomonymsHtml = html; }
+
     public String getAlsoDatabased() {
       return alsoDatabased;
     }
