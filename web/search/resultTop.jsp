@@ -62,6 +62,10 @@
     } else if (rfWords != null && rfQuery != null && rfQuery.contains("searchMethod=")) {
         String rfHref = org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.withRedFlagged(rfQuery);
 %><p id="red_flags_not_shown" class="result_red_flags"><%= org.calacademy.antweb.util.Html.esc(rfWords) %> <a id="red_flags_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(rfHref) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink((Integer) rfCount) %></a> or <a id="red_flags_only" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.onlyRedFlagged(rfQuery)) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedOnlyLink((Integer) rfCount) %></a>.</p><%
+    } else if (rfQuery != null && rfQuery.contains("searchMethod=")   // they are shown: the way back (review of #557, 29 Dec 2026); a list of codes always shows every code
+        && org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE.equals(request.getParameter("redFlagOption"))
+        && !org.calacademy.antweb.search.AdvancedSearch.isSpecimenCodeList(request.getParameter("specimenCode"), request.getParameter("specimenCodeSearchType"))) {
+%><p id="red_flags_shown" class="result_red_flags">Red-flagged specimens shown: <a id="red_flags_hide" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.withoutRedFlagged(rfQuery)) %>">hide them</a>.</p><%
     }
   } %>
 </div>

@@ -335,3 +335,19 @@ def test_a_row_added_from_specimens_has_its_global_number():
         pairs.append((number(cells.group(1)), number(cells.group(2))))
     # a name of today's upload has no AntWeb-wide number before the next count, so not every row must have one
     assert sum(1 for world, here in pairs if world >= here > 0) >= 0.9 * len(pairs), pairs[:20]
+
+
+def test_curator_tools_of_lists_are_behind_edit_page():
+    """Brian Fisher, 2026-12-29 18:13 (D-745): one switch "Edit page" for curator tools. An administrator gets the
+    button and the tool inside the part the switch shows (Edit Species List on a place's list, the Admin Note of the list
+    of countries); a visitor gets neither. The tool's own server check is unchanged (tests of speciesListTool.do)."""
+    from staging_accounts import login
+    admin, _token, _id = login("admin")
+    for path, tool_id, words in ((MOZ_SPECIES, "edit-species-list", ">Edit Species List</a>"), ("/countries.do", "admin-note", "<b>Admin Note:</b>")):
+        html = ns.get(path, admin)
+        assert 'id="aw_edit_toggle"' in html, f"{path}: an administrator has no Edit page button"
+        m = re.search(r'<(span|div) class="aw_edit_only" id="%s">(.*?)</\1>' % tool_id, html, re.S)
+        assert m and words in m.group(2), f"{path}: {words!r} is not inside the part that Edit page shows"
+        assert html.count(words) == m.group(2).count(words), f"{path}: {words!r} is also shown outside the switch"
+        visitor = ns.get(path, new_session())
+        assert 'id="aw_edit_toggle"' not in visitor and 'id="%s"' % tool_id not in visitor, f"{path}: a visitor sees the switch or the tool"

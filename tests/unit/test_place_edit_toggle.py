@@ -31,10 +31,82 @@ def opened_before(text, mark):
     return None if j < 0 else text[j:i]
 
 
+class OneSwitchForCuratorTools(unittest.TestCase):
+    """Brian Fisher, 2026-12-29 18:13 (D-745): curator tools are behind the switch "Edit page" everywhere: Delete on the
+    image page, Edit Species List on a place's or project's list, the Admin Note of the lists of places. "Retain the
+    existing permissions and require confirmation for deletion." The server checks are unchanged."""
+
+    def _page(self, name):
+        return web(name)
+
+    def _tool(self, body, marker):
+        """The text from the last aw_edit_only before the marker to the marker."""
+        i = body.index(marker)
+        j = body.rfind("aw_edit_only", 0, i)
+        self.assertGreater(j, 0, marker + " is not inside aw_edit_only")
+        return body[j:i]
+
+    def test_each_page_has_the_switch_once_and_only_for_who_has_a_tool(self):
+        for name in ("taxonomicPage-body.jsp", "bigPicture-body.jsp", "overviews-body.jsp"):
+            body = self._page(name)
+            self.assertEqual(1, body.count('<%@ include file="/common/editToggle.jsp" %>'), name)
+            self.assertIn('request.setAttribute("awEditOnlyIf"', body, name)
+            self.assertLess(body.index('request.setAttribute("awEditOnlyIf"'), body.index('/common/editToggle.jsp'), name)
+        self.assertIn('request.getAttribute("awEditOnlyIf") != null ? Boolean.TRUE.equals(request.getAttribute("awEditOnlyIf"))', TOGGLE)
+        for name in ("awEditOnlyIf", "awEditStrip"):   # of the page that set them only
+            self.assertIn('request.removeAttribute("%s");' % name, TOGGLE)
+
+    def test_edit_species_list_is_a_tool(self):
+        body = self._page("taxonomicPage-body.jsp")
+        between = self._tool(body, ">Edit Species List</a>")
+        self.assertNotIn("</span>", between)
+        self.assertIn('request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null || LoginMgr.isAdmin(request));', body)
+        # the administrators' list of the place's parts is a tool too
+        admin = body[body.index('id="admin-children-list"') - 200:body.index('id="admin-children-list"')]
+        self.assertIn('<div class="aw_edit_only"', admin)
+        self.assertIn("if (LoginMgr.isAdmin(request)) {", admin)
+        # the link to all specimens stays for every visitor
+        link = body[body.index("allSpecimensLabel) %></a>") - 300:body.index("allSpecimensLabel) %></a>")]
+        self.assertNotIn("aw_edit_only", link)
+
+    def test_delete_is_a_tool_and_keeps_its_question_and_its_permission(self):
+        body = self._page("bigPicture-body.jsp")
+        between = self._tool(body, 'name="action" value="delete"')
+        self.assertNotIn("</div>", between)
+        self.assertIn("return confirm('Delete this image? This cannot be undone.');", between)
+        self.assertIn("Csrf.field(request)", between)
+        for heading in ("<h3>Curator Information:</h3>", "<h3>Admin Information:</h3>"):
+            self.assertIn('class="plain aw_edit_only"', body[body.index(heading) - 80:body.index(heading)], heading)
+        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request));', body)
+        cond = body[:body.index('id="image-delete"')]
+        self.assertIn("LoginMgr.isAdmin(request) || (theImage.getGroup() != null && accessGroup != null && "
+                      "theImage.getGroup().getId() == accessGroup.getId())", cond[-1400:])
+
+    def test_admin_note_of_the_lists_is_a_tool_of_administrators(self):
+        body = self._page("overviews-body.jsp")
+        between = self._tool(body, "<b>Admin Note:</b>")
+        self.assertNotIn("</div>", between)
+        self.assertIn("if (LoginMgr.isAdmin(request)) {", body[:body.index('id="admin-note"')][-700:])
+
+
 class EditToggle(unittest.TestCase):
 
+    def test_no_viewer_is_left_with_hidden_tools_and_no_button(self):
+        # review of #562: the rule that hides the tools is written only with the button, and an administrator of
+        # the image page gets the button even where the login does not count as a curator
+        toggle = (ROOT / "web/common/editToggle.jsp").read_text()
+        rule = toggle.index("body:not(.aw-editing) .aw_edit_only")
+        self.assertGreater(rule, toggle.index("if (awCanEdit) {"), "the hiding rule reaches viewers who get no button")
+        body = (ROOT / "web/bigPicture-body.jsp").read_text()
+        self.assertIn('request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request))', body)
+        self.assertNotIn("Curator and Admin Information, Delete.", body, "the strip promises tools a curator may not have")
+
+    def test_the_image_page_keeps_one_kind_of_line_ending(self):
+        raw = (ROOT / "web/bigPicture-body.jsp").read_bytes()
+        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "bigPicture-body.jsp mixes line endings")
+
     def test_toggle_button_for_those_who_can_edit(self):
-        self.assertRegex(TOGGLE, r"<% if \(awCanEdit\) \{ %>\s*<button type=\"button\" id=\"aw_edit_toggle\"")
+        self.assertRegex(TOGGLE, r"(?s)<% if \(awCanEdit\) \{ %>(?:(?!<% \} %>).)*<button type=\"button\" id=\"aw_edit_toggle\"")
         cond = re.search(r"boolean awCanEdit = ([^;]*);", TOGGLE).group(1)
         for who in ("canEditDesc", "LoginMgr.isCurator", "LoginMgr.isAdmin"):
             self.assertIn(who, cond)
