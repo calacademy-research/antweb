@@ -366,6 +366,7 @@ public class GeolocaleMgr extends Manager {
     }
 
     public static @Nullable Geolocale getGeolocale(int geolocaleId) {
+        if (s_geolocales == null) return null;   // not loaded yet (the site is starting)
         return s_geolocales.stream().filter(geolocale -> geolocale.getId() == geolocaleId)
                 .findFirst().orElse(null);
     }

@@ -184,7 +184,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (123)
+### places (124)
 
 - D-749 · 2026-12-30 · current · A curated morphospecies is recognized for all of AntWeb (D-SP-4 kept); its place on a list needs evidence there; inventories add up upward...
 - D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
@@ -307,6 +307,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-660 · 2026-12-24 · current · Specimens identified only to family get their own row in "specimens by subfamily" on a place page,...
 - D-686 · 2026-12-24 · current · Myrmica assimilis comes off the curated lists of Brazil and South America provisionally: no specimen supports...
 - D-758 · 2026-12-31 · current · A curator's entry for a province reaches the country's list and the lists above it (applies D-749)...
+- D-761 · 2026-12-31 · current · A bioregion's countries, chart and counts take every valid country and territory, live page or not; a place without a page is plain text; heading "Countries and territories"...
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
@@ -644,7 +645,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (101)
+### design (102)
 
 - D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
 - D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
@@ -745,6 +746,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-591 · 2026-12-23 · current · The Curate page has one link for distribution outliers, "Possible distribution outliers". Administrators...
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
+- D-760 · 2026-12-31 · current · "Research Collections" throughout, never "Project Collections"; a shorter introduction of the Museums page...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 - D-468 · 2026-12-17 · replaced by D-743 · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
 
@@ -772,7 +774,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
-### how we work (83)
+### how we work (84)
 
 - D-741 · 2026-12-29 · current · The code review of a pull request may be sent at full price, at once, when a change already waits on staging; the half-price queue stays the default...
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -853,6 +855,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-663 · 2026-12-24 · current · The closing note of 24 December is sent when #530 and #531 are live. It goes through everything...
 - D-670 · 2026-12-24 · current · Brian is written to only when something fails or needs his decision. Otherwise he gets one...
 - D-671 · 2026-12-24 · current · The docket of 24 December is cleared the same day and night, one change after the other: types...
+- D-762 · 2026-12-31 · current · Order of work: #569, the AntCat status references, the built inventory image and field guide changes, then the review of database queries, before further Advanced Search work...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
@@ -6780,11 +6783,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-758 · 2026-12-31 09:06 · places
 
-- **Decision:** A curator's entry for a province (state, adm1) reaches the list of its country and the lists above it, as D-749 says for every list ("inventories add up upward"). A new entry goes up when it is made; the daily update passes up the entries made before. Not over a removal: a name a curator removed from the country's list is not put back from a province. The rows this adds are marked (insert_method "stateEntryUp"), so they can be told from a curator's entry for the country itself.
-- **Brian's words:** "yes to the following:" ... "2. Province entries reaching the country's list (your rule that lists add up upward): shall I build it? It would add 332 morphospecies names to the lists of 5 countries, and to the lists above them. No specimen record changes."
+- **Decision:** A curator's entry for a province (state, adm1) reaches the list of its country and the lists above it, as D-749 says for every list ("inventories add up upward"). A new entry goes up when it is made; the daily update passes up the entries made before. Not over a removal: a name a curator removed from the country's list is not put back from a province. Removing a province's entry takes the name off the country's list (and the lists above) at the next daily update only when no other source remains there: another province's entry, the country's own entry or a specimen keeps it. For that, what provinces' entries put above them is made again by every daily update. The rows this adds are marked (insert_method "stateEntryUp"), so they can be told from a curator's entry for the country itself.
+- **Brian's words:** "yes to the following:" ... "2. Province entries reaching the country's list (your rule that lists add up upward): shall I build it? It would add 332 morphospecies names to the lists of 5 countries, and to the lists above them. No specimen record changes."; (12:53) "please make sure that removing a provincial entry removes the taxon from the country inventory only when no other qualifying source remains. Also distinguish between the number of distinct morphospecies and the number of additions to country inventories when reporting the results."
 - **Reason:** counted on production 31 Dec 2026 (read-only): 436 curator's entries on province lists; 334 of them (332 names, all morphospecies, 10 provinces in 5 countries) are species or subspecies that are not on the country's list. A specimen of a province did go up, and a curator's entry for a country did; only a curator's entry for a province stopped at the province.
 - **Status:** current (applies D-749).
-- **Applied:** `GeolocaleTaxonDb.insert` (a curator's entry for a state goes up, its country found among the countries) and `passUpCuratorEntriesOfStates` (a step of the daily rebuild of the place lists); `UpwardListsDbTest`; recorded in: chat of 2026-12-31
+- **Applied:** `GeolocaleTaxonDb.insert` (a curator's entry for a state goes up, its country found among the countries), `deletePassedUpStateEntries`, `passUpCuratorEntriesOfStates` and `passUpCuratorEntriesOfCountries` (steps of the daily rebuild of the place lists); a country's own entry replaces a row passed up from a province (`insertItem`); `UpwardListsDbTest`; recorded in: chat of 2026-12-31
 
 ### D-759 · 2026-12-31 09:06 · lists
 
@@ -6793,6 +6796,30 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** a place's list holds one row for a name, with one source; a specimen's row replaced the curator's and is deleted and rebuilt every day, so the curator's entry went with the specimen. Counted on production 31 Dec 2026: of the 209 curator's entries of valid species on country lists none has a specimen from that country, which is what the rewriting leaves; 1,005 entries of morphospecies have both, because a specimen's row is made for valid names only.
 - **Status:** current (applies D-754).
 - **Applied:** `CuratorEntryKept` (table geolocale_taxon_kept, created when the site starts), `GeolocaleTaxonDb` (kept where a source is replaced; put back by `restoreKeptCuratorEntries` in the daily rebuild; forgotten in `delete`); `UpwardListsDbTest`; db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql; recorded in: chat of 2026-12-31
+
+### D-760 · 2026-12-31 12:53 · design
+
+- **Decision:** The word is "Research Collections", everywhere; "Project Collections" is not used, because Projects are a separate thing in AntWeb. The introduction of the Museums page becomes: "AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records."
+- **Brian's words:** "Research Collections. Use this consistently. We already have Projects as a separate concept in AntWeb. I would simplify the Museums introduction to "AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records.""
+- **Reason:** museums.do said "Project Collections" in its introduction and "Research Collections" in its definitions; the old introduction tried to define a museum so that it covered private persons too.
+- **Status:** current. Not yet applied.
+- **Applied:** to do (class 1); recorded in: chat of 2026-12-31
+
+### D-761 · 2026-12-31 12:53 · places
+
+- **Decision:** The membership of a bioregion follows the accepted geographic hierarchy: its list of countries, its chart and its summary counts take every valid country and territory, whether or not that place's own page is live. A place without a published page is shown as plain text, without a link. The heading is "Countries and territories" wherever it fits. For all bioregions (found on Malagasy: Chagos Islands was in the chart and not in the "Countries:" line).
+- **Brian's words:** "Countries and territories. Include Chagos Islands. All valid geographic units should be included in both the list and the chart, regardless of whether their individual pages are live. Where a page is unavailable, display the name without a link. Apply this principle across all bioregions."; "Whether a page has been published is an administrative decision. It should have no bearing on the geographic composition of a bioregion or its biodiversity statistics."; "Geographic membership and data availability are independent."
+- **Reason:** the "Countries:" line took live countries only (`BioregionDb.getCountryNames`, is_live = 1) and the chart every valid one, so one page gave two memberships.
+- **Status:** current. Not yet applied. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
+- **Applied:** to do (class 2: a list and counts); recorded in: chat of 2026-12-31
+
+### D-762 · 2026-12-31 12:53 · how we work
+
+- **Decision:** The order of the work from 31 Dec 2026: (1) complete #569 and verify the inventory corrections; (2) review and release the AntCat taxonomic status references; (3) complete the inventory image and field guide changes already built; (4) the review of the database queries (values from an address that reach query text); (5) the remaining inventory and Advanced Search work. A confirmed serious security fault goes before everything. The status references show the published treatment that supports the current taxonomic status, in the neutral TaxonWorks wording, with the agreed two-reference rule; the staging examples are Iridomyrmex bicknelli formosae, Strumigenys eggersi cubaensis, Iridomyrmex bicknelli azureus, Phacota and the type specimen FOCOL0176.
+- **Brian's words:** "Security. Finish the three items already underway today, then prioritize the database query security review before undertaking further substantial changes to Advanced Search. Any confirmed serious vulnerability takes immediate priority."; "The proposed inventory and search harmonization will involve considerable changes to how queries are constructed. It makes sense to understand the security of the existing query handling before extending it."; "What we agreed to display is the published treatment supporting the current taxonomic status, using the neutral TaxonWorks convention."
+- **Reason:** the check of sort orders (31 Dec 2026) found nothing, but says nothing about the other conditions of the queries.
+- **Status:** current.
+- **Applied:** the order of the work list (claude/overnight-queue.md); recorded in: chat of 2026-12-31
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
