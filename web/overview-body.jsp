@@ -263,6 +263,9 @@
       : "Valid species and subspecies, and curated morphospecies (morphospecies a curator has added to a list). "
           + (isProjectOverview ? "Other names are not counted; they" : "Other morphospecies are not counted, because codes assigned independently can stand for the same species; they")
           + " are listed under All specimen names, and their specimens are counted under Specimens.");
+  // the two texts name the view All specimen names: the words open it (review of #557, 29 Dec 2026)
+  generaDef = generaDef.replace("All specimen names", "<a rel=\"nofollow\" href=\"" + Html.escAttr(listBase + "genus&statusSet=" + org.calacademy.antweb.StatusSet.LIST_ALL) + "\">All specimen names</a>");
+  speciesDef = speciesDef.replace("All specimen names", "<a rel=\"nofollow\" href=\"" + Html.escAttr(listBase + "species&statusSet=" + org.calacademy.antweb.StatusSet.LIST_ALL) + "\">All specimen names</a>");
   String noSpeciesCell = "<a href=\"" + Html.escAttr(listBase + "genus" + openView + "&genera=nospecies") + "\">" + Formatter.commaFormat(held[1]) + "</a>";
   String speciesCount = Formatter.commaFormat(speciesShown);
   String speciesCell = "<a href=\"" + Html.escAttr(listBase + "species" + openView) + "\">" + speciesCount + "</a>";

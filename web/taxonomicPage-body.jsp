@@ -67,11 +67,14 @@
 <%@ include file="/common/overviewHeading.jsp" %>
 
 <% if (LoginMgr.isAdmin(request)) { %>
+  <%-- the administrators' list of the place's parts: a tool, shown with "Edit page" (D-745) --%>
+  <div class="aw_edit_only" id="admin-children-list">
   <% if (LoginMgr.isCurator(request)) { %>
   <%= overview.getChildrenListDisplay("valid", "list", pageRank) %>
   <% } else { %>
   <%= overview.getChildrenListDisplay("live", "list", pageRank) %>
   <% } %>
+  </div>
 <% } %>
 
 </div>
@@ -208,11 +211,17 @@
         String speciesUrl = AntwebProps.getDomainApp() + "/taxonomicPage.do?" + overview.getParams() + "&rank=species&statusSet=" + StatusSet.LIST_ALL; %>
       <div id="unidentified-links" class="list-links"><% if (request.getAttribute("onlyUnidentified") != null) { %><a href="<%= Html.escAttr(speciesUrl) %>">All species</a><% } else if (unidentifiedRecords > 0) { %><a id="unidentified-link" data-n="<%= unidentifiedRecords %>" href="<%= Html.escAttr(speciesUrl + "&identified=genus") %>"><%= org.calacademy.antweb.home.PlaceNameGroups.records(unidentifiedRecords) %> <%= request.getAttribute("unidentifiedWords") %></a><% } %></div>
 <%    } %>
+<%    // Edit Species List is a curator tool: shown with "Edit page" (Brian Fisher 2026-12-29 18:13, D-745; the server
+      // check of the tool itself is unchanged)
+      boolean canEditDesc = false;
+      String editField = "none";
+      request.setAttribute("awEditOnlyIf", editSpeciesListUrl != null || LoginMgr.isAdmin(request));
+      request.setAttribute("awEditStrip", editSpeciesListUrl != null ? "Editing tools are shown: Edit Species List." : "Editing tools are shown."); %>
+<%@ include file="/common/editToggle.jsp" %>
 <%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">
 <%      if (allSpecimensUrl != null) { %><a rel='nofollow' href='<%= Html.escAttr(allSpecimensUrl) %>' title='Every specimen record, under any name'><%= Html.esc(allSpecimensLabel) %></a><% } %>
-<%      if (allSpecimensUrl != null && editSpeciesListUrl != null) { %> &nbsp;|&nbsp; <% } %>
-<%      if (editSpeciesListUrl != null) { %><a href='<%= Html.escAttr(editSpeciesListUrl) %>'>Edit Species List</a><% } %>
+<%      if (editSpeciesListUrl != null) { %><span class="aw_edit_only" id="edit-species-list"><% if (allSpecimensUrl != null) { %> &nbsp;|&nbsp; <% } %><a rel='nofollow' href='<%= Html.escAttr(editSpeciesListUrl) %>'>Edit Species List</a></span><% } %>
       </div>
 <%    } %>
     </div>

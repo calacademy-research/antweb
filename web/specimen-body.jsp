@@ -232,11 +232,13 @@ if (localityLink != null) { %>
    // an Adm2 that only repeats Adm1 ("Toliara" under "Toliara") is left out
    if (Utility.notBlank(specimen.getAdm2()) && !SpecimenShow.adm2Repeats(specimen.getAdm1(), specimen.getAdm2())) out.println("<ul><li><b>Adm2: </b></li><li>" + Html.esc(specimen.getAdm2()) + "</a></li></ul>");
 
+   // a missing coordinate is read as 0: 0 and 0 together is no point (as on the locality and collection pages)
+   boolean noCoordinates = specimen.getDecimalLatitude() == 0 && specimen.getDecimalLongitude() == 0;
    if (Utility.displayEmptyOrNotBlank(specimen.getLocLatitude()) 
        && Utility.displayEmptyOrNotBlank(specimen.getLocLongitude()) ) { %>
-    <ul><li><b>Latitude: </b></li><li><bean:write name="specimen" property="locLatitude"/></li></ul>
+    <ul><li><b>Latitude: </b></li><li><%= noCoordinates ? "" : Html.esc(specimen.getLocLatitude()) %></li></ul>
  
-    <ul><li><b>Longitude: </b></li><li><bean:write name="specimen" property="locLongitude"/></li></ul>
+    <ul><li><b>Longitude: </b></li><li><%= noCoordinates ? "" : Html.esc(specimen.getLocLongitude()) %></li></ul>
 <% } %>
 
 <%
@@ -641,7 +643,7 @@ if (LoginMgr.isAdmin(request)) {
    String amissEmail = AntwebUtil.getAdminEmail();
    if (specimen != null && specimen.getGroup() != null) amissEmail = specimen.getGroup().getAdminEmail();  
 %>
-<a id="amiss-email" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, specimen == null || specimen.getCode() == null ? null : "specimen " + specimen.getCode().toUpperCase() + ", " + specimen.getPrettyName(), specimen == null || specimen.getCode() == null ? thePage : AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase())) %>">See something amiss? Send us an email.</a>
+<a id="amiss-report" class="amiss-report" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, specimen == null || specimen.getCode() == null ? null : "specimen " + specimen.getCode().toUpperCase() + ", " + specimen.getPrettyName(), specimen == null || specimen.getCode() == null ? thePage : AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase())) %>">See something amiss? Let us know.</a>
 
 </div>
 

@@ -65,6 +65,14 @@ public class MapCountsTest extends TestCase {
     }
 
     /** No specimen has a locality: no second line. */
+    /** D-NUM-11, used by the map page of one specimen (D-753): an exact 0 in either of the two is no coordinates. */
+    public void testLocated() {
+        assertTrue(MapCounts.located(47.5f, -18.9f));
+        assertFalse(MapCounts.located(0f, 0f));
+        assertFalse(MapCounts.located(47.5f, 0f));
+        assertFalse(MapCounts.located(0f, -18.9f));
+    }
+
     public void testNoLocality() {
         MapCounts c = new MapCounts();
         c.add(null, null, null, null, 1f, 1f);

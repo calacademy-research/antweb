@@ -110,6 +110,12 @@ public final class SearchLinks {
         return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE;
     }
 
+    /** The way back from withRedFlagged ("Red-flagged specimens shown: hide them."; review of #557, 29 Dec 2026). */
+    public static String withoutRedFlagged(String query) {
+        String rest = without(query, Set.of("redFlagOption", "page"), false);
+        return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE;
+    }
+
     /**
      * The same search and view with the red-flagged specimens alone (the line's second link, 27 Dec 2026: "show them"
      * leads to thousands of specimens without a way to the three): the option "Only red-flagged" of the search form.
