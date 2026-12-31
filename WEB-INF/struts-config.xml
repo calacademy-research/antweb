@@ -599,6 +599,13 @@ We would like to remove getChildImages.  Not needed now in the new UI
           <forward name="success" path="/curate/nameUpdates.jsp"/>
       </action>
 
+      <!-- Dates of 1905 that may be a year, with the mark "Checked, right" (curators their group, admins pick one; D-742). -->
+      <action path="/datesToCheck"
+              type="org.calacademy.antweb.curate.DatesToCheckAction"
+              scope="request">
+          <forward name="success" path="/curate/datesToCheck.jsp"/>
+      </action>
+
       <!-- Red-flagged specimens and why, list and download (curators their group, admins all; RedFlagsAction, 2026-11-30). -->
       <action path="/redFlags"
               type="org.calacademy.antweb.curate.RedFlagsAction"

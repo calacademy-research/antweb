@@ -837,6 +837,10 @@ public class MessageMgr {
           sec.listHref = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&country=null&groupName="
               + (groupName == null ? "" : HttpUtil.encode(groupName));
         }
+        // the page where the curator marks a date "Checked, right" (D-742)
+        if (dateMadeFromYear.equals(test.getKey()) && test.getGroup() != null) {
+          sec.listHref = AntwebProps.getDomainApp() + "/datesToCheck.do?groupId=" + test.getGroup().getId();
+        }
         test.addRows(sec);
         sections.add(sec);
       }

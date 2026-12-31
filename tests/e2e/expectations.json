@@ -48,6 +48,7 @@
   "/feedback": "login",
   "/dataExtract": "login",
   "/dataExtractFile": "login",
+  "/datesToCheck": "login",
   "/dbStatus": "login",
   "/defaultSpecimen": "login",
   "/deleteImages": "login",

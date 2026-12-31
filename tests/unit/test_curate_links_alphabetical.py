@@ -47,6 +47,7 @@ HREFS_BEFORE = {
         '<%= AntwebProps.getDomainApp() %>/validateSpeciesList.do',
         '<%= domainApp %>/countCheck.do',
         '<%= domainApp %>/curatorFiles.do',
+        '<%= domainApp %>/datesToCheck.do',   # dates of 1905 to check (29 Dec 2026, D-742)
         '<%= domainApp %>/documentation.do',
         '<%= domainApp %>/feedback.do',   # a curator's reports of something amiss (29 Dec 2026, D-743)
         '<%= domainApp %>/genusConceptRules.do',
@@ -94,7 +95,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/viewLogins.do',
     ],
 }
-LINKS_BEFORE = 48
+LINKS_BEFORE = 49
 
 
 def _code(path):
