@@ -45,6 +45,7 @@ address,family
 /dailyUpdate,admin
 /dataExtract,admin
 /dataExtractFile,no page
+/datesToCheck,curator
 /dbStatus,admin
 /defaultSpecimen,no page
 /deleteImages,no page
