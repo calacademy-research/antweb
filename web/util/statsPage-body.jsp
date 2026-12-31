@@ -21,7 +21,7 @@
 
 <div id="page_contents">
 <%-- stats_page: the tables' row labels are left-aligned by antweb.css (#stats_page table td:first-child), 2026-12-21 --%>
-<div id="stats_page">
+<div id="stats_page" class="aw-say-scroll">
 <br>
 <h1> AntWeb Statistics</h1>
 <% java.util.Date statsCountedAt = (java.util.Date) request.getAttribute("statsCountedAt"); %>

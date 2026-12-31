@@ -123,20 +123,6 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
     print("B54: the search's species list leaves out names not identified to genus and says how many specimens they have.")
 
 
-def main():
-    test_by_taxon_header_after_preparation()
-    test_locality_lists_each_collection_once()
-    test_locality_leaves_red_flagged_specimens_out()
-    test_collection_leaves_red_flagged_specimens_out()
-    test_collection_species_are_identified_to_genus()
-    test_map_preparation_reads_decimal_coordinates()
-    test_search_species_list_leaves_out_names_not_identified_to_genus()
-
-
-if __name__ == "__main__":
-    main()
-
-
 def _e2e_function(name):
     """A helper of tests/e2e/test_numbers_search.py, taken from its source (the module itself needs a server)."""
     import ast
@@ -165,3 +151,18 @@ def test_row_number_of_a_row_added_from_specimens_is_not_its_global_number():
     jsp = read("web/taxonReportBody.jsp")
     assert 'title="Not on the list: from specimens collected here"><%= addedCount %>' in jsp, \
         "the added row's place cell changed: check _row_number of tests/e2e/test_numbers_search.py against it"
+
+
+def main():
+    test_by_taxon_header_after_preparation()
+    test_locality_lists_each_collection_once()
+    test_locality_leaves_red_flagged_specimens_out()
+    test_collection_leaves_red_flagged_specimens_out()
+    test_collection_species_are_identified_to_genus()
+    test_map_preparation_reads_decimal_coordinates()
+    test_search_species_list_leaves_out_names_not_identified_to_genus()
+    test_row_number_of_a_row_added_from_specimens_is_not_its_global_number()   # was left out of this list (#558)
+
+
+if __name__ == "__main__":
+    main()

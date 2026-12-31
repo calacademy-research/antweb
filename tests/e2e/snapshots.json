@@ -88,7 +88,7 @@
   "status": 200,
   "table_rows": 10,
   "taxon_links": 1,
-  "text_length": 7262,
+  "text_length": 8011,
   "title": "BioRegions - AntWeb"
  },
  "/browse.do?name=formicidae&rank=family&project=allantwebants": {
@@ -141,7 +141,7 @@
   "status": 200,
   "table_rows": 329,
   "taxon_links": 1,
-  "text_length": 14172,
+  "text_length": 20605,
   "title": "Countries - AntWeb"
  },
  "/country.do?name=Comoros": {
@@ -379,7 +379,7 @@
   "status": 200,
   "table_rows": 34,
   "taxon_links": 1,
-  "text_length": 9963,
+  "text_length": 11554,
   "title": "Museums - AntWeb"
  },
  "/project.do?name=fossilants": {
