@@ -53,19 +53,16 @@ Overview, lists and images of a place, museum, project or bioregion, and the lis
 
 | Address | Page | Access | Names | Fourth image | Shot, Caste | Edit page | Cite this page | Feedback | See something amiss | Parts for curators |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `/adm1.do` | `adm1.jsp`, `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/adm1.do` | `adm1s.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/adm1s.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/adm1.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/adm1s.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/basel.do` |  | public |  |  |  |  |  |  |  |  |
 | `/berlin.do` |  | public |  |  |  |  |  |  |  |  |
-| `/bioregion.do` | `bioregion.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/bioregion.do` | `bioregions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/bioregion.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/bioregionCountryList.do` |  | public |  |  |  |  | yes | yes | yes |  |
-| `/bioregions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/bioregions.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/copenhagen.do` |  | public |  |  |  |  |  |  |  |  |
-| `/countries.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/country.do` | `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/country.do` | `countries.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/countries.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/country.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/countryAdm1List.do` | `reports/countryAdm1List.jsp` | public |  |  |  |  | yes | yes | yes |  |
 | `/countryAdm1List.do` | `reports/countryAdm1Data.jsp` | public |  |  |  |  |  |  |  |  |
 | `/endemic.do` |  | public |  |  |  |  | yes | yes | yes |  |
@@ -73,23 +70,18 @@ Overview, lists and images of a place, museum, project or bioregion, and the lis
 | `/genoa.do` |  | public |  |  |  |  |  |  |  |  |
 | `/geolocale.do` |  | partial |  |  |  |  |  |  |  |  |
 | `/introduced.do` |  | public |  |  |  |  | yes | yes | yes |  |
-| `/island.do` | `country.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/island.do` | `countries.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/museum.do` | `museum.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/museum.do` | `museums.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/museums.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
+| `/island.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/museum.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/museums.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
 | `/oxford.do` |  | public |  |  |  |  |  |  |  |  |
 | `/place.do` |  | public |  |  |  |  |  |  |  |  |
-| `/project.do` | `project.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/project.do` | `projects.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/projects.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/region.do` | `region.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/region.do` | `regions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/regions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/subregion.do` | `subregion.jsp` | partial |  |  |  | yes | yes | yes | yes | page has the switch |
-| `/subregion.do` | `subregions.jsp` | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/subregions.do` |  | partial |  |  |  |  | yes | yes | yes | no switch |
-| `/taxonomicPage.do` |  | partial | yes | yes | yes |  | yes | yes | yes | no switch |
+| `/project.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/projects.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/region.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/regions.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/subregion.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/subregions.do` |  | partial |  |  |  | yes | yes | yes | yes | page has the switch |
+| `/taxonomicPage.do` |  | partial | yes | yes | yes | yes | yes | yes | yes | page has the switch |
 | `/worldants.do` |  | public |  |  |  |  |  |  |  |  |
 
 No page of this family has: Tool buttons.
@@ -100,9 +92,9 @@ One specimen, its images, one image.
 
 | Address | Page | Access | Edit page | Cite this page | Feedback | See something amiss | Parts for curators |
 |---|---|---|---|---|---|---|---|
-| `/bigPicture.do` |  | no check found |  | yes | yes | yes | no switch |
-| `/bigpicture.do` |  | no check found |  | yes | yes | yes | no switch |
-| `/pictureLike.do` |  | logged-in |  | yes | yes | yes | no switch |
+| `/bigPicture.do` |  | no check found | yes | yes | yes | yes | page has the switch |
+| `/bigpicture.do` |  | no check found | yes | yes | yes | yes | page has the switch |
+| `/pictureLike.do` |  | logged-in | yes | yes | yes | yes | page has the switch |
 | `/specimen.do` |  | partial | yes | yes | yes | yes | page has the switch |
 | `/specimenImages.do` |  | partial |  | yes | yes | yes | no switch |
 | `/specimenimages.do` |  | partial |  | yes | yes | yes | no switch |
