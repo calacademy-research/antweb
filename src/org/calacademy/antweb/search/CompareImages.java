@@ -898,6 +898,49 @@ public final class CompareImages {
         return counts;
     }
 
+    /** The numbers on the switch of a view opened from a list of names (D-747): of these imaged names (imagedByNameSql,
+     *  in every choice) those the list has in each choice. */
+    public static Map<String, Integer> listedCounts(List<String[]> rows, Map<String, java.util.Set<String>> listed) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        for (String[] r : speciesWithImages(rows)) imaged.add(low(r[4]));
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Map.Entry<String, java.util.Set<String>> choice : listed.entrySet()) {
+            int n = 0;
+            for (String name : choice.getValue()) if (imaged.contains(low(name))) ++n;
+            counts.put(choice.getKey(), n);
+        }
+        return counts;
+    }
+
+    private String listedName = null;
+    private int listedTaxa = 0;
+    private boolean listedAnywhere = true;
+    private List<String> listedWithoutImages = new ArrayList<>();
+
+    /** The list the view was opened from: its place, its names in the choice shown, the imaged names, and whether the
+     *  images are looked for in all of AntWeb. The names without an image are kept for the page. */
+    public void setListed(String name, java.util.Collection<String> names, List<String[]> imagedRows, boolean anywhere) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        for (String[] r : speciesWithImages(imagedRows)) imaged.add(low(r[4]));
+        listedName = name;
+        listedTaxa = names.size();
+        listedAnywhere = anywhere;
+        listedWithoutImages = new ArrayList<>();
+        for (String n : names) if (!imaged.contains(low(n))) listedWithoutImages.add(n);
+        java.util.Collections.sort(listedWithoutImages);
+    }
+
+    /** The place, museum, bioregion or project whose list the view was opened from; null for a search. */
+    public String getListedName() { return listedName; }
+
+    /** The taxa of that list in the choice shown, with an image or not. */
+    public int getListedTaxa() { return listedTaxa; }
+
+    /** The taxon names of that list without an image, sorted: in all of AntWeb (isListedAnywhere), or from the place. */
+    public List<String> getListedWithoutImages() { return listedWithoutImages; }
+
+    public boolean isListedAnywhere() { return listedAnywhere; }
+
     private String namesChoice = null;
     private Map<String, Integer> namesCounts = null;
 

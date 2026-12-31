@@ -406,6 +406,31 @@ public final class ResultCounts {
         return "The specimen records of this search as a tab-delimited file" + (cap > 0 && total < 0 ? " (up to " + n(cap) + ")" : "") + ".";
     }
 
+    /** Names of taxa without images said on the page, at most; more are counted. */
+    static final int MAX_LISTED_NAMES = 20;
+
+    /**
+     * The list of names a view of images was opened from, and what became of its taxa without images (D-746, D-747;
+     * the words of D-751): "Species list of Réunion · Curated · 59 taxa. 2 have no images in AntWeb: Ponera petila,
+     * Carebara fas01."; with images of the place only: "20 have no images from Réunion: ...". Plain text.
+     */
+    public static String listed(CompareImages compare) {
+        String choice = org.calacademy.antweb.StatusSet.choiceLabel(compare.getNamesChoice(), "species");   // the word on the switch Names
+        return listed(compare.getListedName(), choice, compare.getListedTaxa(), compare.getListedWithoutImages(), compare.isListedAnywhere());
+    }
+
+    static String listed(String place, String choice, int taxa, java.util.List<String> without, boolean anywhere) {
+        StringBuilder b = new StringBuilder("Species list of ").append(place).append(DOT).append(choice).append(DOT)
+            .append(n(taxa)).append(taxa == 1 ? " taxon." : " taxa.");
+        if (without.isEmpty()) return b.toString();
+        b.append(" ").append(n(without.size())).append(without.size() == 1 ? " has" : " have").append(" no images ")
+            .append(anywhere ? "in AntWeb" : "from " + place);
+        for (int i = 0; i < without.size() && i < MAX_LISTED_NAMES; i++)
+            b.append(i == 0 ? ": " : ", ").append(org.calacademy.antweb.Taxon.getPrettyTaxonName(without.get(i)));
+        if (without.size() > MAX_LISTED_NAMES) b.append(" and ").append(n(without.size() - MAX_LISTED_NAMES)).append(" more");
+        return b.append(".").toString();
+    }
+
     /** "None of these 4,565 specimens has images."; one: "The 1 specimen of this search has no images." */
     public static String noImages(int specimens) {
         if (specimens <= 0) return NO_SPECIMENS;

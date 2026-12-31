@@ -87,8 +87,8 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
   a specimen, a curator's entry or a literature record there; inventories add up upward (checked: Madagascar to Malagasy);
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
-  inventory staying in the inventory (today View images and Field guide of a place open a specimen search, so a listed taxon
-  without a local specimen drops out: Réunion, inventory 59 taxa, View images 58); the Names setting on every view of a search
+  inventory staying in the inventory (View images and Compare images of a place, museum, bioregion or project do since D-747's
+  first part; Field guide of a place, Map and Download do not); the Names setting on every view of a search
   (today the Species list, Map and Specimens of a search ignore it: 64 taxa); the inventory restriction as its own part of the
   address; "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
   Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
@@ -725,7 +725,7 @@ section 1). Label images still show on the specimen page and in View images when
 
 ### D-IMG-7 Images from anywhere
 
-> Changed by D-SYS-1 (D-747), not yet built: opened from an inventory, View images and Compare images will take the taxa of the inventory (a listed taxon without a local specimen included) and offer "All AntWeb / <scope> only". Until built, this definition describes the pages.
+> Changed by D-SYS-1 (D-747). Built: opened from the page or list of a place, museum, bioregion or project, View images and Compare images take the taxa of its list in the Names setting (`search.Inventory`, address part `inventory=`), a listed taxon without a local specimen included, and a line names the list, its taxa and those without images. Not yet built: the same for Field guide, a row for a taxon without images, and the choice named "<scope> only" (it reads "This search").
 
 Decisions: D-593 (View images: the default From of each view) ([decisions.md](decisions.md)).
 
