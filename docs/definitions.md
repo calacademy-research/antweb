@@ -91,7 +91,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   without a local specimen drops out: Réunion, inventory 59 taxa, View images 58); the Names setting on every view of a search
   (today the Species list, Map and Specimens of a search ignore it: 64 taxa); the inventory restriction as its own part of the
   address; "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
-  Download specimens; the map accounting; the words of D-753.
+  Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
   images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
   view and every search view reads (D-746).

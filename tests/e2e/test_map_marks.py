@@ -61,6 +61,8 @@ def test_a_specimen_without_coordinates_says_so_in_the_words_of_d753():
     page = r.text
     assert "has no map point" not in page
     line = re.search(r'<p id="no_map_point">([^<]*)</p>', page)
+    drawn = re.search(r"var draw = function \(\) \{\s*[A-Za-z]", page)   # googleMapInclude.jsp with a map to draw
+    assert line or drawn, "the map page of casent0172015 has neither a map nor the sentence (the empty page of #557)"
     if line:
         assert line.group(1) in ("No geographic coordinates recorded in AntWeb.",
                                  "This specimen has coordinates but is not shown on a map."), line.group(1)
