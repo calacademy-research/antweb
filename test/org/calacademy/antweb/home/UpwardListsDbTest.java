@@ -37,9 +37,8 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.*;
  * lists of the state, the country, the subregion and the region; a curator's entry for a country goes up to its
  * subregion and region; every name of a bioregion's list is on the AntWeb-wide (global) list. Run on the code of the
  * daily update and of the Species List Tool, against the NumbersTestDb database.
- *
- * Not covered, because it does not hold today: a curator's entry for a STATE stays on the state's list
- * (GeolocaleTaxonDb.insert goes up from countries and subregions, not from adm1). See D-749, "Applied".
+ * Since 31 Dec 2026 a curator's entry for a state goes up too, and a curator's entry is kept beside a specimen
+ * (CuratorEntryKept, D-754).
  */
 public class UpwardListsDbTest extends TestCase {
 
@@ -144,6 +143,63 @@ public class UpwardListsDbTest extends TestCase {
             assertNull("never down to a state, day " + day, source(ATSINANANA, MORPHO));
             db.generateGeolocaleTaxaFromSpecimens();
         }
+    }
+
+    /** D-749, Brian Fisher 31 Dec 2026: a curator's entry for a state reaches the country and the lists above it. */
+    public void testACuratorsEntryForAStateGoesUp() throws Exception {
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        for (int day = 0; day < 2; day++) {
+            assertEquals("state, day " + day, "speciesListTool", source(ATSINANANA, MORPHO));
+            assertEquals("country, day " + day, "proxyspeciesListTool", source(MADAGASCAR, MORPHO));
+            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
+            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, MORPHO));
+            db.generateGeolocaleTaxaFromSpecimens();
+        }
+    }
+
+    /** The entries made before 31 Dec 2026 stand on the state's list alone: the daily update passes them up. */
+    public void testAnOlderEntryForAStateIsPassedUpByTheDailyUpdate() throws Exception {
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
+        assertNull("before", source(MADAGASCAR, MORPHO));
+        new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
+        assertEquals("state", "curator", source(ATSINANANA, MORPHO));
+        assertEquals("country", "proxycurator", source(MADAGASCAR, MORPHO));
+        assertEquals("region", "proxycurator", source(AFRICA, MORPHO));
+    }
+
+    /** A name in dispute on the country's list (a curator removed it there) is not passed up from a state. */
+    public void testAStateEntryIsNotPassedUpOverARemovalOnTheCountry() throws Exception {
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
+        exec("insert into geolocale_taxon_dispute (geolocale_id, taxon_name, source) values (" + MADAGASCAR + ", '" + MORPHO + "', 'curator')");
+        new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
+        assertNull("country", source(MADAGASCAR, MORPHO));
+    }
+
+    /**
+     * D-754, Brian Fisher 31 Dec 2026: a curator's entry of a valid species is kept beside a specimen. While the
+     * specimen is there the list says "specimen"; when the specimen goes, the curator's entry is still there; when
+     * the curator removes the name, it is gone.
+     */
+    public void testACuratorsEntryOfAValidSpeciesOutlivesItsSpecimen() throws Exception {
+        org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
+        exec("delete from geolocale_taxon_kept");
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
+        assertEquals("entered", "speciesListTool", source(MADAGASCAR, STATE));
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("with a specimen, day 1", "specimen", source(MADAGASCAR, STATE));
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("with a specimen, day 2", "specimen", source(MADAGASCAR, STATE));
+        exec("delete from specimen where code = 'upstate1'");   // red-flagged, renamed or removed: no row from it
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("the specimen is gone", "speciesListTool", source(MADAGASCAR, STATE));
+        assertNull("the state had no curator's entry", source(ATSINANANA, STATE));
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("the day after", "speciesListTool", source(MADAGASCAR, STATE));
+        db.delete(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE);   // the curator removes the name
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertNull("removed by the curator", source(MADAGASCAR, STATE));
     }
 
     public void testEveryNameOfABioregionIsOnTheGlobalList() throws Exception {

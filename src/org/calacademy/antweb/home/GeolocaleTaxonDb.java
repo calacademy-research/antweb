@@ -202,8 +202,13 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
 
 	      if (!source.contains(TaxonSet.PROXY)) source = TaxonSet.PROXY + source;
 	
-		  if (!"adm1".equals(geolocale.getGeorank()) && !"region".equals(geolocale.getGeorank())) {
-			Geolocale parentGeolocale = GeolocaleMgr.getGeolocale(geolocale.getParent());
+		  // Lists add up upward (D-749). A state's specimen reaches its country by the country's own row of the daily
+		  // update; a curator's entry for a state has no such row, so it goes up here (Brian Fisher, 31 Dec 2026).
+		  boolean stateEntryOfACurator = "adm1".equals(geolocale.getGeorank()) && CuratorEntryKept.isCuratorsOwn(source.startsWith(TaxonSet.PROXY) ? source.substring(TaxonSet.PROXY.length()) : source);
+		  if (stateEntryOfACurator || (!"adm1".equals(geolocale.getGeorank()) && !"region".equals(geolocale.getGeorank()))) {
+			// The parent of a state is a country: found among the countries, since a state can have the name of a region
+			Geolocale parentGeolocale = stateEntryOfACurator ? GeolocaleMgr.getCountry(geolocale.getParent())
+			    : GeolocaleMgr.getGeolocale(geolocale.getParent());
 			if (parentGeolocale == null) {
 			  s_log.debug("insert() parent is null for parent:" + geolocale.getName() + "!");
 			  return insertCount;
@@ -316,6 +321,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
           + "   and taxon_name = " + DBUtil.sqlLiteral(taxonName);
         //A.log("removeFromTaxonSet() 1 delete:" + delete);
         c = stmt1.executeUpdate(delete);
+        CuratorEntryKept.forget(getConnection(), geolocaleId, taxonName);   // removed by a curator: not put back (D-754)
 
         // if taxon is in no other geolocale
         // and has no specimens!? then delete the taxon outright, and the allantweb
@@ -412,6 +418,8 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
 		TaxonSet taxonSet = get(geolocale.getId(), taxonName);
 		if (taxonSet != null) {
             if (Source.aTrumpsB(source, taxonSet.getSource())) {
+              // The curator's entry is kept beside the stronger source (CuratorEntryKept, D-754)
+              CuratorEntryKept.keep(getConnection(), geolocale.getId(), taxonName, taxonSet.getSource(), source);
               update(geolocale, taxonName, source);  
             }
             return 0;
@@ -462,6 +470,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
         if (!source.equals(taxonSet.getSource())) {
           if (Source.aTrumpsB(source, taxonSet.getSource())) {
             s_log.debug("setTaxonSet() calling updateItem (SHOULD BE RECURSIVE?) with geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " source:" + source);
+            CuratorEntryKept.keep(getConnection(), geolocaleId, taxonName, taxonSet.getSource(), source);   // D-754
             c = updateItem(geolocaleId, taxonName, source); // *** SHOULD BE RECURSIVE.
           }
         }
@@ -684,6 +693,13 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
 
         deleteTotal = deleteGeolocaleTaxaFromSpecimens();
         deleteMorphoStr += deleteUncuratedMorphosWithoutSpecimen();
+        // Before the rows from specimens come back: a curator's entry that had become a specimen's row is a curator's
+        // again, whether or not the specimen is still there (D-754); and a curator's entry for a state is on its
+        // country's list (D-749). The rows from specimens then take their places over them as before.
+        clearQueryGovernors();   // what an earlier run on this object remembered as "already inserted" was deleted above
+        int restored = restoreKeptCuratorEntries();
+        int passedUp = passUpCuratorEntriesOfStates();
+        deleteMorphoStr += "curatorEntriesRestored:" + restored + " stateEntriesPassedUp:" + passedUp + " ";
         insertTotal = insertGeolocaleTaxaFromSpecimens();
 
         new UtilDb(getConnection()).deleteFrom("geolocale_taxon", "where (geolocale_id, taxon_name) in (select geolocale_id, taxon_name from geolocale_taxon_dispute)");
@@ -691,6 +707,59 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
       return "deleteTotal:" + deleteTotal + " insertTotal:" + insertTotal + " " + deleteMorphoStr;
 	}
 		
+    /**
+     * Puts back every kept curator's entry whose row is gone (CuratorEntryKept), with the rows above it as when the
+     * curator entered it (insert). Returns the number put back.
+     */
+    public int restoreKeptCuratorEntries() throws SQLException {
+        int count = 0;
+        for (CuratorEntryKept.Entry entry : CuratorEntryKept.missing(getConnection())) {
+            Geolocale geolocale = GeolocaleMgr.getGeolocale(entry.geolocaleId);
+            if (geolocale == null) continue;   // a place no longer in use
+            insert(geolocale, entry.taxonName, entry.source);
+            ++count;
+        }
+        if (count > 0) s_log.info("restoreKeptCuratorEntries() put back:" + count);
+        return count;
+    }
+
+    /**
+     * A curator's own entry on the list of a state that is not on the country's list is put there, as insert does
+     * for a new one since 31 Dec 2026 (D-749): the entries made before that, and any whose row above was removed.
+     * Returns the number of state entries passed up.
+     */
+    public int passUpCuratorEntriesOfStates() throws SQLException {
+        java.util.List<Object[]> rows = new ArrayList<>();
+        String query = "select gt.geolocale_id, gt.taxon_name, gt.source from geolocale_taxon gt"
+            + " join geolocale a on a.id = gt.geolocale_id and a.georank = 'adm1'"
+            + " join geolocale c on c.name = a.parent and c.georank = 'country'"
+            + " left join geolocale_taxon up on up.geolocale_id = c.id and up.taxon_name = gt.taxon_name"
+            + " left join geolocale_taxon_dispute d on d.geolocale_id = c.id and d.taxon_name = gt.taxon_name"
+            + " where gt.source in ('curator', 'speciesList', 'speciesListTool', 'speciesListUpload')"
+            + " and up.taxon_name is null and d.taxon_name is null order by gt.geolocale_id, gt.taxon_name";
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = DBUtil.getStatement(getConnection(), "passUpCuratorEntriesOfStates()");
+            rset = stmt.executeQuery(query);
+            while (rset.next()) rows.add(new Object[] {rset.getInt(1), rset.getString(2), rset.getString(3)});
+        } finally {
+            DBUtil.close(stmt, rset, "this", "passUpCuratorEntriesOfStates()");
+        }
+        int count = 0;
+        for (Object[] row : rows) {
+            Geolocale state = GeolocaleMgr.getGeolocale((Integer) row[0]);
+            if (state == null) continue;
+            Geolocale country = GeolocaleMgr.getCountry(state.getParent());
+            if (country == null) continue;
+            String source = (String) row[2];
+            insert(country, (String) row[1], source.contains(TaxonSet.PROXY) ? source : TaxonSet.PROXY + source);
+            ++count;
+        }
+        if (count > 0) s_log.info("passUpCuratorEntriesOfStates() passed up:" + count);
+        return count;
+    }
+
     private int deleteSource(String source) throws SQLException {
         String dml = null;
         Statement stmt = null;
