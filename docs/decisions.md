@@ -114,8 +114,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (31)
+### images (33)
 
+- D-747 · 2026-12-30 · current · Tools opened from an inventory stay in the inventory; images are the representative ones from all of AntWeb by default, with a choice to limit them to the scope...
+- D-740 · 2026-12-29 · current · A logged-in curator no longer sees "Pick" under every specimen: a button "Pick images" stands beside Fourth image, off when the page opens...
 - D-736 · 2026-12-28 · current · Imaging progress keeps counting red-flagged specimens in "Unimaged but with specimens" and "At CASC": they can still be photographed.
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
@@ -181,8 +183,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (121)
+### places (122)
 
+- D-749 · 2026-12-30 · current · A curated morphospecies is recognized for all of AntWeb (D-SP-4 kept); its place on a list needs evidence there; inventories add up upward...
 - D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
 - D-734 · 2026-12-28 · current · Madagascar's page text: today's numbers, endemism of the native species, and 485 curated morphospecies "many of which may be undescribed species", no estimate.
 - D-733 · 2026-12-28 · current · Places given by a program: correct only what is shown to be wrong; keep detail that refines a label; exact type localities are added from AntCat, from a list seen first.
@@ -306,8 +309,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (111)
+### search (113)
 
+- D-748 · 2026-12-30 · current · Names on every search view, Curated included in every search; a free search opens with All specimen names; an inventory restriction is a separate operation...
 - D-739 · 2026-12-29 · current · The button "Overview of all species" stays and opens the Images tab of the taxon; the old address is redirected there...
 - D-738 · 2026-12-29 · current · On View images and Compare images the switch Names is labelled "Names (taxa with images):"; its numbers count only the taxa that have an image...
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
@@ -419,10 +423,12 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-497 · 2026-12-21 · replaced by D-739 · Remove the old Compare Selected tool ("Overview of all species") from taxon pages; one name: "Compare images".
 - D-470 · 2026-12-18 · replaced by D-609 · Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download;...
 - D-509 · 2026-12-21 · replaced by D-607 · Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question...
+- D-750 · 2026-12-30 · replaced by D-749 · A specimen of a regionally curated taxon from an area whose own curated list lacks it is shown and marked "Not on <area>'s curated list"; absence from a list is never a red flag...
 
 
-### lists (50)
+### lists (54)
 
+- D-746 · 2026-12-30 · current · AntWeb has taxon inventories and specimen searches; taxon membership, specimen evidence and image source are independent (D-SYS-1)...
 - D-093 · 2026-10-27 · current · Introduced and endemic lists hold no synonyms (AW5); worker is used when no caste is chosen (AW17);...
 - D-103 · 2026-10-28 · current · A specimen counts at each rank it is identified to, and no further; Species = valid + morphospecies only;...
 - D-104 · 2026-10-28 · current · Species / subspecies = valid + morphotaxon only (not indet, unidentifiable, unrecognized). Valid species =...
@@ -472,6 +478,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-523 · 2026-12-22 · current · Ticking does not move the rows; "3 ticked" with "Clear ticks"; "Download this table" for the table,...
 - D-552 · 2026-12-23 · current · "Download this table" stays open to visitors.
 - D-666 · 2026-12-24 · current · California is closed, no repair. The 733 specimens that California's species list leaves out...
+- D-754 · 2026-12-30 · current · A red-flagged specimen alone does not put a taxon on a place's list; a curator's entry or a literature record still does...
+- D-752 · 2026-12-30 · for later · For later: a curator retrieves the differences between an inventory and its specimens by clicking a count...
+- D-755 · 2026-12-30 · for later · The recognition of a morphospecies belongs to the morphospecies, not to one list entry; three curator actions with three effects; test the removal of the last entry first...
 - D-122 · 2026-10-29 · replaced by D-136 · Species lists default to all counted statuses, so the header equals the Species number; the status choice...
 
 ### downloads and access (26)
@@ -553,8 +562,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (74)
+### uploads (75)
 
+- D-742 · 2026-12-29 · current · A date of 1905 that a curator has checked and found right is marked "Checked, right" and not listed again unless the date changes (revises D-690)...
 - D-735 · 2026-12-28 · current · Public upload reports stay as they are; one change: the section of damaged text shows the damaged place, not the whole value.
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -631,8 +641,13 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (96)
+### design (101)
 
+- D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
+- D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
+- D-745 · 2026-12-29 · current · Curator and administrator tools are behind two switches only, Edit page and Pick images; Delete, Edit Species List and administrative notes are shown with Edit page, permissions unchanged...
+- D-744 · 2026-12-29 · current · No pie charts: the lists of places show bars of their table, as the place pages do...
+- D-743 · 2026-12-29 · current · "See something amiss? Let us know." opens the feedback form on every page; the report is kept on AntWeb with the upload group of its record and the curator who got the old email is told automatically...
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
 - D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
 - D-727 · 2026-12-27 · current · Words of museum and place pages: they describe the collection; counts are holdings recorded in AntWeb.
@@ -712,7 +727,6 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-443 · 2026-12-09 · current · "AntWeb" (never "Antweb"); "All AntWeb" for the default view.
 - D-464 · 2026-12-17 · current · Distribution outliers: the country plays no part; a record far from the species' other records is...
 - D-465 · 2026-12-17 · current · Administrators get one list of all flagged records with filters and a download; curators the same for...
-- D-468 · 2026-12-17 · current · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
 - D-498 · 2026-12-21 · current · Header search box: bioregions are added; museums and projects stay out (they have menus).
 - D-513 · 2026-12-21 · current · Drop the link to the Bolton catalogue.
 - D-515 · 2026-12-21 · current · AntCat's terms "Protonym" and "Current valid name"; never invented wording such as "filed under".
@@ -729,6 +743,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
+- D-468 · 2026-12-17 · replaced by D-743 · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
+
 
 ### releases (18)
 
@@ -752,8 +768,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
-### how we work (82)
+### how we work (83)
 
+- D-741 · 2026-12-29 · current · The code review of a pull request may be sent at full price, at once, when a change already waits on staging; the half-price queue stays the default...
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-004 · 2026-10-12 · current · AntCat has no active maintainers; AntCat work is done in-house like AntWeb.
@@ -4441,7 +4458,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the page's address.
 - **Brian's words:** | notes 12-17
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** replaced by D-743
 - **Applied:** not recorded.
 
 ### D-469 · 2026-12-17 · how we work
@@ -6407,7 +6424,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** View images and Compare images have the switch Names of the lists, with the number of species with images on each button: "Valid 1 | Curated 17 | All specimen names 32". They open with the choice of the page they were opened from; a search of its own opens with All specimen names. The same switch, in the same place, is to come on the other views of a search (Species list, Map, Field guide).
 - **Brian's words:** 04:17 "we need to think of an elegant solution that allows us a more universal approach: I think what you offered works, if someone will read all the details: we can start with that to see if we can find a simpler approach"; 04:28 "yes; great solution"
 - **Reason:** the Images page of Eburopone said 17 species imaged, the two tools opened from it 32: the page's choice was dropped without a word. A switch needs no sentence to be read.
-- **Status:** current
+- **Status:** current; completed by D-748, which replaces the sentence "They open with the choice of the page they were opened from" by an explicit inventory restriction
 - **Applied:** `web/search/namesSwitch.jsp`, `CompareImages.namesCounts`, `AdvancedSearch.curatedNames` (the rule of the view Curated, D-LST-1); `ImagedSpeciesAgreeDbTest`, `tests/e2e/test_names_switch.py`; class 2; recorded in: chat of 2026-12-27
 
 ### D-716 · 2026-12-27 04:47 · images
@@ -6612,6 +6629,134 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** on 21 Dec he said "remove" for the old tool (D-497); on 23 Dec "Overview of all species stays" was put to him as one of three defaults without saying that it reversed D-497 (D-573); on 27 Dec the new choices went to the Images tab only, and the button kept leading to the older page.
 - **Status:** current; replaces D-497 and the first point of D-573.
 - **Applied:** `web/common/pageToolLinks.jsp`, `BrowseAction`, `TaxonPages.imagesTabOfOldOverview`, `web/tools-body.jsp`; `TaxonPagesTest`, `tests/e2e/test_field_guide_compare.py`, `tests/e2e/test_login_needed.py`; class 2; recorded in: chat of 2026-12-29
+
+### D-740 · 2026-12-29 06:25 · images
+
+- **Decision:** Picking the images of a taxon is not editing its text, so it gets a switch of its own. A button "Pick images" stands in the row beside Fourth image, off when the page opens. Pressed, it reads "Done picking", and only then the links Pick and Unpick appear under each specimen. The same switch on every page that offers Pick (the page inventory names them). Agreed, not built yet.
+- **Brian's words:** "pick is not the same as edit (adding text in a text box) so for that option maybe we need "pick" and not "edit" to pick images"; "add yes to your proposal"
+- **Reason:** a curator who only reads a page saw a Pick link under every specimen; the unified tools give text editing an on and off switch (Edit page) and image picking had none.
+- **Status:** current
+- **Applied:** not built yet; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
+
+### D-741 · 2026-12-29 09:15 · how we work
+
+- **Decision:** The code review of a pull request normally waits in the half-price queue. When a change already waits on staging for its review, the review may be asked at once at full price. The queue stays the default, and a version that has its review is not reviewed again when the full-run label is set.
+- **Brian's words:** "OK" (to: "an option is to send the review at full price when a change is already waiting on staging")
+- **Reason:** on 29 Dec 2026 the queued review of one pull request took two and a half hours and the label then asked for a second review of the same version.
+- **Status:** current
+- **Applied:** pull request "Review at once on request" (#559); class 1; recorded in: chat of 2026-12-29
+
+### D-742 · 2026-12-29 12:27 · uploads
+
+- **Decision:** The note about dates of 1905 (D-690) lists a date until a curator confirms it. Each listed date gets a mark "Checked, right" in the upload report; a date so marked is not listed again unless the date itself changes. One small new table holds the marks. D-690 stands otherwise. With it goes a check sheet of all listed dates of an upload, sorted by how likely each is wrong. Agreed, not built yet.
+- **Brian's words:** "agree this is a better approach: 1. A quick way to check all 117. ... 2. "Checked, right" so it stops repeating. ... That adds one small new table and changes D-690 from "always list" to "list until confirmed"."
+- **Reason:** a curator checked a sample of the 117 dates of the CAS upload and found them right; a note that repeats every day for dates already checked is no longer read.
+- **Status:** current
+- **Applied:** not built yet; recorded with the pull request "See something amiss opens the feedback form"; recorded in: chat of 2026-12-29
+
+### D-743 · 2026-12-29 15:41 · design
+
+- **Decision:** The link reads "See something amiss? Let us know." and opens the feedback form, on every page that had the email link. The report is kept on AntWeb with the page and, for a specimen, a collection or a locality, the upload group of the record, and has a status. The form replaces the mail program, not the routing: the curator who got the old email (the curator of the record's upload group; where there is none, the AntWeb address) is told by email automatically, with the address of the record on the first line, the report, and the reporter's address as the reply address when one was left. Nobody forwards reports by hand. A notice that cannot be sent at once (the limits on email, or no mail) never loses the report: it is kept and sent with the next daily update. Curators see and set the status of the reports of their own upload group and of no other; administrators see all feedback. The upload group is shown in the feedback list.
+- **Brian's words:** "Yes, replace the email link with the feedback form on all pages, but retain the existing email routing logic."; "I do not want to introduce a manual step where someone has to review and forward each submission to the appropriate curator."; "For the link, use "See something amiss? Let us know.""; "Curators should be able to view and resolve feedback associated with their own upload group, but not other groups. Administrators should retain access to all feedback."; "Just make sure rate limits on email notifications do not result in lost feedback."; "I never liked the emails since there was no link in the email and no information to go on"
+- **Reason:** the email link left no record on AntWeb and no status, and its email gave the curator no link to open; a form without the routing would have made the administrator pass every report on.
+- **Status:** current; replaces D-468 for the mechanism (one link for the page stays).
+- **Applied:** `FeedbackReports`, `Feedback` (columns group_id, notified_at), `FeedbackAction`, `web/common/feedbackButton.jsp`, the nine pages with the link, `web/util/feedback-body.jsp`; `FeedbackReportTest`, `FeedbackReportDbTest`, `tests/e2e/test_feedback_reports.py`; class 3 (email to curators, who sees the list); recorded in: chat of 2026-12-29
+
+### D-744 · 2026-12-29 18:13 · design
+
+- **Decision:** AntWeb draws no pie charts. The lists of places (countries, museums, projects, bioregions, regions, subregions, adm1s) show their numbers as the place pages do: bars of the same table, "Specimens by ..." and "Image files by ...", the largest 20 with a way to show all.
+- **Brian's words:** "this still has pie charts and they should have been converted to bar charts - make sure we have no more [pie] charts and make the data presenation uniform, like we do now for countries and adm1 normally"; (18:24) "Proceed with the other agreed changes, including replacing the remaining pie charts."
+- **Reason:** one way of showing the same kind of number on every page; the slices of a pie with many places cannot be read or compared.
+- **Status:** current.
+- **Applied:** `web/overviews-body.jsp` (`PlaceCharts.richness`), `web/chart/pieChart.jsp` and the d3pie script removed; `tests/unit/test_no_pie_charts.py`, `tests/e2e/test_numbers_pages.py`; class 1; recorded in: chat of 2026-12-29
+
+### D-745 · 2026-12-29 18:13 · design
+
+- **Decision:** Curator and administrator tools are behind two switches only, "Edit page" and "Pick images" (D-740). "Edit page" also covers Delete on the image page with its Curator and Admin Information, Edit Species List and the administrators' list of parts on a place's or project's list, and the Admin Note of the lists of places. The permissions of each tool are unchanged and Delete still asks before it deletes. The button is shown only to a viewer who has a tool on that page, and nothing is hidden from a viewer who has no button.
+- **Brian's words:** "I confirm two switches, Edit page and Pick images."; "Include Edit Species List, Delete and administrative notes under Edit page. Retain the existing permissions and require confirmation for deletion."; "The principle is that when you are logged in as an administrator, you should normally see AntWeb as a researcher sees it."
+- **Reason:** a logged-in curator or administrator sees the page a researcher sees and cannot delete or edit by a stray click; tools appear when asked for.
+- **Status:** current; extends D-120 (Edit page) and D-740 (Pick images).
+- **Applied:** `web/common/editToggle.jsp`, `web/common/pickSwitch.jsp`, `web/bigPicture-body.jsp`, `web/taxonomicPage-body.jsp`, `web/overviews-body.jsp`, `web/taxonChildImageSet.jsp`; `tests/unit/test_place_edit_toggle.py`, `tests/unit/test_pick_switch.py`, `tests/e2e/test_list_sources.py`; class 1; recorded in: chat of 2026-12-29
+
+### D-746 · 2026-12-30 10:03 · lists
+
+- **Decision:** AntWeb gives two complementary ways to its data. A taxon inventory is the taxa included in a place, museum, project or taxonomic group under the Names setting; a name can be in it through specimens, published records, classification or a curator. A specimen search is the specimens that match the criteria and the taxa those specimens carry. Three things are independent everywhere: which taxa are included, which specimens are the evidence within the scope, and which images illustrate the taxa. An image from outside the scope never adds a specimen or an occurrence. Every view keeps its selection, scope and filters in an address that reproduces it; a change from an inventory to a search or back is said in words; every view says what it counts; automatic tests compare the identities of taxa and specimens across views and every difference in counts must be explained. The full text is D-SYS-1 in definitions.md.
+- **Brian's words:** "Yes, I agree with establishing the distinction between taxon inventories and specimen searches as a fundamental principle across AntWeb."; "I think we need to distinguish three independent things throughout AntWeb. 1. Which taxa are included in the inventory or search. 2. Which specimens provide the evidence within the selected scope. 3. Which images are used to illustrate those taxa. Changing the source of the images should never change the underlying inventory, specimen evidence or geographic distribution."; "Please record this as the overarching rule and proceed with implementation. Resolve the remaining details using these principles without returning to me for individual page decisions."; (09:30, the start) "we have two systems ... search based tools and a seperate curated based tools ... we need a full comparision of where these two approaches break down and then we need to decide how to navigate these differences"
+- **Reason:** On 30 Dec 2026 Reunion's curated list had 59 taxa, the search opened from it 64 on its Species list and 58 in View images: Plagiolepis mu01 is on the list without a Reunion specimen, and the Names choice was applied by some search views only. The decisions were recorded view by view and no rule said that there are two systems.
+- **Status:** current.
+- **Applied:** not built yet; order of releases: identity comparison as an automatic test; this record; tools of an inventory stay in it (D-747); Names on all search views and the inventory restriction (D-748); headings and renames (D-751); downloads; maps; museums, projects, bioregions and higher taxa, each by its own source of membership; recorded in: chat of 2026-12-30
+
+### D-747 · 2026-12-30 10:03 · images
+
+- **Decision:** View images, Compare images and Field guide opened from an inventory show the taxa of that inventory in its Names setting, a listed taxon without a local specimen included (Reunion, Curated: all 59 with Plagiolepis mu01). The default image is the representative image from all of AntWeb; a choice limits the images to the scope: "All AntWeb / Reunion only" for a country, "This museum", "This project", "This search". The source specimen of an image can be reached from the image. "Only taxa with images" (29 Dec) is independent of the image source: with "Reunion only" and the box unticked a taxon without a local image stays and says so. A map of an inventory keeps the geographic scope and never plots specimens from outside it because a listed taxon occurs elsewhere; it accounts for the taxa without mappable records. Downloads are two: Download taxa (the inventory's taxa, those without specimens included, with the source of each where known) and Download specimens.
+- **Brian's words:** "When I open View images, Compare images or Field guide from the curated species list of Réunion, I expect to retain all 59 taxa, including Plagiolepis mu01. Keep the existing default of representative images from all of AntWeb, with the option to restrict images to the selected place, museum, project or search. Retain the Only taxa with images choice agreed yesterday."; "For maps, retain the selected geographic scope and account for taxa without mappable records. For downloads, distinguish Download taxa from Download specimens. The taxon download should retain inventory records without specimens and their sources where available."
+- **Reason:** the button View images on a place's list opened a specimen search without a word, so a listed taxon without a local specimen dropped out; a poor local photograph must not replace a good representative image by default.
+- **Status:** current; widens D-527 (images from all of AntWeb by default) to museums and projects; the entry points of the Images tab of 29 Dec stand.
+- **Applied:** not built yet; recorded in: chat of 2026-12-30
+
+### D-748 · 2026-12-30 10:09 · search
+
+- **Decision:** Every view of a search has the Names setting and applies it: Valid, Curated and All specimen names, in every search, a free search included. Curated in a search is the valid taxa plus the curated morphospecies (D-749: recognized by a curator on any list) that the matching specimens carry. A free search opens with All specimen names. A restriction to one named inventory is a separate operation and a separate part of the address, shown to the visitor, so the same link always gives the same result; from an inventory two operations are offered, "View specimens of listed taxa" and "Search all specimens from Réunion", and a search of a place with an inventory offers the restriction in one click ("Restrict to Réunion's curated species list"). Curated never says that each specimen determination of a listed taxon was reviewed. History of the day: at 10:09 Curated was to be offered only for a search that carries a named inventory; withdrawn at 11:41 after the examples of D-749.
+- **Brian's words:** (11:41) "This also resolves our earlier question about Advanced Search. Curated should be available in all specimen searches, including free searches, and should include valid taxa plus globally curated morphospecies represented by matching specimens. A restriction to a particular inventory remains a separate operation."; (10:09) "Free specimen searches should offer Valid and All specimen names, with All specimen names as the default." [the default stands; "Curated becomes available when the search is explicitly associated with a named inventory" is withdrawn]; "Where a free search corresponds to an existing geographic inventory, please make it easy to apply that restriction directly from the search results. For example, “Restrict to Réunion's curated species list.”"; "Keep the Names setting and the inventory restriction separate in the URL, as you suggest. Both should be visible to the user and reproducible when the link is shared."; "Curated refers to membership in a particular inventory. It does not imply that every specimen determination associated with a listed taxon has been individually reviewed or verified."
+- **Reason:** one address parameter (namesView=curated) was read by some views of a search and ignored by others (Réunion, 30 Dec: Species list and Map 64 taxa, View images Curated 58); with curated morphospecies recognized for all of AntWeb (D-749) Curated has one meaning in every search.
+- **Status:** current; completes D-715 and replaces its sentence "They open with the choice of the page they were opened from" (the carry-over is now the explicit inventory restriction).
+- **Applied:** not built yet; recorded in: chat of 2026-12-30
+
+### D-749 · 2026-12-30 10:09 · places
+
+- **Decision:** Two things are kept apart. (1) Taxonomic recognition is global: a morphospecies is curated once a curator has put it on any list (D-SP-4, kept), and from then on it is treated as a valid species is for membership of inventories and for distribution, while it stays a morphospecies. (2) Geographic occurrence needs evidence for the area: a recognized taxon is in the inventory of a place through an eligible specimen collected there, a curator's entry for that place, an accepted literature record, or an occurrence in a place below it; inventories add up upward (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no other country's list. The source of each occurrence stays shown (specimens, AntWeb curator, literature; all that apply). The rules for red-flagged specimens, excluded records and name reconciliation still apply. A morphospecies is the same taxon wherever its code is used only as far as AntWeb's taxon name (subfamily, genus and code) is the same; a code used independently by two people in one genus is one taxon to AntWeb (to keep in view). To find out, without a new field or workflow now: what happens when the last curator's entry of a morphospecies is removed. History of the day: at 10:09 curation was to pass upward only and never to a neighbouring place; reversed at 11:41 after the examples below; the words "sideways curation" are dropped.
+- **Brian's words:** (11:41) "Option 3. Keep the existing behaviour. All 13 occurrences should remain in the Curated views."; "I was wrong to assume that each morphospecies had to be added manually to each geographic inventory."; "The important distinction is that we curate the taxonomic identity of a morphospecies, while its geographic distribution is established by specimens, curator entries and literature records."; "Once a morphospecies has been recognized by an AntWeb curator, it should be treated in the same way as a valid species for purposes of inventory membership and distribution, while retaining its status as a morphospecies."; "I would therefore retain D-SP-4 and clarify its meaning. Taxonomic recognition is global. Geographic occurrence requires evidence for the geographic area concerned. Geographic inventories continue to aggregate upwards."; "No individual review or manual addition of the 13 occurrences is necessary."; (10:09, the upward rule, which stands) "if curated for Madagascar is shuold show up as curated for Malagasy"
+- **Reason:** checked on production 30 Dec 2026: Tapinoma mg04 is in Comoros' Curated view with 14 Comoros specimens and a curator's entry only on Madagascar's list; 13 such occurrences of seven morphospecies in Comoros (5), Mayotte (4), Mauritius (3) and Seychelles (1). A described species gets no approval per country either; requiring one for a recognized morphospecies would hide real distributions and ask curators to approve the same morphospecies on hundreds of lists.
+- **Status:** current; keeps and clarifies D-SP-4; replaces D-750.
+- **Applied:** this is how the lists work today (`ListView.vettedCondition`); nothing to build for it. Upward: all 485 curated morphospecies of Madagascar are on the Malagasy curated list (529); provinces to countries and bioregions to the global list still to check with the identity comparison
+
+### D-750 · 2026-12-30 10:31 · search
+
+- **Decision:** In a search restricted to a regional curated inventory (for example Malagasy), a specimen from a constituent area whose own curated list does not have the taxon stays in the results and on the map, visible by default, with the words "Not on Réunion's curated list" (list, map popup and legend; a marker or outline of its own on maps). A search restricted to Réunion's curated inventory does not include it. The words never say or imply "unverified occurrence", "questionable identification", "unreviewed specimen" or "distribution requires confirmation". Absence from a curated list never makes a red flag by itself; the independent reasons for a red flag still apply. Such a taxon is never added to the area's curated list automatically.
+- **Brian's words:** "I also agree with retaining specimens of taxa that are curated for the bioregion but absent from the corresponding country’s curated inventory. These are precisely the records that may reveal new distributions or determinations that need investigation."; "Please use the wording “Not on Réunion's curated list” rather than “Not on Réunion's list.”"; "Absence from a curated inventory does not necessarily mean that the specimen identification is incorrect or has not been reviewed."; "Keep these records visible in regional specimen searches and distinguish them on maps without treating them as red-flagged records. They should not automatically be added to the country's curated inventory."; (10:50) "Absence from a country's curated list should never in itself trigger a red flag. Existing independent reasons for red-flagging a specimen still apply."
+- **Reason:** hiding these specimens would remove the records a curator needs to find; a taxon missing from a list says nothing about one specimen's identification.
+- **Status:** replaced by D-749 (withdrawn the same day, 11:41: "Please withdraw the earlier instruction to mark these records as “Not on Réunion's curated list” or give them special map markers. They legitimately belong to the Curated view."). What stays, in D-749 and D-NUM-6: absence from a list is never a red flag by itself.
+- **Applied:** never built
+
+### D-751 · 2026-12-30 10:03 · design
+
+- **Decision:** The visitor is not told about AntWeb's architecture; headings, counts and controls show the difference. An inventory is headed with its place and view and one line of setting and count ("Réunion: Species list", "Curated · 59 taxa"); a search with what was searched ("Search results: Specimens collected in Réunion", "All specimen names · 1,798 specimens · 64 taxa"). The Names choices of an inventory are Valid, Curated, All names (All names keeps the union of listed names and names on specimens); those of a search are Valid, (Curated,) All specimen names. The column Imaged of a search's species list reads "Imaged specimens (this search)", and every image count says its scope. Counts are worked out again whenever a filter changes; taxa, specimens, images and field guide entries are named apart. A sentence on how many inventory taxa are absent from a search is shown only when the search carries an inventory restriction.
+- **Brian's words:** "I agree with All names on inventory pages, retaining the union, and All specimen names on searches. I also agree with Imaged specimens (this search) and identifying the geographic or other scope of image counts."; "For the headings, keep them simple."; "Recalculate the counts whenever the filters change. Continue using taxa consistently and distinguish taxa, specimens, images and field guide entries."
+- **Reason:** both kinds of page put the place name in a grey line, so nothing showed which question was being answered; "All specimen names" on Réunion's list held a name without a specimen there; "Imaged" 0 stood beside a species with 73 images.
+- **Status:** current; changes the label "All specimen names" of inventory pages in the definitions (D-SP-3) to "All names" when built. His examples are written with a dash; the pages use the site's own punctuation.
+- **Applied:** not built yet; recorded in: chat of 2026-12-30
+
+### D-752 · 2026-12-30 10:50 · lists
+
+- **Decision:** From a geographic inventory a curator can open, by a click on a count: listed taxa without local specimens; taxa on local specimens that are absent from the curated list; listed taxa without local images; listed taxa without georeferenced specimens (also named 10:03: listed taxa with images only from elsewhere; taxa supported only by literature or curator records). No new dashboard now; the design of D-746 to D-751 keeps these selections easy. The investigation of single inventory records goes on beside the software work; no inventory is changed without the evidence.
+- **Brian's words:** "I would also like to retain the ability to retrieve the differences you are now identifying automatically. Eventually, a curator should be able to click on a count and retrieve: Listed taxa without local specimens. Taxa represented by local specimens but absent from the curated list. Listed taxa without local images. Listed taxa without georeferenced specimens. Please record this as a future curator feature, but do not let it delay the current work."; "The absence of local specimens alone is insufficient grounds for removing them."; "We do not need to resolve every data discrepancy before improving the tools that allow us to find them."
+- **Reason:** the identity comparison of 30 Dec found seven listed taxa without a local specimen in three countries (Réunion: Plagiolepis mu01; Comoros: Carebara fas01, Nesomyrmex mg27, Ponera petila; Mayotte: Camponotus radamae, Carebara fas01, Nesomyrmex mg27): the differences are themselves collection-management information.
+- **Status:** for later.
+- **Applied:** not built; recorded so that the design keeps it possible; recorded in: chat of 2026-12-30
+
+### D-753 · 2026-12-30 11:28 · design
+
+- **Decision:** Georeferencing describes the data of a specimen; mapping describes how they are shown; the two words are not interchangeable, because a specimen with coordinates can still be left off a map for another reason. The words: a taxon or an inventory is described by "georeferenced specimens" ("No georeferenced specimens in AntWeb"; inside an inventory "No georeferenced specimens from Réunion in AntWeb"; "59 taxa · 56 with georeferenced specimens · 3 without"; the filter "Taxa without georeferenced specimens"). Specimen records that cannot be mapped because coordinates are missing are "specimens without coordinates" (the map line of D-719 and the search filter keep these words). One specimen: "No geographic coordinates recorded in AntWeb." "Map point" is only an actual point on a map, as when several specimens share one; a specimen is never said to "have no map point". Specimens left off a map for another reason than missing coordinates are accounted for separately. Also: "No specimens recorded in AntWeb" and "No images available in AntWeb".
+- **Brian's words:** (11:56) "Use “georeferenced specimens” when describing geographic coverage of a taxon or inventory, and “specimens without coordinates” when describing individual specimen records that cannot be mapped because coordinates are missing."; "For an individual specimen, use “No geographic coordinates recorded in AntWeb.”"; "Retain “map point” when referring to an actual point on a map, particularly when explaining that multiple specimens may share a point. Avoid saying that a specimen “has no map point.”"; "Where specimens are excluded from a map for reasons other than missing coordinates, account for those separately."; "No further wording approval is needed."; (11:28) ""map point" is short and sweet but maybe we should think of using a more percise term"
+- **Reason:** the three cell texts of 29 Dec did not say where the lack is; and "has no map point" (live 30 Dec 11:04) mixed the data of a specimen with its display.
+- **Status:** current; extends the cell texts agreed on 29 Dec; D-719's map line and D-OTH-3 are unchanged.
+- **Applied:** the line of one specimen: `web/dynamicMap-body.jsp` ("No geographic coordinates recorded in AntWeb."; a specimen that has coordinates and no map reads "This specimen has coordinates but is not shown on a map."), tests `tests/unit/test_review_557.py` and `tests/e2e/test_map_marks.py`; the other words (headings, cells, map lines) not built yet; recorded in: chat of 2026-12-30
+
+### D-754 · 2026-12-30 11:50 · lists
+
+- **Decision:** A red-flagged specimen alone does not put a taxon on the list of a place. With one or more eligible specimens the taxon is on the list; with only red-flagged specimens it is not; with only red-flagged specimens and a curator's entry or a literature record for the place it is. A red-flagged specimen neither makes an occurrence nor undoes other evidence of one. This is the behaviour expected; whether the lists do exactly this today is checked with the identity comparison (D-746).
+- **Brian's words:** "Please confirm that a red-flagged specimen alone cannot establish membership in a geographic inventory. Independent curator or literature records should continue to support membership."; "A red-flagged specimen should not establish an occurrence. Equally, it should not invalidate independent evidence of occurrence."
+- **Reason:** red-flagged specimens are left out of every count (D-NUM-6); the same must hold for whether a name is on a list at all.
+- **Status:** current.
+- **Applied:** not verified yet on the lists; recorded in: chat of 2026-12-30
+
+### D-755 · 2026-12-30 11:50 · lists
+
+- **Decision:** For later, its own piece of work: the recognition of a morphospecies belongs to the morphospecies, not to one geographic list entry. Three curator actions are different decisions and must have different effects: removing a geographic list entry removes that source of occurrence evidence; correcting or flagging a specimen determination corrects the specimen evidence; withdrawing the recognition of a morphospecies removes its curated status everywhere. Today the recognition is read from the existence of a curator's entry on some list (D-SP-4), so removing the last such entry could withdraw the recognition everywhere. To find out first, on a copy of the site: what happens when the last curator's entry is removed; and what happens when a curator removes an entry of a place where eligible specimens remain and the morphospecies is curated elsewhere. Then whether the existing data can hold the recognition. Also for later: a morphospecies tied to a reference specimen and to the person who set up its code; until then it is identified by its full taxon name (the limit written in D-749, accepted). No new field or workflow in the current release; today's behaviour stays.
+- **Brian's words:** "The removal of the last curator entry is a genuine concern. Removing a geographic occurrence should not inadvertently withdraw recognition of a morphospecies throughout AntWeb."; "Please test both what happens when the last curator entry is removed and what happens when a curator removes a geographic entry but eligible specimens remain in that country and the morphospecies is curated elsewhere."; "My longer-term preference is that curated status belongs to the morphospecies itself, independently of its geographic distribution. Please determine whether that can be achieved using the existing data structure and record it as a separate issue if necessary."; "Do not introduce a new field or workflow as part of the current release."; "I accept the existing method of identifying morphospecies by their full taxon name. Document the limitation in D-749."
+- **Reason:** if the Madagascar entry of Hypoponera amd_31 were found wrong and removed, the morphospecies should not leave the Curated views of Comoros, Mayotte, Mauritius and Seychelles, where specimens carry it.
+- **Status:** for later.
+- **Applied:** not built; the two tests on a copy of the site come first; recorded in: chat of 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

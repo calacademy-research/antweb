@@ -475,6 +475,9 @@ public class ResultViewsTest extends TestCase {
         // the second link: the red-flagged alone (27 Dec 2026)
         assertEquals("genus=Mystrium&redFlagOption=only", SearchLinks.onlyRedFlagged("genus=Mystrium&redFlagOption=exclude&page=3"));
         assertEquals("redFlagOption=only", SearchLinks.onlyRedFlagged(null));
+        // the way back when they are shown: "hide them" (review of #557, 29 Dec 2026)
+        assertEquals("genus=Mystrium&output=list&redFlagOption=exclude", SearchLinks.withoutRedFlagged("genus=Mystrium&redFlagOption=include&output=list&page=3"));
+        assertEquals("redFlagOption=exclude", SearchLinks.withoutRedFlagged(null));
         // a view of ticked names keeps its names and the search it came from
         assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
             SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));

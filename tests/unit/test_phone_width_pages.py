@@ -1,6 +1,7 @@
 """Pages that scrolled sideways on a phone (eyetest screenshots of 2026-12-08) size themselves to the screen.
 
-The pie charts of country, state, bioregion and museum pages (chart/pieChart.jsp) were a fixed 590 px; the API page's
+The pie charts of country, state, bioregion and museum pages (chart/pieChart.jsp, removed 2026-12-29) were a fixed
+590 px; the API page's
 long addresses did not wrap. The browser test is tests/e2e/test_browser.py::test_phone_page_fits_screen (country,
 museum, api); this one checks the code without a browser.
 """
@@ -16,17 +17,10 @@ def read(rel):
 
 class PhoneWidthPagesTest(unittest.TestCase):
 
-    def test_pie_chart_width_follows_the_page(self):
-        pie = read("web/chart/pieChart.jsp")
-        self.assertNotIn('"canvasWidth": 590', pie)
-        self.assertIn('"canvasWidth": pieWidth', pie)
-        self.assertIn("Math.min(590, pieRoom)", pie)
-
-    def test_pie_chart_never_wider_than_the_window(self):
-        # The museum page drew its pies inside an open <b> (an inline box has no width to measure), so the chart
-        # fell back to 590 px there: the window's width caps it as well.
-        pie = read("web/chart/pieChart.jsp")
-        self.assertIn("document.documentElement.clientWidth", pie)
+    def test_no_fixed_width_pie_is_left(self):
+        # the pies (chart/pieChart.jsp, 590 px) are gone since 2026-12-29: bars, which follow the page's width
+        # (tests/unit/test_no_pie_charts.py)
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "web/chart/pieChart.jsp")))
 
     def test_museum_lines_close_their_bold(self):
         page = read("web/overview-body.jsp")

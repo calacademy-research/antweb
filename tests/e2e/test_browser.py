@@ -3246,7 +3246,7 @@ def test_show_empty_fields_sits_under_the_specimen_information(desktop):
         if page.locator("#empty_rows_toggle").count() == 0:
             pytest.skip(f"{SPECIMEN_CODE}: no empty row on this server")
         got = page.evaluate("""() => { const t = document.getElementById('empty_rows_toggle');
-            const amiss = document.getElementById('amiss-email');
+            const amiss = document.getElementById('amiss-report');
             return {size: parseFloat(getComputedStyle(t.querySelector('a')).fontSize),
                     body: parseFloat(getComputedStyle(document.getElementById('overview_data')).fontSize),
                     top: t.getBoundingClientRect().top, amiss: amiss ? amiss.getBoundingClientRect().top : null}; }""")
@@ -4925,6 +4925,8 @@ def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(d
         shown = _red_total(page)
         assert shown - default == left_out, f"the line said {left_out}; shown {shown}, by default {default}"
         assert _red_line(page) == (0, None), "the line stays when they are shown"
+        hide = page.locator("#red_flags_shown #red_flags_hide")   # the way back (review of #557, 29 Dec 2026)
+        assert hide.count() == 1 and "redFlagOption=exclude" in hide.get_attribute("href"), "no link hides them again"
         assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
         if shown <= 200:
             marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
@@ -6141,5 +6143,38 @@ def test_view_images_shows_one_caste_and_the_searched_line_opens_its_pages(deskt
             page.click("#search_summary_text a:last-child")
         assert "description.do" in page.url and "rogeri" in page.inner_text("body"), page.url
         assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_something_amiss_opens_the_form_as_a_report_and_the_button_as_before(desktop):
+    """Brian Fisher, 2026-12-29 (D-743): "See something amiss? Let us know." opens the feedback form, not the mail
+    program: as a report (no "was this useful", the words are required). The Feedback button of the same page still
+    asks whether the page was useful."""
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        link = page.locator("a.amiss-report")
+        assert link.count() == 1 and link.inner_text().strip() == "See something amiss? Let us know."
+        link.click()
+        page.wait_for_selector("#fb_dialog[open]", timeout=10000)
+        got = page.evaluate("""() => ({title: document.getElementById('fb_title').textContent,
+            useful: getComputedStyle(document.getElementById('fb_useful')).display,
+            err: document.getElementById('fb_err').checked, required: document.getElementById('fb_comment').required,
+            code: document.getElementById('fb_pageCode').value, path: document.getElementById('fb_page').value,
+            here: location.pathname})""")
+        assert got["title"] == "What is amiss on this page?", got
+        assert got["useful"] == "none" and got["err"] and got["required"], got
+        assert got["code"] == SPECIMEN_CODE and got["path"] == got["here"], got
+        page.locator("#fb_cancel").click()
+        page.locator("#fb_open").click()
+        page.wait_for_selector("#fb_dialog[open]", timeout=10000)
+        again = page.evaluate("""() => ({title: document.getElementById('fb_title').textContent,
+            useful: getComputedStyle(document.getElementById('fb_useful')).display,
+            err: document.getElementById('fb_err').checked, required: document.getElementById('fb_comment').required})""")
+        assert again == {"title": "Was this page useful?", "useful": "flex", "err": False, "required": False}, again
+        # after an answer the form is kept, so the link works a second time on the same page (the review of #560)
+        ok = page.evaluate("""() => { const f = document.getElementById('fb_form');
+            return !!f && !!document.getElementById('fb_title') && !!document.getElementById('fb_done'); }""")
+        assert ok, "the form or its thank-you part is missing"
     finally:
         page.close()

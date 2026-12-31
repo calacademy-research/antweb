@@ -268,8 +268,15 @@ if (theImage.getNumber() > 1) {
 <%-- how to credit the image, under the image people copy (Brian 2026-12-08) --%>
 <jsp:include page="/common/imageUse.jsp" flush="true"/>
 
+<%-- Curator and Admin Information and Delete are tools: shown with "Edit page" (Brian Fisher 2026-12-29 18:13, D-745:
+     "when you are logged in as an administrator, you should normally see AntWeb as a researcher sees it") --%>
+<% boolean canEditDesc = false;
+   String editField = "none";
+   request.setAttribute("awEditOnlyIf", LoginMgr.isCurator(request) || LoginMgr.isAdmin(request));
+   request.setAttribute("awEditStrip", "The editing tools you have for this image are shown."); %>
+<%@ include file="/common/editToggle.jsp" %>
 <% if (LoginMgr.isCurator(request)) { %>
-    <div id="overview_data" class="plain">
+    <div id="overview_data" class="plain aw_edit_only">
  
 <br>
 <h3>Curator Information:</h3>
@@ -291,7 +298,7 @@ if (theImage.getNumber() > 1) {
 
    
 <% if (LoginMgr.isAdmin(request)) { %>
-    <div id="overview_data" class="plain">
+    <div id="overview_data" class="plain aw_edit_only">
  
 <br>
 <h3>Admin Information:</h3>
@@ -372,10 +379,14 @@ is shown. Camera maker's notes and the embedded thumbnail are binary data and ar
      //A.log("execute() group:" + theImage.getGroup().getId());
      // Null-safe (2026-11-02): an image without a group, or a curator without one, gave the error page.
      if (LoginMgr.isAdmin(request) || (theImage.getGroup() != null && accessGroup != null && theImage.getGroup().getId() == accessGroup.getId())) { 
+       // Delete is a curator tool: shown with "Edit page" (Brian Fisher 2026-12-29 18:13, D-745: "Retain the existing
+       // permissions and require confirmation for deletion"); who may delete, and the question before it, are unchanged
      %>
+<div class="aw_edit_only" id="image-delete">
 <br><form method="POST" action="<%= AntwebProps.getDomainApp() %>/bigPicture.do" style="display:inline" onsubmit="return confirm('Delete this image? This cannot be undone.');"><%= org.calacademy.antweb.util.Csrf.field(request) %>
 <input type="hidden" name="action" value="delete"><input type="hidden" name="code" value="<%= Html.escAttr(theImage.getCode()) %>"><input type="hidden" name="shot" value="<%= Html.escAttr(theImage.getShot()) %>"><input type="hidden" name="number" value="<%= theImage.getNumber() %>">
 <b><input type="submit" value="Delete" style="font-size:13px;font-weight:600;padding:6px 14px;border:1px solid #b3261e;border-radius:6px;background:#fff;color:#b3261e;cursor:pointer"> this image (irreversible!)</b></form>
+</div>
 
 <%   }
    }           
