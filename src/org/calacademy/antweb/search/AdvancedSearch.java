@@ -943,8 +943,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // search included; the search's own names that are not on the list are no part of it
         // (names ticked on the list or in the chooser: those of them it has, whatever the choice)
         final Inventory.Names listed = inventory != null && !listMode ? inventory.names(connection) : null;
-        final java.util.Set<String> listedAll = listed == null ? null : tickedView ? listed.ticked(name) : listed.of(null);
+        // (a ticked name that is not on the list, such as one shown by "show them" of the red-flagged, is found by the search)
+        final java.util.Set<String> listedAll = listed == null ? null : tickedView ? new java.util.LinkedHashSet<>(listed.ticked(name)) : listed.of(null);
+        if (listed != null && tickedView) for (String[] row : distinct("sp.taxon_name", 1, searchWhere)) if (row[0] != null) listedAll.add(row[0]);
         final java.util.Set<String> listedShown = listed == null || tickedView ? listedAll : listed.of(namesChoice);
+        if (listed != null) compare.setInventory(inventory.getName(), listedShown.size(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
         final ListedImages listedImages = listed == null ? null : new ListedImages(listedAll, listedShown);
         final String whereAll = searchWhere + (listed == null ? "" : " and sp.taxon_name in (" + CompareImages.quotedNames(listedAll) + ")");
         final List<String> curated = offersNames && listed == null ? curatedNames(whereAll) : new ArrayList<>();

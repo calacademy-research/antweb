@@ -539,7 +539,7 @@ public final class CompareImages {
         // D-594: "140 species with images, from all of AntWeb · 122 with images from this search"); the tally is
         // already counted for this page: no further query
         if (viewCaste == null && onePerSpecies && fromAll && !shownInstead && total > 0 && tally != null) line = ResultCounts.viewImagesBoth(line, tally.speciesImaged);
-        if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
+        if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(noImagesLine(), line);
         return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
     }
 
@@ -910,6 +910,24 @@ public final class CompareImages {
             counts.put(choice.getKey(), n);
         }
         return counts;
+    }
+
+    private String inventoryPlace = null;
+    private int inventoryTaxa = 0;
+    private boolean inventoryFlaggedLeftOut = true;
+
+    /** The view was opened from the list of this place, ticked names too: its taxa in the choice shown. */
+    public void setInventory(String place, int taxa, boolean flaggedLeftOut) {
+        inventoryPlace = place;
+        inventoryTaxa = taxa;
+        inventoryFlaggedLeftOut = flaggedLeftOut;
+    }
+
+    /** What the search's own specimens lack: "None of these 12 specimens has images."; of a list's taxa without one
+     *  from the place: "No specimens of this taxon from Reunion." */
+    public String noImagesLine() {
+        return inventoryPlace != null && searchSpecimens == 0 ? ResultCounts.noneFromPlace(inventoryPlace, inventoryTaxa, inventoryFlaggedLeftOut)
+            : ResultCounts.noImages(searchSpecimens);
     }
 
     private String listedName = null;

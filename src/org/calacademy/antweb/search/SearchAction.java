@@ -595,7 +595,7 @@ public final class SearchAction extends DispatchAction {
             request.setAttribute("otherFamiliesLine", ResultCounts.otherFamilies(tally.otherFamilySpecimens(), tally.otherFamilyImaged(), tally.otherFamilyCount()));
         if (request.getAttribute("resultEmptyShowAll") == null && request.getAttribute("resultEmptyAllCastes") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
-                : ResultCounts.noImages(compare.getSearchSpecimens()));
+                : compare.noImagesLine());
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
             // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
             // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)

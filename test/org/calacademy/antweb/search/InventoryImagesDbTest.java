@@ -186,6 +186,39 @@ public class InventoryImagesDbTest extends TestCase {
         }
     }
 
+    /** View images of one ticked taxon of the list without a local specimen: shown, and the line says why, not "No specimens match". */
+    public void testViewImagesOfOneTickedNameSaysWhereItsImagesAreFrom() throws Exception {
+        AdvancedSearch search = search(true, "curated");
+        search.setName("Plagiolepis mu01");
+        search.setSearchType("equals");
+        search.setTickedView(null, null);
+        CompareImages compare = search.viewImages(1, null, null);
+        assertEquals(set("mu01"), species(compare));
+        String json = compare.toJson();
+        assertTrue(json, json.contains("No specimens of this taxon from Reunion (red-flagged specimens left out); showing images of the same taxa from all of AntWeb."));
+        assertFalse(json, json.contains("No specimens match this search"));
+    }
+
+    /** A ticked name the search shows and the list does not have is kept beside the list's. */
+    public void testATickedNameThatIsNotOnTheListIsKept() throws Exception {
+        taxon("old", "synonym");
+        specimen("re9", "old", "synonym", "Reunion", "h");
+        assertFalse("not on the list", new Inventory(reunion()).names(connection).of("all").contains(name("old")));
+        AdvancedSearch search = search(true, "curated");
+        search.setName("Plagiolepis old\nPlagiolepis mu01");
+        search.setSearchType("equals");
+        search.setTickedView(null, null);
+        assertEquals(set("old", "mu01"), species(search.viewImages(1, "1", null)));
+    }
+
+    /** Taxa of the list with no specimen from the place and images from the place only: the sentence names the place. */
+    public void testAnEmptyViewNamesThePlace() throws Exception {
+        for (String code : new String[] {"re1", "re2"}) exec(connection, "update specimen set flag = 'red' where code = '" + code + "'");
+        CompareImages compare = search(true, "valid").viewImages(1, "1", "search");
+        assertEquals(0, compare.imageCount());
+        assertEquals("No specimens of these taxa from Reunion (red-flagged specimens left out).", compare.noImagesLine());
+    }
+
     /** "(indet)" with an image: shown with All specimens, and never said to be a taxon without images. */
     public void testAnUnidentifiedSpecimenIsNoTaxonWithoutImages() throws Exception {
         exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values (7001, 're4', 'h', 1, 1)");
@@ -228,13 +261,18 @@ public class InventoryImagesDbTest extends TestCase {
             places.set(null, null);
             assertNull("just after a restart", of("inventory", list));
             places.set(null, new java.util.ArrayList<>(Arrays.asList(reunion())));
-            assertEquals("Reunion", of("inventory", list).getName());
+            assertEquals("Reunion", of("inventory", list, "country", "reunion").getName());
+            assertNull("no place in the address", of("inventory", list));
+            assertNull("another place", of("inventory", list, "country", "Madagascar"));
+            assertNull("a museum too", of("inventory", list, "country", "Reunion", "museumCode", "CASC"));
+            assertNull("every family", of("inventory", list, "country", "Reunion", "family", ""));
+            assertNull("another family", of("inventory", list, "country", "Reunion", "family", "apidae"));
             assertNotNull(of("inventory", list, "country", "Reunion", "family", "formicidae", "output", "viewImages", "genus", "", "genusSearchType", "equals", "redFlagOption", "exclude"));
-            assertNotNull(of("inventory", list, "ticked", "1", "name", "Plagiolepis mu01", "searchType", "equals"));
-            assertNull("a name typed in, not ticked", of("inventory", list, "name", "Plagiolepis mu01"));
+            assertNotNull(of("inventory", list, "country", "Reunion", "ticked", "1", "name", "Plagiolepis mu01", "searchType", "equals"));
+            assertNull("a name typed in, not ticked", of("inventory", list, "country", "Reunion", "name", "Plagiolepis mu01"));
             assertNull("one species of the place", of("inventory", list, "country", "Reunion", "species", "alpha"));
-            assertNull("only the red-flagged specimens", of("inventory", list, "redFlagOption", "only"));
-            for (String none : new String[] {"", "geolocale", "geolocale:", "geolocale:x", "geolocale:5", ":5", "elsewhere:5"}) assertNull(none, of("inventory", none));
+            assertNull("only the red-flagged specimens", of("inventory", list, "country", "Reunion", "redFlagOption", "only"));
+            for (String none : new String[] {"", "geolocale", "geolocale:", "geolocale:x", "geolocale:5", ":5", "elsewhere:5"}) assertNull(none, of("inventory", none, "country", "Reunion"));
             assertNull(of("country", "Reunion"));
         } finally {
             places.set(null, before);

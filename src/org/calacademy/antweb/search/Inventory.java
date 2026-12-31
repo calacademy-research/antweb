@@ -33,7 +33,7 @@ import org.calacademy.antweb.util.ProjectMgr;
  * has no Reunion specimen, and View images opened from the list lost it. The criteria of the search beside it stay what
  * they were: which specimens are from the place. The restriction is a part of the address of its own (D-748):
  * inventory=geolocale:62, museum:CASC, bioregion:Malagasy, project:name. A value that is
- * no list, and an address with criteria of its own beside the list (of), give a plain search.
+ * no list, and an address with criteria of its own beside the list (of), another place or family too, give a plain search.
  * Test: InventoryImagesDbTest.
  */
 public final class Inventory {
@@ -84,7 +84,28 @@ public final class Inventory {
             return null;
         }
         if (org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY.equals(first(params, "redFlagOption"))) return null;   // the red-flagged specimens: a search
-        return of(value[0]);
+        if (params.containsKey("family") && !FieldValues.FORM_FAMILY.equals(OtherFamilies.family(first(params, "family")))) return null;   // the lists are of ants
+        Inventory inventory = of(value[0]);
+        return inventory == null || !inventory.isOwnPlace(params) ? null : inventory;
+    }
+
+    private static final Set<String> PLACE = Set.of("country", "adm1", "bioregion", "project", "region", "subregion", "museumCode");
+
+    /** The place of the address is the list's own, as the links of its page write it (overviewHeading.jsp): another place,
+     *  one more (a museum beside the country) or none asks for other specimens than the list's: a search. */
+    private boolean isOwnPlace(Map<String, String[]> params) {
+        Map<String, String> own = new java.util.HashMap<>(), asked = new java.util.HashMap<>();
+        if (list instanceof Museum) own.put("museumCode", ((Museum) list).getCode());
+        else {
+            String criteria = CompareImages.placeSearch(list.getSearchCriteria());
+            for (String part : (criteria == null ? "" : criteria).split("&")) {
+                int eq = part.indexOf('=');
+                if (eq > 0) own.put(part.substring(0, eq), java.net.URLDecoder.decode(part.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        own.replaceAll((key, value) -> value == null ? "" : value.trim().toLowerCase(Locale.ROOT));
+        for (String key : PLACE) if (!first(params, key).isEmpty()) asked.put(key, first(params, key).toLowerCase(Locale.ROOT));
+        return own.equals(asked);
     }
 
     private static String first(Map<String, String[]> params, String key) {

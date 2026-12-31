@@ -108,8 +108,9 @@ def test_view_images_of_a_list_keeps_the_taxa_of_the_list(place):
 
 def test_reunion_keeps_plagiolepis_mu01():
     text = _get(_tool(_get("/taxonomicPage.do?rank=species&countryName=Reunion"), "place_view_images"))
+    line = _html.unescape(re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', text, re.S).group(1))
+    assert "Species list of" in line and "mu01" not in line, line   # the line names the taxa WITHOUT images
     assert "plagiolepis mu01" in text.lower()
-    assert "Species list of" in text
 
 
 def test_a_place_list_hands_its_choice_on():
