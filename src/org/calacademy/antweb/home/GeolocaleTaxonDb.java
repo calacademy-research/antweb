@@ -213,7 +213,15 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
 			  s_log.debug("insert() parent is null for parent:" + geolocale.getName() + "!");
 			  return insertCount;
 			}
-			insertCount += insert(parentGeolocale, taxonName, source); // parent geolocale recursive call.
+			// The rows a state's entry adds above it carry their own insert_method, so they can be told apart
+			// from a curator's entry for the country itself (and taken out again: db/upgrade, D-749).
+			String methodBefore = m_insertMethod;
+			if (stateEntryOfACurator) m_insertMethod = STATE_ENTRY_UP;
+			try {
+			  insertCount += insert(parentGeolocale, taxonName, source); // parent geolocale recursive call.
+			} finally {
+			  m_insertMethod = methodBefore;
+			}
 		  }
 	  
 		  if ("formicidae".equals(taxonName)) {
@@ -404,6 +412,10 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
         return false;    
     }
     
+    /** insert_method of the rows insertItem writes: STATE_ENTRY_UP while a curator's entry for a state is passed up. */
+    public static final String STATE_ENTRY_UP = "stateEntryUp";
+    private String m_insertMethod = "insertItem";
+
     // Only to be used by the recursive insert above, which takes care of parents.
     private int insertItem(Geolocale geolocale, String taxonName, String source) throws SQLException {
 
@@ -441,7 +453,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
         try {
             stmt = DBUtil.getStatement(getConnection(), "insertItem()");
             dml = "insert into geolocale_taxon (geolocale_id, taxon_name, insert_method, source)"
-              + " values (" + geolocale.getId() + ", " + DBUtil.sqlQuote(taxonName) + ", 'insertItem', " + DBUtil.sqlQuote(source) + ")";
+              + " values (" + geolocale.getId() + ", " + DBUtil.sqlQuote(taxonName) + ", '" + m_insertMethod + "', " + DBUtil.sqlQuote(source) + ")";
 
             count = stmt.executeUpdate(dml);
             //A.log("insertItem() id:" + id + " taxonName:" + taxonName + " source:" + source + " count:" + count);
@@ -753,7 +765,13 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
             Geolocale country = GeolocaleMgr.getCountry(state.getParent());
             if (country == null) continue;
             String source = (String) row[2];
-            insert(country, (String) row[1], source.contains(TaxonSet.PROXY) ? source : TaxonSet.PROXY + source);
+            String methodBefore = m_insertMethod;
+            m_insertMethod = STATE_ENTRY_UP;
+            try {
+                insert(country, (String) row[1], source.contains(TaxonSet.PROXY) ? source : TaxonSet.PROXY + source);
+            } finally {
+                m_insertMethod = methodBefore;
+            }
             ++count;
         }
         if (count > 0) s_log.info("passUpCuratorEntriesOfStates() passed up:" + count);

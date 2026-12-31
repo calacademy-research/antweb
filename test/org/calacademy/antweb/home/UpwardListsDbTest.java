@@ -166,6 +166,13 @@ public class UpwardListsDbTest extends TestCase {
         assertEquals("state", "curator", source(ATSINANANA, MORPHO));
         assertEquals("country", "proxycurator", source(MADAGASCAR, MORPHO));
         assertEquals("region", "proxycurator", source(AFRICA, MORPHO));
+        // The rows it added are marked, so the undo of the change can take exactly them out; the curator's own row is not
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select geolocale_id from geolocale_taxon where taxon_name = '"
+                + MORPHO + "' and insert_method = '" + GeolocaleTaxonDb.STATE_ENTRY_UP + "' order by geolocale_id")) {
+            TreeSet<Integer> marked = new TreeSet<>();
+            while (r.next()) marked.add(r.getInt(1));
+            assertEquals("marked rows", new TreeSet<>(List.of(AFRICA, INDIAN_OCEAN, MADAGASCAR)).toString(), marked.toString());
+        }
     }
 
     /** A name in dispute on the country's list (a curator removed it there) is not passed up from a state. */
