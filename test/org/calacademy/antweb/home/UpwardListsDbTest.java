@@ -54,6 +54,8 @@ public class UpwardListsDbTest extends TestCase {
     protected void setUp() throws Exception {
         connection = connect();
         fill(connection);
+        org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
+        exec("delete from geolocale_taxon_kept");   // the table outlives a test run
         exec("alter table geolocale_taxon add column insert_method varchar(40), add column rev int default 0");   // as on the servers
         exec("alter table taxon add column source varchar(64)");
         exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (" + AFRICA + ", 'Africa', 'region', null, 1, 1)");
@@ -257,6 +259,28 @@ public class UpwardListsDbTest extends TestCase {
         }
     }
 
+    /** The other order (review of 31 Dec 2026): the specimen's row is there first, the curator enters the name afterwards. */
+    public void testACuratorsEntryMadeAfterTheSpecimenIsKeptToo() throws Exception {
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("from the specimen", "specimen", source(MADAGASCAR, STATE));
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
+        assertEquals("the row still says specimen", "specimen", source(MADAGASCAR, STATE));
+        exec("delete from specimen where code = 'upstate1'");
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("the specimen is gone, the curator's entry is there", "speciesListTool", source(MADAGASCAR, STATE));
+    }
+
+    /** A curator's genus row on a state's list is not passed up as an entry: only names are (the genus comes with its species). */
+    public void testAGenusRowOfAStateIsNotPassedUpByItself() throws Exception {
+        String genus = "myrmicinaeonlygenus";
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus) values ('" + genus
+            + "', 'genus', 'valid', '" + MYRM + "', 'formicidae', '" + MYRM + "', 'onlygenus')");
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + genus + "', 'curator')");
+        new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
+        assertNull("country", source(MADAGASCAR, genus));
+    }
+
     /** A valid species with a specimen in the country: the state's entry removed, the specimen still lists it. */
     public void testRemovingAStateEntryKeepsANameWithASpecimenInTheCountry() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
@@ -282,8 +306,6 @@ public class UpwardListsDbTest extends TestCase {
      * the curator removes the name, it is gone.
      */
     public void testACuratorsEntryOfAValidSpeciesOutlivesItsSpecimen() throws Exception {
-        org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
-        exec("delete from geolocale_taxon_kept");
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
         assertEquals("entered", "speciesListTool", source(MADAGASCAR, STATE));
