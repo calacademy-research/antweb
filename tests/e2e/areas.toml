@@ -99,6 +99,7 @@ tests = [
 # login limit (10 a minute) and the test records are never shared. A test listed here that logs in
 # fails with "logs in but is listed in [parallel]" (antweb.post_login): remove it from the list.
 tests = [
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # collections pages, adm1 reports and downloads, API doc, old recent edits address (2026-11-03)
   "test_imaging_progress.py",          # anonymous, read-only (2026-11-08)
   "test_geography_names_page.py",      # anonymous, read-only (2026-11-29)
@@ -590,6 +591,7 @@ paths = [
   "docker/antweb/tomcat/conf/server.xml",
 ]
 tests = [
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_download_guards.py",          # added by #222
   "test_downloads_need_login.py",     # every download of specimen records needs a login (2026-12-23)
   "test_search_pages.py",             # search form, results by taxon, recent images, Places box (step 2)
@@ -821,6 +823,7 @@ paths = [
   "web/util/statsPage*",
 ]
 tests = [
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
   "test_map_counts.py",                # the numbers over a map and what each opens (2026-12-27)
