@@ -85,7 +85,7 @@ public final class NotFound {
                 html.append(org.calacademy.antweb.upload.ReplacedHomonyms.notFoundHtml(row, !hasPage ? null
                     : org.calacademy.antweb.upload.ReplacedHomonyms.currentLink(AntwebProps.getDomainApp(), row.currentName)));
             }
-            if (html.length() > 0) return "<div id=\"not_found_homonym\">" + html + "</div>";
+            if (html.length() > 0) return "<span id=\"not_found_homonym\">" + html + "</span>";
         } catch (RuntimeException e) {
             // the plain sentence answers
         }

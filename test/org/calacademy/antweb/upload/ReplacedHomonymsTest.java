@@ -88,10 +88,14 @@ public class ReplacedHomonymsTest extends TestCase {
 
     public void testTheAnswerForAHomonymWithoutAPage() {
         ReplacedHomonyms.Row r = row(431004, "Anoplolepis longipes", "(Jerdon, 1851)", true);
-        assertEquals("<p class=\"replaced_homonym\"><i>Anoplolepis longipes</i> (Jerdon, 1851) is a homonym, replaced by <a href=\"x\">"
+        assertEquals("<span class=\"replaced_homonym\" style=\"display:block\"><i>Anoplolepis longipes</i> (Jerdon, 1851) is a homonym, replaced by <a href=\"x\">"
             + "<i>Anoplolepis gracilipes</i></a>. Its history is in <a href=\"https://www.antcat.org/catalog/431004\" target=\"_blank\""
-            + " rel=\"noopener\">AntCat</a>.</p>",
+            + " rel=\"noopener\">AntCat</a>.</span>",
             ReplacedHomonyms.notFoundHtml(r, "<a href=\"x\"><i>Anoplolepis gracilipes</i></a>"));
+        // AntWeb has no page for the current name: the name is still said, as text (D-NAM-11).
+        r.currentName = "Anoplolepis gracilipes";
+        assertTrue(ReplacedHomonyms.notFoundHtml(r, null).contains("is a homonym, replaced by <i>Anoplolepis gracilipes</i>. Its history"));
+        r.currentName = "";
         assertTrue(ReplacedHomonyms.notFoundHtml(r, null).contains("is a homonym. Its history"));
         assertEquals("", ReplacedHomonyms.notFoundHtml(null, null));
     }

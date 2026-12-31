@@ -39,7 +39,7 @@ def test_a_species_that_replaced_no_homonym_has_no_line():
 
 def test_a_homonym_without_a_page_names_the_name_that_replaced_it():
     r = fetch(HOMONYM)
-    box = re.search(r'<div id="not_found_homonym">(.*?)</div>', r.text, re.S)
+    box = re.search(r'<span id="not_found_homonym">(.*)</span>', r.text, re.S)
     assert box, "Anoplolepis longipes: no answer naming the name that replaced it: " + _text(r.text)[:300]
     words = _text(box.group(1))
     assert "Anoplolepis longipes (Jerdon, 1851) is a homonym, replaced by Anoplolepis gracilipes" in words, words
