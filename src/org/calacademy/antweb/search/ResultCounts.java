@@ -411,20 +411,20 @@ public final class ResultCounts {
 
     /**
      * The list of names a view of images was opened from, and what became of its taxa without images (D-746, D-747;
-     * the words of D-751): "Species list of Réunion · Curated · 59 taxa. 2 have no images in AntWeb: Ponera petila,
-     * Carebara fas01."; with images of the place only: "20 have no images from Réunion: ...". Plain text.
+     * the words of D-751): "Species list of Réunion · Curated · 59 taxa. 2 have no images in AntWeb (red-flagged
+     * specimens left out): Ponera petila, Carebara fas01."; with images of the place only: "20 have no images from Réunion: ...". Plain text.
      */
     public static String listed(CompareImages compare) {
         String choice = org.calacademy.antweb.StatusSet.choiceLabel(compare.getNamesChoice(), "species");   // the word on the switch Names
-        return listed(compare.getListedName(), choice, compare.getListedTaxa(), compare.getListedWithoutImages(), compare.isListedAnywhere());
+        return listed(compare.getListedName(), choice, compare.getListedTaxa(), compare.getListedWithoutImages(), compare.isListedAnywhere(), compare.isListedFlaggedLeftOut());
     }
 
-    static String listed(String place, String choice, int taxa, java.util.List<String> without, boolean anywhere) {
+    static String listed(String place, String choice, int taxa, java.util.List<String> without, boolean anywhere, boolean flaggedLeftOut) {
         StringBuilder b = new StringBuilder("Species list of ").append(place).append(DOT).append(choice).append(DOT)
             .append(n(taxa)).append(taxa == 1 ? " taxon." : " taxa.");
         if (without.isEmpty()) return b.toString();
         b.append(" ").append(n(without.size())).append(without.size() == 1 ? " has" : " have").append(" no images ")
-            .append(anywhere ? "in AntWeb" : "from " + place);
+            .append(anywhere ? "in AntWeb" : "from " + place).append(flaggedLeftOut ? " (red-flagged specimens left out)" : "");
         for (int i = 0; i < without.size() && i < MAX_LISTED_NAMES; i++)
             b.append(i == 0 ? ": " : ", ").append(org.calacademy.antweb.Taxon.getPrettyTaxonName(without.get(i)));
         if (without.size() > MAX_LISTED_NAMES) b.append(" and ").append(n(without.size() - MAX_LISTED_NAMES)).append(" more");

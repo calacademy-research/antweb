@@ -914,17 +914,18 @@ public final class CompareImages {
 
     private String listedName = null;
     private int listedTaxa = 0;
-    private boolean listedAnywhere = true;
+    private boolean listedAnywhere = true, listedFlaggedLeftOut = true;
     private List<String> listedWithoutImages = new ArrayList<>();
 
-    /** The list the view was opened from: its place, its names in the choice shown, the imaged names, and whether the
+    /** The list the view was opened from: its place, its taxa in the choice shown, the imaged names, and whether the
      *  images are looked for in all of AntWeb. The names without an image are kept for the page. */
-    public void setListed(String name, java.util.Collection<String> names, List<String[]> imagedRows, boolean anywhere) {
+    public void setListed(String name, java.util.Collection<String> names, List<String[]> imagedRows, boolean anywhere, boolean flaggedLeftOut) {
         java.util.Set<String> imaged = new java.util.HashSet<>();
         for (String[] r : speciesWithImages(imagedRows)) imaged.add(low(r[4]));
         listedName = name;
         listedTaxa = names.size();
         listedAnywhere = anywhere;
+        listedFlaggedLeftOut = flaggedLeftOut;
         listedWithoutImages = new ArrayList<>();
         for (String n : names) if (!imaged.contains(low(n))) listedWithoutImages.add(n);
         java.util.Collections.sort(listedWithoutImages);
@@ -940,6 +941,9 @@ public final class CompareImages {
     public List<String> getListedWithoutImages() { return listedWithoutImages; }
 
     public boolean isListedAnywhere() { return listedAnywhere; }
+
+    /** Images of red-flagged specimens were not looked at. */
+    public boolean isListedFlaggedLeftOut() { return listedFlaggedLeftOut; }
 
     private String namesChoice = null;
     private Map<String, Integer> namesCounts = null;

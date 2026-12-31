@@ -4,8 +4,12 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,7 +32,8 @@ import org.calacademy.antweb.util.ProjectMgr;
  * (TaxaPage.viewQuery), whether or not a specimen was collected there: Plagiolepis mu01 is on Reunion's curated list and
  * has no Reunion specimen, and View images opened from the list lost it. The criteria of the search beside it stay what
  * they were: which specimens are from the place. The restriction is a part of the address of its own (D-748):
- * inventory=geolocale:62, museum:CASC, bioregion:Malagasy, project:name. A name that is no list gives no restriction.
+ * inventory=geolocale:62, museum:CASC, bioregion:Malagasy, project:name. A value that is
+ * no list, and an address with criteria of its own beside the list (of), give a plain search.
  * Test: InventoryImagesDbTest.
  */
 public final class Inventory {
@@ -48,7 +53,13 @@ public final class Inventory {
         return key == null ? "" : "&" + PARAM + "=" + java.net.URLEncoder.encode(key, java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    /** Not All AntWeb (every name there is), nor the AntCat list and Fossil Ants (views of their own, StatusSet). */
+    private static boolean isList(Overview list) {
+        return list != null && !Project.ALLANTWEBANTS.equals(list.getName()) && !StatusSet.hasOwnStatusSets(list.getName());
+    }
+
     static String key(Overview list) {
+        if (!isList(list)) return null;
         if (list instanceof Geolocale) return "geolocale:" + ((Geolocale) list).getId();
         if (list instanceof Museum) return ((Museum) list).getCode() == null ? null : "museum:" + ((Museum) list).getCode();
         if (list instanceof Bioregion) return "bioregion:" + list.getName();
@@ -56,19 +67,47 @@ public final class Inventory {
         return null;
     }
 
-    /** The inventory of an address, or null: no parameter, or no such list. */
-    public static Inventory of(String param) {
+    // What an address may hold beside the list: its place, the red flag option, and how the view shows things. With any
+    // other criterion (a genus, a date) it asks for certain specimens: a search, not the list.
+    private static final Set<String> BESIDE = Set.of(PARAM, "searchMethod", "advanced", "family", "country", "adm1", "bioregion", "project",
+        "region", "subregion", "museumCode", "museumCodeSearchType", "redFlagOption", "sortBy", "sortOrder", "resultRank", "output", "one", "page",
+        "ticked", "ciBack", "imagesFrom", "fourth", "imgView", "sorted", "t", "x", "y", CompareImages.NAMES_VIEW, CompareImages.VIEW_CASTE, SearchLinks.IMAGES_PAGE);
+
+    /** The inventory of a request, or null: none in the address, or the address is a search of its own. */
+    public static Inventory of(Map<String, String[]> params) {
+        String[] value = params.get(PARAM);
+        if (value == null || value.length == 0) return null;
+        boolean ticked = "1".equals(first(params, "ticked"));
+        for (String key : params.keySet()) {
+            if (first(params, key).isEmpty() || BESIDE.contains(key)) continue;
+            if (key.toLowerCase(Locale.ROOT).endsWith("searchtype") || (ticked && "name".equals(key))) continue;   // no criterion by itself; the ticked names
+            return null;
+        }
+        if (org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY.equals(first(params, "redFlagOption"))) return null;   // the red-flagged specimens: a search
+        return of(value[0]);
+    }
+
+    private static String first(Map<String, String[]> params, String key) {
+        String[] v = params.get(key);
+        return v == null || v.length == 0 || v[0] == null ? "" : v[0].trim();
+    }
+
+    /** The inventory of a parameter's value, or null: no such list, or the lists are not loaded yet (after a restart). */
+    static Inventory of(String param) {
         int colon = param == null ? -1 : param.indexOf(':');
         if (colon < 1) return null;
         String kind = param.substring(0, colon).trim(), value = param.substring(colon + 1).trim();
         if (value.isEmpty()) return null;
         Overview list = null;
-        if ("geolocale".equals(kind)) {
-            try { list = GeolocaleMgr.getGeolocale(Integer.parseInt(value)); } catch (NumberFormatException e) { return null; }
-        } else if ("museum".equals(kind)) list = MuseumMgr.getMuseum(value);
-        else if ("bioregion".equals(kind)) list = BioregionMgr.getBioregion(value);
-        else if ("project".equals(kind)) list = ProjectMgr.getProject(value, false);
-        return list == null || StatusSet.hasOwnStatusSets(list.getName()) ? null : new Inventory(list);
+        try {
+            if ("geolocale".equals(kind)) list = GeolocaleMgr.getGeolocale(Integer.parseInt(value));
+            else if ("museum".equals(kind)) list = MuseumMgr.getMuseum(value);
+            else if ("bioregion".equals(kind)) list = BioregionMgr.getBioregion(value);
+            else if ("project".equals(kind)) list = ProjectMgr.getProject(value, false);
+        } catch (RuntimeException e) {   // no number, or the lists are not loaded yet
+            return null;
+        }
+        return isList(list) ? new Inventory(list) : null;
     }
 
     /** The place, museum, bioregion or project as its page names it. */
@@ -76,24 +115,59 @@ public final class Inventory {
         return list.getDisplayName();
     }
 
+    /** The names of the list in each choice of the switch Names. */
+    public static final class Names {
+        /** StatusSet.LIST_VALID, LIST_VETTED, LIST_ALL: every name of the list in it, "(indet)" too. */
+        final Map<String, Set<String>> byChoice = new LinkedHashMap<>();
+        /** Those that count as taxa (IdentificationLevel: valid names and morphospecies, never "(indet)"). */
+        final Set<String> taxa = new HashSet<>();
+        private final Map<String, String> displayed = new LinkedHashMap<>();   // taxon name to "genus species subspecies", lower case
+
+        public Set<String> of(String choice) {
+            return byChoice.get(choice == null ? StatusSet.LIST_ALL : choice);
+        }
+
+        /** The names of a choice that count as taxa. */
+        public List<String> taxaOf(String choice) {
+            List<String> out = new ArrayList<>();
+            for (String name : of(choice)) if (taxa.contains(name)) out.add(name);
+            return out;
+        }
+
+        /** The names of the list among the ticked ones, given as a list shows them ("Plagiolepis mu01"), one a line. */
+        public Set<String> ticked(String lines) {
+            Set<String> asked = new HashSet<>(), out = new LinkedHashSet<>();
+            for (String line : (lines == null ? "" : lines).split("[\\r\\n,]+")) asked.add(line.trim().toLowerCase(Locale.ROOT));
+            for (Map.Entry<String, String> e : displayed.entrySet()) if (asked.contains(e.getValue()) || asked.contains(e.getKey().toLowerCase(Locale.ROOT))) out.add(e.getKey());
+            return out;
+        }
+    }
+
     /**
-     * The species, subspecies and morphospecies of the list in each choice of the switch Names (StatusSet.LIST_VALID,
-     * LIST_VETTED, LIST_ALL), by choice. The names collected in the place are read once, as the list's page reads them
-     * (ListView.loadPlaceSpecimens): a subquery of the specimen table in each view would scan it each time. Fossils as
-     * on the list: Valid and Curated leave them out by their own criteria.
+     * The names of the list in each choice of the switch Names. The names collected in the place are read once, as the
+     * list's page reads them (ListView.loadPlaceSpecimens): a subquery of the specimen table in each view would scan it
+     * each time. Fossils as on the list: Valid and Curated leave them out by their own criteria.
      */
-    public Map<String, Set<String>> namesByChoice(Connection connection) throws SQLException {
+    public Names names(Connection connection) throws SQLException {
         String here = ListView.addsSpecimenNames(list)
             ? ListView.hereCondition("taxon", ListView.loadPlaceSpecimens(connection, list, null, null)) : null;
-        Map<String, Set<String>> all = new LinkedHashMap<>();
+        Names all = new Names();
         for (String choice : new String[] {StatusSet.LIST_VALID, StatusSet.LIST_VETTED, StatusSet.LIST_ALL}) {
-            String query = TaxaPage.viewQueryHere(list, "species", true, StatusSet.listStatusSet(choice), "taxon.taxon_name as taxon_name", "", here);
+            String query = TaxaPage.viewQueryHere(list, "species", true, StatusSet.listStatusSet(choice),
+                "taxon.taxon_name as taxon_name, taxon.genus as genus, taxon.species as species, taxon.subspecies as subspecies, taxon.status as status", "", here);
             Set<String> names = new LinkedHashSet<>();
             try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(query)) {
-                while (r.next()) names.add(r.getString(1));
+                while (r.next()) {
+                    String name = r.getString(1), subspecies = r.getString(4);
+                    names.add(name);
+                    all.displayed.put(name, (r.getString(2) + " " + r.getString(3) + (subspecies == null || subspecies.isEmpty() ? "" : " " + subspecies)).toLowerCase(Locale.ROOT));
+                    if (IdentificationLevel.of("formicidae", null, r.getString(2), r.getString(3), r.getString(5)).countsAsSpecies()) all.taxa.add(name);
+                }
             }
-            all.put(choice, names);
+            all.byChoice.put(choice, names);
         }
+        Set<String> every = all.byChoice.get(StatusSet.LIST_ALL);   // no choice has a name that All specimen names lacks
+        for (Set<String> names : all.byChoice.values()) if (names != every) every.addAll(names);
         return all;
     }
 }

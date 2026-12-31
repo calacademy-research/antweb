@@ -538,7 +538,7 @@ public final class SearchAction extends DispatchAction {
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             search.setNamesView(request.getParameter(CompareImages.NAMES_VIEW));   // the switch Names (D-715)
-            search.setInventory(Inventory.of(request.getParameter(Inventory.PARAM)));   // opened from a list of names (D-747)
+            search.setInventory(Inventory.of(request.getParameterMap()));   // opened from a list of names (D-747)
             if (view) search.setViewCaste(request.getParameter(CompareImages.VIEW_CASTE));   // one caste (D-699)
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
@@ -599,7 +599,7 @@ public final class SearchAction extends DispatchAction {
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
             // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
             // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)
-            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && (compare.getSearchSpecimens() > 0 || compare.getListedName() != null)) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
         }
         request.setAttribute("compareImagesTitle", title);
         if (compare.getListedName() != null) request.setAttribute("listedLine", ResultCounts.listed(compare));   // which list, and what it has without images

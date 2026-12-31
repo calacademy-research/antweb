@@ -34,7 +34,7 @@ def test_a_page_with_the_switch_hands_its_choice_on():
     heading = read("web", "common", "overviewHeading.jsp")
     # since D-747 an Overview hands on the choice its list opens with, and the list itself goes along
     assert heading.count("+ ohNames") == 2 and "namesParam(StatusSet.getStatusSet(request, overview))" in heading
-    assert "Inventory.param(overview)" in heading
+    assert "Inventory.param(overview)" in heading and "from there it stays a search" in heading
 
 
 def test_it_is_no_criterion_of_the_search_form():

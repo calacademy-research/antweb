@@ -109,6 +109,7 @@ public class InventoryImagesDbTest extends TestCase {
         search.setFamily("formicidae");
         search.setCountry("Reunion");
         search.setConnection(connection);
+        search.setRedFlagOption("exclude");
         search.setNamesView(names);
         if (fromTheList) search.setInventory(new Inventory(reunion()));
         return search;
@@ -127,10 +128,11 @@ public class InventoryImagesDbTest extends TestCase {
 
     /** The names of the inventory are the rows of the list in each view. */
     public void testTheNamesAreTheListsOwn() throws Exception {
-        Map<String, Set<String>> names = new Inventory(reunion()).namesByChoice(connection);
-        assertEquals(set(name("alpha"), name("beta"), name("gamma")), new TreeSet<>(names.get("valid")));
-        assertEquals(set(name("alpha"), name("beta"), name("gamma"), name("mu01")), new TreeSet<>(names.get("curated")));
-        assertTrue("All names adds the names on specimens: " + names.get("all"), names.get("all").contains(name("loc01")) && names.get("all").contains(name("mu01")));
+        Inventory.Names names = new Inventory(reunion()).names(connection);
+        assertEquals(set(name("alpha"), name("beta"), name("gamma")), new TreeSet<>(names.of("valid")));
+        assertEquals(set(name("alpha"), name("beta"), name("gamma"), name("mu01")), new TreeSet<>(names.of("curated")));
+        assertEquals("the names on specimens too", set(name("alpha"), name("beta"), name("gamma"), name("mu01"), name("loc01"), name("(indet)")), new TreeSet<>(names.of("all")));
+        assertEquals("\"(indet)\" is no taxon", set(name("alpha"), name("beta"), name("gamma"), name("mu01"), name("loc01")), new TreeSet<>(names.taxaOf("all")));
     }
 
     /** The case of the decision: a listed taxon without a specimen from the place is shown; the search alone loses it. */
@@ -140,7 +142,7 @@ public class InventoryImagesDbTest extends TestCase {
         assertEquals(set("alpha", "beta", "mu01"), species(compare));
         assertEquals("with images or not", 4, compare.getListedTaxa());
         assertEquals(Arrays.asList(name("gamma")), compare.getListedWithoutImages());
-        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 1 has no images in AntWeb: Plagiolepis gamma.", ResultCounts.listed(compare));
+        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 1 has no images in AntWeb (red-flagged specimens left out): Plagiolepis gamma.", ResultCounts.listed(compare));
         assertEquals("{valid=2, curated=3, all=4}", String.valueOf(compare.getNamesCounts()));
     }
 
@@ -155,7 +157,7 @@ public class InventoryImagesDbTest extends TestCase {
         CompareImages compare = search(true, "curated").viewImages(1, "1", "search");
         assertEquals(set("alpha"), species(compare));
         assertEquals(4, compare.getListedTaxa());
-        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 3 have no images from Reunion: Plagiolepis beta, Plagiolepis gamma, Plagiolepis mu01.",
+        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 3 have no images from Reunion (red-flagged specimens left out): Plagiolepis beta, Plagiolepis gamma, Plagiolepis mu01.",
             ResultCounts.listed(compare));
     }
 
@@ -171,10 +173,71 @@ public class InventoryImagesDbTest extends TestCase {
         assertEquals(Arrays.asList(name("gamma")), compare.getListedWithoutImages());
     }
 
-    /** The parameter of the address; a value that names no list restricts nothing. */
-    public void testTheAddress() {
+    /** Species ticked in the chooser of Compare images (over 10 species): a listed one without a local specimen is found. */
+    public void testTickedNamesOfTheList() throws Exception {
+        for (String ticked : new String[] {"Plagiolepis mu01", "Plagiolepis alpha\nPlagiolepis mu01"}) {
+            AdvancedSearch search = search(true, "curated");
+            search.setName(ticked);
+            search.setSearchType("equals");
+            search.setTickedView(null, null);
+            CompareImages compare = search.compareImages(1, "0", null);
+            assertEquals(ticked, ticked.contains("alpha") ? set("alpha", "mu01") : set("mu01"), species(compare));
+            assertNull("no line on the list for a few ticked names", compare.getListedName());
+        }
+    }
+
+    /** "(indet)" with an image: shown with All specimens, and never said to be a taxon without images. */
+    public void testAnUnidentifiedSpecimenIsNoTaxonWithoutImages() throws Exception {
+        exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values (7001, 're4', 'h', 1, 1)");
+        for (String one : new String[] {"0", "1"}) {
+            CompareImages compare = search(true, null).viewImages(1, one, "all");
+            assertEquals(5, compare.getListedTaxa());
+            assertEquals(Arrays.asList(name("gamma")), compare.getListedWithoutImages());
+        }
+        assertTrue(species(search(true, null).viewImages(1, "0", "all")).contains("(indet)"));
+    }
+
+    /** A taxon imaged by a red-flagged specimen alone: the line says such specimens were left out. */
+    public void testRedFlaggedImagesAreSaidToBeLeftOut() throws Exception {
+        exec(connection, "update specimen set flag = 'red' where code = 'mg2'");
+        CompareImages compare = search(true, "curated").viewImages(1, "1", null);
+        assertEquals(Arrays.asList(name("gamma"), name("mu01")), compare.getListedWithoutImages());
+        assertTrue(ResultCounts.listed(compare).contains("2 have no images in AntWeb (red-flagged specimens left out): "));
+        AdvancedSearch include = search(true, "curated");
+        include.setRedFlagOption("include");
+        compare = include.viewImages(1, "1", null);
+        assertEquals(Arrays.asList(name("gamma")), compare.getListedWithoutImages());
+        assertFalse(ResultCounts.listed(compare).contains("left out"));
+    }
+
+    private static Inventory of(String... keysAndValues) {
+        Map<String, String[]> params = new java.util.HashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) params.put(keysAndValues[i], new String[] {keysAndValues[i + 1]});
+        return Inventory.of(params);
+    }
+
+    /** The address: the list is found by its id; with a criterion of its own, or a value that is no list, it is a search. */
+    public void testTheAddress() throws Exception {
         assertEquals("&inventory=geolocale%3A9001", Inventory.param(reunion()));
         assertEquals("", Inventory.param((Overview) null));
-        for (String none : new String[] {null, "", "geolocale", "geolocale:", "geolocale:x", ":5", "elsewhere:5"}) assertNull(none, Inventory.of(none));
+        java.lang.reflect.Field places = org.calacademy.antweb.util.GeolocaleMgr.class.getDeclaredField("s_geolocales");
+        places.setAccessible(true);
+        Object before = places.get(null);
+        String list = "geolocale:" + REUNION;
+        try {
+            places.set(null, null);
+            assertNull("just after a restart", of("inventory", list));
+            places.set(null, new java.util.ArrayList<>(Arrays.asList(reunion())));
+            assertEquals("Reunion", of("inventory", list).getName());
+            assertNotNull(of("inventory", list, "country", "Reunion", "family", "formicidae", "output", "viewImages", "genus", "", "genusSearchType", "equals", "redFlagOption", "exclude"));
+            assertNotNull(of("inventory", list, "ticked", "1", "name", "Plagiolepis mu01", "searchType", "equals"));
+            assertNull("a name typed in, not ticked", of("inventory", list, "name", "Plagiolepis mu01"));
+            assertNull("one species of the place", of("inventory", list, "country", "Reunion", "species", "alpha"));
+            assertNull("only the red-flagged specimens", of("inventory", list, "redFlagOption", "only"));
+            for (String none : new String[] {"", "geolocale", "geolocale:", "geolocale:x", "geolocale:5", ":5", "elsewhere:5"}) assertNull(none, of("inventory", none));
+            assertNull(of("country", "Reunion"));
+        } finally {
+            places.set(null, before);
+        }
     }
 }
