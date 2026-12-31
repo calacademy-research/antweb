@@ -871,7 +871,7 @@ or for Worldants upload
                             fields.append("datecollectedstart,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date collected start", dateStr, formatDate);
-                            noteYearMadeADate("Date collected start", dateStr, formatDate);
+                            noteYearMadeADate(code, CheckedDates.START, dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateCollectedStart, Html.esc(dateStr));
                             //LogMgr.appendLog("dateCollected.log", "code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -888,7 +888,7 @@ or for Worldants upload
                             fields.append("datecollectedend,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date collected end", dateStr, formatDate);
-                            noteYearMadeADate("Date collected end", dateStr, formatDate);
+                            noteYearMadeADate(code, CheckedDates.END, dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateCollectedEnd, Html.esc(dateStr));
                             A.log("dateCollected - code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -907,7 +907,7 @@ or for Worldants upload
                             fields.append("datedetermined,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date determined", dateStr, formatDate);
-                            noteYearMadeADate("Date determined", dateStr, formatDate);
+                            noteYearMadeADate(code, CheckedDates.DETERMINED, dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateDetermined, Html.esc(dateStr));
                             LogMgr.appendLog("dateDetermined.log", "code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -1071,14 +1071,36 @@ or for Worldants upload
 
 	/**
 	 * A year alone (1940) in a cell of a spreadsheet that shows dates becomes day number 1940 = 23 April 1905. The date is
-	 * loaded as it stands and the line is listed in the report's Notes (Brian Fisher, 2026-12-25, D-690).
+	 * loaded as it stands and the line is listed in the report's Notes (Brian Fisher, 2026-12-25, D-690), until a curator
+	 * marks the date "Checked, right" (2026-12-29, D-742; CheckedDates).
 	 */
-	void noteYearMadeADate(String field, String dateStr, String formatDate) {
-	  String row = yearMadeADateRow(field, dateStr, formatDate);
+	void noteYearMadeADate(String code, String field, String dateStr, String formatDate) {
+	  if (DateUtil.yearReadAsDayNumber(dateStr, formatDate) == 0) return;
+	  String row = yearMadeADateRow(getCheckedDates(), code, field, dateStr, formatDate);
 	  if (row != null) getMessageMgr().addToMessages(MessageMgr.dateMadeFromYear, row);
 	}
 
-	/** The report row for noteYearMadeADate (HTML escaped), or null when no year alone gives this date. */
+	/** The marks, read once an upload, at its first such date. When they cannot be read every date is listed: a report
+	 *  with a line too many, never a failed upload. */
+	private java.util.Set<String> m_checkedDates;
+	private java.util.Set<String> getCheckedDates() {
+	  if (m_checkedDates == null) {
+		try {
+		  m_checkedDates = new CheckedDates(getConnection()).marks();
+		} catch (SQLException e) {
+		  s_log.error("getCheckedDates() every date of 1905 is listed. e:" + e);
+		  m_checkedDates = java.util.Set.of();
+		}
+	  }
+	  return m_checkedDates;
+	}
+
+	/** yearMadeADateRow for a field of CheckedDates, or null too when a curator marked this date "Checked, right". */
+	public static String yearMadeADateRow(java.util.Set<String> checked, String code, String field, String dateStr, String formatDate) {
+	  return CheckedDates.isChecked(checked, code, field, formatDate) ? null : yearMadeADateRow(CheckedDates.label(field), dateStr, formatDate);
+	}
+
+	/** The report row for noteYearMadeADate (HTML escaped; field: the label), or null when no year alone gives this date. */
 	public static String yearMadeADateRow(String field, String dateStr, String formatDate) {
 	  int year = DateUtil.yearReadAsDayNumber(dateStr, formatDate);
 	  if (year == 0) return null;
