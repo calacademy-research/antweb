@@ -223,6 +223,7 @@
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the daily update corrects them.</li>
 <% } %>
+    <li><a href="<%= domainApp %>/datesToCheck.do">Dates of 1905 to check</a>: dates that may be a year changed by a spreadsheet; mark the right ones "Checked, right" and the upload report stops listing them.</li>
     <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the daily update moves that bioregion's morphospecies and indets of the old genus.</li>
