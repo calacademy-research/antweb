@@ -238,6 +238,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `antcat_spelling_history` | [8](#antcat_spelling_history) | with `spelling=report` or `apply` (2026-12-24) |
 | `antcat_last_names` | [8](#antcat_last_names) | with `spelling=report` or `apply` (2026-12-24) |
 | `specimen_name_decision` | [8](#specimen_name_decision) | with `spelling=report` or `apply` (2026-12-24) |
+| `specimen_date_checked` | [8](#specimen_date_checked) | in use (2026-12-30) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16) |
 | `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17) |
 | `distribution_outlier_flagged` | [8](#distribution_outlier_flagged) | in use (2026-12-23) |
@@ -1453,6 +1454,25 @@ every attempt is written to admin.log). Created by the application when the firs
 missing, or the value is no number within the bounds, the limit is `OutlierReviewDb.SHOWN_KM` (1,000 km).
 
 **Status.** In use (2026-12-22).
+
+### `specimen_date_checked`
+
+**Purpose.** The curators' mark "Checked, right" for a date of 1905 that a spreadsheet may have made from a year (Brian
+Fisher, 2026-12-29, D-742): the upload report lists such a date (D-690) until it is marked. No specimen is changed.
+
+**Key.** `code`, `field` (`start`, `end` or `determined`).
+
+**Key columns.** `date_value` (the date that was checked: when an upload brings another one, that one is listed again),
+`checked_by` (`login.name`), `checked_on`.
+
+**Written by.** `CheckedDates.mark` and `takeBack` (POST `/datesToCheck.do`, form token; curators for their own upload
+group, administrators for any). Created with the first mark (`CheckedDates.ensureSchema`); record and undo in
+`db/upgrade/9.6.0/2026-12-30-specimen-date-checked.sql`.
+
+**Read by.** `AntwebUpload.noteYearMadeADate` (every specimen upload, the nightly TaxonWorks upload too; once an
+upload), `datesToCheck.do` (`DatesToCheckAction`).
+
+**Status.** In use (2026-12-30).
 
 ### `feedback`
 
