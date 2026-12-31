@@ -25,6 +25,9 @@ public class ReplacedHomonymsTest extends TestCase {
         assertFalse(ReplacedHomonyms.hasStatusHistory(NEVER_USED));
         assertTrue(ReplacedHomonyms.hasStatusHistory("<div>Subspecies of <i>amblyops</i>: Arnold, 1944: 9.</div>"));
         assertTrue(ReplacedHomonyms.hasStatusHistory("Status as <i>species</i>: Forel, 1894"));   // markup between the words
+        assertTrue(ReplacedHomonyms.hasStatusHistory("<div>Status as subspecies: Emery, 1921: 60.</div>"));
+        assertTrue(ReplacedHomonyms.hasStatusHistory("<div>Senior synonym of <i>x</i>: Brown, 1953: 2.</div>"));
+        assertTrue(ReplacedHomonyms.hasStatusHistory("<div>Material referred to <i>x</i> by Wilson, 1958: 3.</div>"));
         assertFalse(ReplacedHomonyms.hasStatusHistory(null));
         assertFalse(ReplacedHomonyms.hasStatusHistory(""));
     }
@@ -111,6 +114,7 @@ public class ReplacedHomonymsTest extends TestCase {
         c.add(0, "Anoplolepis", "longipes", "", "", "Formicinae Anoplolepis gracilipes", LONGIPES);      // no AntCat id
         c.add(7, "Anoplolepis", "", "", "", "Formicinae Anoplolepis gracilipes", LONGIPES);              // a genus-group homonym
         c.add(8, "Anoplolepis", "longipes", "", "", "", LONGIPES);                                       // no replacement
+        c.add(9, "Anoplolepis", "(anoplolepis)", "sub", "", "Formicinae Anoplolepis gracilipes", LONGIPES);   // a row without a species
         assertEquals(1, c.size());
     }
 }

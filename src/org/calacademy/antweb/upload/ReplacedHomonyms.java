@@ -162,6 +162,8 @@ public class ReplacedHomonyms {
                         String historyHtml) {
             String current = currentTaxonName(replacedByCell);
             String name = displayName(genus, species, subspecies);
+            // A subspecies-rank row without a species reaches here with "(genus)" as its species: no name to show.
+            if (species == null || !species.trim().matches("[A-Za-z][A-Za-z_-]*")) return;
             if (antcatId <= 0 || current == null || name == null) return;
             Row row = new Row();
             row.antcatId = antcatId;
@@ -182,6 +184,24 @@ public class ReplacedHomonyms {
         public String store(Connection connection) throws SQLException {
             if (rows.isEmpty()) return "replaced homonyms: none read, table left as it is";
             ensureSchema(connection);
+            // All or nothing: a failed insert must not leave the table empty (every page would lose its line until the
+            // next import). Inside the import's transaction: a savepoint; with autocommit: a transaction of its own.
+            boolean autoCommit = connection.getAutoCommit();
+            java.sql.Savepoint savepoint = null;
+            if (autoCommit) connection.setAutoCommit(false); else savepoint = connection.setSavepoint("replaced_homonym");
+            try {
+                int history = write(connection);
+                if (autoCommit) connection.commit();
+                return "replaced homonyms: " + rows.size() + " stored, " + history + " with a status history of their own";
+            } catch (SQLException e) {
+                if (autoCommit) connection.rollback(); else connection.rollback(savepoint);
+                throw e;
+            } finally {
+                if (autoCommit) connection.setAutoCommit(true);
+            }
+        }
+
+        private int write(Connection connection) throws SQLException {
             try (Statement s = connection.createStatement()) {
                 s.executeUpdate("delete from " + TABLE);
             }
@@ -203,7 +223,7 @@ public class ReplacedHomonyms {
                 }
                 stmt.executeBatch();
             }
-            return "replaced homonyms: " + rows.size() + " stored, " + history + " with a status history of their own";
+            return history;
         }
     }
 
@@ -211,7 +231,12 @@ public class ReplacedHomonyms {
         return text == null ? "" : text.length() <= max ? text : text.substring(0, max);
     }
 
+    /** Creates the table only when it is missing: a CREATE commits an open transaction (the import may run in one). */
     public static void ensureSchema(Connection connection) throws SQLException {
+        try (Statement s = connection.createStatement();
+             ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {
+            if (r.next()) return;
+        }
         try (Statement s = connection.createStatement()) {
             s.executeUpdate("create table if not exists " + TABLE + " (antcat_id int not null, name varchar(128) not null,"
                 + " author_date varchar(100) not null default '', current_taxon_name varchar(128) not null,"
@@ -252,6 +277,17 @@ public class ReplacedHomonyms {
     /** The homonyms the name replaced (AntWeb's key of the current name). Empty without the table. */
     public static List<Row> replacedBy(Connection connection, String currentTaxonName) {
         return read(connection, "current_taxon_name = ?", currentTaxonName);
+    }
+
+    /** AntWeb has a page for the current name: a valid name in table taxon. False without a connection. */
+    public static boolean hasPage(Connection connection, String currentTaxonName) {
+        if (connection == null || currentTaxonName == null) return false;
+        try (PreparedStatement stmt = connection.prepareStatement("select 1 from taxon where taxon_name = ? and status = 'valid'")) {
+            stmt.setString(1, currentTaxonName);
+            try (ResultSet r = stmt.executeQuery()) { return r.next(); }
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     /** The homonyms of this spelling ("Anoplolepis longipes", any case). Empty without the table. */

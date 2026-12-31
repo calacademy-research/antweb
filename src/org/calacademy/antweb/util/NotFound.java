@@ -80,8 +80,10 @@ public final class NotFound {
             String n = name == null ? "" : name.trim().replaceAll("\\s+", " ");
             StringBuilder html = new StringBuilder();
             for (org.calacademy.antweb.upload.ReplacedHomonyms.Row row : org.calacademy.antweb.upload.ReplacedHomonyms.named(connection, n)) {
-                html.append(org.calacademy.antweb.upload.ReplacedHomonyms.notFoundHtml(row,
-                    org.calacademy.antweb.upload.ReplacedHomonyms.currentLink(AntwebProps.getDomainApp(), row.currentName)));
+                // The link only when AntWeb has the page of the current name (a name the import left out has none).
+                boolean hasPage = org.calacademy.antweb.upload.ReplacedHomonyms.hasPage(connection, row.currentTaxonName);
+                html.append(org.calacademy.antweb.upload.ReplacedHomonyms.notFoundHtml(row, !hasPage ? null
+                    : org.calacademy.antweb.upload.ReplacedHomonyms.currentLink(AntwebProps.getDomainApp(), row.currentName)));
             }
             if (html.length() > 0) return "<div id=\"not_found_homonym\">" + html + "</div>";
         } catch (RuntimeException e) {

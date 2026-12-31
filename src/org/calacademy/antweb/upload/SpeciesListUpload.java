@@ -734,8 +734,8 @@ public class SpeciesListUpload extends AntwebUpload {
                             //A.log("importSpeciesList() inserting homonym:" + taxonName + " homonymCount:" + homonymCount);
                             
                             Object replacedBy = description.get(ReplacedHomonyms.COLUMN);
-                            if (isWorldants && replacedBy != null) {
-                                Object authorDate = thisAuthorDate != null ? thisAuthorDate : taxonHash.get("author_date");
+                            if (replacedBy != null) {
+                                Object authorDate = taxonHash.get("author_date");
                                 Object history = description.get("taxonomichistory");
                                 replacedHomonyms.add(antcatId, (String) taxonHash.get("genus"), thisSpecies, thisSubspecies,
                                     authorDate == null ? null : authorDate.toString(), replacedBy.toString(),
