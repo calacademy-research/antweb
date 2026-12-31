@@ -744,7 +744,7 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         java.util.List<Object[]> rows = new ArrayList<>();
         String query = "select gt.geolocale_id, gt.taxon_name, gt.source from geolocale_taxon gt"
             + " join geolocale a on a.id = gt.geolocale_id and a.georank = 'adm1'"
-            + " join geolocale c on c.name = a.parent and c.georank = 'country'"
+            + " join geolocale c on c.name = a.parent and c.georank = 'country' and c.is_valid = 1"
             + " left join geolocale_taxon up on up.geolocale_id = c.id and up.taxon_name = gt.taxon_name"
             + " left join geolocale_taxon_dispute d on d.geolocale_id = c.id and d.taxon_name = gt.taxon_name"
             + " where gt.source in ('curator', 'speciesList', 'speciesListTool', 'speciesListUpload')"

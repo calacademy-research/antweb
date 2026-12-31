@@ -79,10 +79,11 @@ public final class CuratorEntryKept {
 
     /**
      * Called before the source of a row changes from oldSource to newSource. Keeps the curator's entry; an entry
-     * already kept stays as it is. Never stops the caller: a failure (the table missing before the first start with
-     * this code) is logged.
+     * already kept stays as it is. A missing table (before the first start with this code) is logged and nothing is
+     * kept; every other failure is passed on, as a deadlock or a lock timeout has undone the caller's transaction.
      */
-    public static void keep(Connection connection, int geolocaleId, String taxonName, String oldSource, String newSource) {
+    public static void keep(Connection connection, int geolocaleId, String taxonName, String oldSource, String newSource)
+            throws SQLException {
         if (!isCuratorsOwn(oldSource) || isCuratorsOwn(newSource) || taxonName == null) return;
         try (PreparedStatement stmt = connection.prepareStatement("insert ignore into " + TABLE
                 + " (geolocale_id, taxon_name, source) values (?, ?, ?)")) {
@@ -91,19 +92,20 @@ public final class CuratorEntryKept {
             stmt.setString(3, oldSource);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            s_log.warn("keep() not kept geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " e:" + e);
+            if (!tableMissing(e)) throw e;
+            s_log.warn("keep() not kept, no table yet. geolocaleId:" + geolocaleId + " taxonName:" + taxonName);
         }
     }
 
     /** The curator removed the name from the place's list: nothing is put back later. */
-    public static void forget(Connection connection, int geolocaleId, String taxonName) {
+    public static void forget(Connection connection, int geolocaleId, String taxonName) throws SQLException {
         if (taxonName == null) return;
         try (PreparedStatement stmt = connection.prepareStatement("delete from " + TABLE + " where geolocale_id = ? and taxon_name = ?")) {
             stmt.setInt(1, geolocaleId);
             stmt.setString(2, taxonName);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            s_log.warn("forget() geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " e:" + e);
+            if (!tableMissing(e)) throw e;
         }
     }
 
@@ -120,21 +122,30 @@ public final class CuratorEntryKept {
         }
     }
 
+    /** MySQL 1146: the table does not exist (the site has not started with this code yet). */
+    static boolean tableMissing(SQLException e) {
+        return e.getErrorCode() == 1146;
+    }
+
     /**
-     * The kept entries whose row is not on the place's list now, for a name AntWeb still has and that is not in
-     * dispute there. Empty when the table is missing.
+     * The kept entries whose row is not on the place's list now, for a name that is still a name of its own in AntWeb
+     * (not a synonym: the daily update moves the list row of a synonym to its valid name, and a synonym is never
+     * listed) and that is not in dispute there. Empty when the table is missing; every other failure is passed on.
      */
-    public static List<Entry> missing(Connection connection) {
+    public static List<Entry> missing(Connection connection) throws SQLException {
         List<Entry> entries = new ArrayList<>();
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select k.geolocale_id, k.taxon_name, k.source from " + TABLE + " k"
                  + " join taxon t on t.taxon_name = k.taxon_name"
                  + " left join geolocale_taxon gt on gt.geolocale_id = k.geolocale_id and gt.taxon_name = k.taxon_name"
                  + " left join geolocale_taxon_dispute d on d.geolocale_id = k.geolocale_id and d.taxon_name = k.taxon_name"
-                 + " where gt.taxon_name is null and d.taxon_name is null order by k.geolocale_id, k.taxon_name")) {
+                 + " where gt.taxon_name is null and d.taxon_name is null"
+                 + " and (t.current_valid_name is null or t.current_valid_name = '' or t.current_valid_name = t.taxon_name)"
+                 + " order by k.geolocale_id, k.taxon_name")) {
             while (r.next()) entries.add(new Entry(r.getInt(1), r.getString(2), r.getString(3)));
         } catch (SQLException e) {
-            s_log.warn("missing() e:" + e);
+            if (!tableMissing(e)) throw e;
+            s_log.warn("missing() no table yet");
         }
         return entries;
     }

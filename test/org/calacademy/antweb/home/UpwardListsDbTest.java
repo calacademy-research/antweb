@@ -204,6 +204,14 @@ public class UpwardListsDbTest extends TestCase {
         assertNull("the state had no curator's entry", source(ATSINANANA, STATE));
         db.generateGeolocaleTaxaFromSpecimens();
         assertEquals("the day after", "speciesListTool", source(MADAGASCAR, STATE));
+        // A name that became a synonym is not put back under its old name (the list row follows the valid name)
+        exec("delete from specimen where code = 'upstate2'");
+        exec("delete from geolocale_taxon where geolocale_id = " + MADAGASCAR + " and taxon_name = '" + STATE + "'");
+        exec("update taxon set current_valid_name = '" + MORPHO + "' where taxon_name = '" + STATE + "'");
+        assertEquals("a synonym is not put back", 0, db.restoreKeptCuratorEntries());
+        exec("update taxon set current_valid_name = null where taxon_name = '" + STATE + "'");
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("a name of its own again", "speciesListTool", source(MADAGASCAR, STATE));
         db.delete(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE);   // the curator removes the name
         db.generateGeolocaleTaxaFromSpecimens();
         assertNull("removed by the curator", source(MADAGASCAR, STATE));

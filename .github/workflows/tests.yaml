@@ -2213,7 +2213,7 @@ jobs:
           # the list; all places at once (the count check) give the one-place numbers.
           # UpwardListsDbTest (2026-12-31, D-749): a specimen of a state is on the lists of its country, subregion and
           # region; a curator's entry for a country goes up and is still there after two daily rebuilds; every name of a
-          # bioregion's list is on the AntWeb-wide list. A curator's entry for a state does not go up today (D-749).
+          # bioregion's list is on the AntWeb-wide list. A curator's entry for a state goes up too, and a curator's entry is kept beside a specimen (D-758, D-759).
           # RedFlagAloneDbTest (2026-12-30, D-754): after the daily rebuild of the country lists a name with only a
           # red-flagged specimen is not on the list, one with an eligible specimen too is, a curator's entry and an AntCat
           # record stand beside a red-flagged specimen; the same for the statements of bioregion and museum lists.
