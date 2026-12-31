@@ -125,7 +125,10 @@ def test_the_field_guide_of_a_list_has_its_names(choice, label, mu01):
     """D-747: the Field guide of Reunion's list keeps the setting Names; Plagiolepis mu01 is on the curated list."""
     page = _get("/taxonomicPage.do?rank=species&countryName=Reunion" + choice)
     hrefs = [_html.unescape(h) for h in re.findall(r'href="([^"]*fieldGuide\.do\?[^"]*rank=species[^"]*)"', page)]
-    assert len(hrefs) == 1 and hrefs[0].endswith(choice), hrefs
+    assert len(hrefs) == 1 and re.findall(r"&statusSet=\w+", hrefs[0]) == ([choice] if choice else []), hrefs
     text = _get("/" + hrefs[0].split("/", 3)[-1] if hrefs[0].startswith("http") else hrefs[0])
     assert '<p id="fg_names" style="margin:4px 0;">Names: %s</p>' % label in text
     assert ("plagiolepis mu01" in text.lower()) == mu01
+    if not choice:   # one entry for each taxon of the list's header (under the 200 a visitor gets)
+        in_header = re.search(r"([\d,]+) tax(?:a|on)\b", re.sub(r"<[^>]+>", "", page[page.index('id="totals_and_tools'):]))
+        assert text.count('class="fg_taxon"') == int(in_header.group(1).replace(",", "")), in_header.group(0)

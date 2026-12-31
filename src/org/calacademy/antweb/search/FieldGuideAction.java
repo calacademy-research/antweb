@@ -305,10 +305,17 @@ public final class FieldGuideAction extends AntwebAction {
 		return mapping.findForward("fieldGuideByTaxon");
 	}
 
-    /** The rows of a place's list of this rank in a Names setting, as its page shows them (TaxaPageAction, PlaceViewTotalDb.listPage). */
+    /** The rows of a place's list of this rank in a Names setting, as its page shows them: the steps of TaxaPageAction.execute, to change together with it. */
     public static String fetchListed(TaxaPage taxaPage, Connection connection, Overview overview, String rank, String caste, String namesChoice) throws SQLException {
         if ((Rank.GENUS.equals(rank) && ListView.readsPlaceSpecimens(overview)) || (Rank.SPECIES.equals(rank) && ListView.addsSpecimenNames(overview)))
             taxaPage.loadCollected(connection, overview, rank);
-        return taxaPage.fetchChildren(connection, overview, rank, false, true, false, true, caste, StatusSet.listStatusSet(namesChoice, overview.getName()));
+        String message = taxaPage.fetchChildren(connection, overview, rank, false, true, false, true, caste, StatusSet.listStatusSet(namesChoice, overview.getName()));
+        if (message != null) return message;
+        // the rows the page leaves out: in Valid and Curated a genus known there only from specimens identified to genus
+        if (Rank.GENUS.equals(rank)) taxaPage.findGenusRows(connection, overview, namesChoice);
+        // and in All specimen names the rows of specimens identified only to genus or higher, which have links of their own (D-725, D-728)
+        if (ListView.countsWhatIsHeld(overview, namesChoice) && taxaPage.getChildren() != null)
+            taxaPage.getChildren().removeIf(t -> Rank.SPECIES.equals(rank) ? PlaceNameGroups.isUnidentified(t) : PlaceNameGroups.isPlaceholderRow(t));
+        return null;
     }
 }

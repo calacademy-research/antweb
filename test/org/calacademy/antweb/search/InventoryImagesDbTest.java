@@ -57,6 +57,12 @@ public class InventoryImagesDbTest extends TestCase {
         exec(connection, "insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + REUNION + ", '" + name(species) + "', '" + source + "')");
     }
 
+    // the list reads them (ListView.loadPlaceSpecimens)
+    private void addTaxonColumns() throws Exception {
+        exec(connection, "alter table taxon add column subspecies varchar(64), add column antcat_id int, add column type tinyint default 0,"
+            + " add column author_date varchar(128)");
+    }
+
     protected void setUp() throws Exception {
         connection = NumbersTestDb.connect();
         NumbersTestDb.create(connection);
@@ -65,8 +71,7 @@ public class InventoryImagesDbTest extends TestCase {
             + " add column specimennotes varchar(64), add column created datetime, add column habitat varchar(64), add column microhabitat varchar(64),"
             + " add column collectedby varchar(64), add column datecollectedstart date, add column determinedby varchar(64), add column method varchar(64),"
             + " add column dnaextractionnotes varchar(64), add column locatedat varchar(64), add column elevation varchar(20), add column decimal_longitude decimal(10, 6)");
-        exec(connection, "alter table taxon add column subspecies varchar(64), add column antcat_id int, add column type tinyint default 0,"
-            + " add column author_date varchar(128)");   // the list reads it (ListView.loadPlaceSpecimens)
+        addTaxonColumns();
         exec(connection, "alter table image add column shot_number int default 1");
         exec(connection, "drop table if exists taxon_prop");
         exec(connection, "create table taxon_prop (taxon_name varchar(128), prop varchar(64), value varchar(128))");
@@ -280,20 +285,76 @@ public class InventoryImagesDbTest extends TestCase {
         }
     }
 
-    private Set<String> fieldGuide(String choice) throws Exception {
+    private Set<String> fieldGuide(String rank, String choice) throws Exception {
         org.calacademy.antweb.TaxaPage page = new org.calacademy.antweb.TaxaPage();
-        assertNull(org.calacademy.antweb.search.FieldGuideAction.fetchListed(page, connection, reunion(), "species", "default", choice));
+        assertNull(org.calacademy.antweb.search.FieldGuideAction.fetchListed(page, connection, reunion(), rank, "default", choice));
         Set<String> names = new TreeSet<>();
         for (Object child : page.getChildren()) names.add(((org.calacademy.antweb.Taxon) child).getTaxonName());
         return names;
     }
 
-    /** The Field guide of a place has the names of its list in each choice: mu01 in Curated, loc01 (which nobody curated) only in All. */
+    /** The Field guide of a place has the names of its list in each choice: mu01 in Curated, loc01 (which nobody curated) only in All.
+     *  "(indet)" is no entry: the list of All specimen names has those specimens behind a link of their own (D-728). */
     public void testTheFieldGuideHasTheNamesOfTheList() throws Exception {
         Inventory.Names names = new Inventory(reunion()).names(connection);
-        for (String choice : new String[] {"valid", "curated", "all"}) assertEquals(choice, new TreeSet<>(names.of(choice)), fieldGuide(choice));
-        assertTrue(fieldGuide("curated").contains(name("mu01")));
-        assertFalse(fieldGuide("curated").contains(name("loc01")));
+        for (String choice : new String[] {"valid", "curated", "all"}) assertEquals(choice, new TreeSet<>(names.taxaOf(choice)), fieldGuide("species", choice));
+        assertTrue(fieldGuide("species", "curated").contains(name("mu01")));
+        assertFalse(fieldGuide("species", "curated").contains(name("loc01")));
+        assertTrue(fieldGuide("species", "all").contains(name("loc01")));
+    }
+
+    private void listedGenus(String genus, String status) throws Exception {
+        exec(connection, "insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, fossil) values ('"
+            + SUB + genus + "', 'genus', '" + status + "', '" + SUB + "', 'formicidae', '" + SUB + "', '" + genus + "', 0)");
+        exec(connection, "insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + REUNION + ", '" + SUB + genus + "', 'specimen')");
+    }
+
+    /** The guide of genera has the rows of the list of genera: a genus known there only from "(indet)" specimens is in All
+     *  specimen names alone, and "(formicinae)", which stands for specimens identified only to subfamily, is no entry. */
+    public void testTheFieldGuideOfGeneraHasTheRowsOfTheList() throws Exception {
+        listedGenus("plagiolepis", "valid");
+        listedGenus("lepisiota", "valid");
+        listedGenus("(formicinae)", "indetermined");
+        String only = SUB + "lepisiota (indet)";
+        exec(connection, "insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species, fossil) values ('"
+            + only + "', 'species', 'indetermined', '" + SUB + "lepisiota', 'formicidae', '" + SUB + "', 'lepisiota', '(indet)', 0)");
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group) values ('re5', '"
+            + only + "', 'indetermined', 'Reunion', 'formicidae', '" + SUB + "', 'lepisiota', '(indet)', 'worker', 1)");
+        for (String choice : new String[] {"valid", "curated"}) assertEquals(choice, set(SUB + "plagiolepis"), fieldGuide("genus", choice));
+        assertEquals(set(SUB + "plagiolepis", SUB + "lepisiota"), fieldGuide("genus", "all"));
+    }
+
+    /** Every kind of list of the shared fixture, every rank and view: the guide has the rows the list is counted by (PlaceViewTotalDb),
+     *  without those that stand for specimens identified only to genus or higher. */
+    public void testTheFieldGuideOfEveryKindOfList() throws Exception {
+        org.calacademy.antweb.Museum museum = new org.calacademy.antweb.Museum();
+        museum.setCode("CASC");
+        museum.setName("CASC");
+        org.calacademy.antweb.geolocale.Bioregion bioregion = new org.calacademy.antweb.geolocale.Bioregion();
+        bioregion.setName("Malagasy");
+        org.calacademy.antweb.Project project = new org.calacademy.antweb.Project();
+        project.setName("madants");
+        NumbersTestDb.fill(connection);   // new tables with the shared rows
+        addTaxonColumns();
+        exec(connection, "alter table proj_taxon add column rev int default 0");   // read by the project list's query
+        Country madagascar = new Country();
+        madagascar.setId(NumbersTestDb.MADAGASCAR);
+        madagascar.setName("Madagascar");
+        madagascar.setGeorank("country");
+        for (Overview list : new Overview[] {museum, bioregion, project, madagascar}) for (String rank : new String[] {"subfamily", "genus", "species"}) {
+            int rows = 0;
+            for (String choice : new String[] {"valid", "curated", "all", "fossil"}) {
+                org.calacademy.antweb.TaxaPage guide = new org.calacademy.antweb.TaxaPage();
+                assertNull(org.calacademy.antweb.search.FieldGuideAction.fetchListed(guide, connection, list, rank, "default", choice));
+                Set<String> expected = new TreeSet<>(), shown = new TreeSet<>();
+                for (org.calacademy.antweb.Taxon t : new org.calacademy.antweb.home.PlaceViewTotalDb(connection).listPage(list, rank, choice).getChildren())
+                    if (!t.getTaxonName().contains("(")) expected.add(t.getTaxonName());
+                for (org.calacademy.antweb.Taxon t : guide.getChildren()) shown.add(t.getTaxonName());
+                assertEquals(list + " " + rank + " " + choice, expected, shown);
+                rows += shown.size();
+            }
+            assertTrue(list + " " + rank + ": the list of the fixture has rows", rows > 0);
+        }
     }
 
     private static Object swap(Class<?> manager, String field, Object value) throws Exception {
