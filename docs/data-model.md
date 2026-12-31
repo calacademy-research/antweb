@@ -427,10 +427,12 @@ replaced by Y". Unlike `homonym`, it holds every such homonym, also one whose sp
 the replacing name), `current_name`, `has_history` (1: the homonym was in use as a name; only then the line is shown).
 
 **Written by.** Set 1 AntCat import (`upload.ReplacedHomonyms.Collector.store`, called by `SpeciesListUpload`): rewritten
-whole when the export's rows of status homonym were read; left as it is otherwise. Created by the first import
-(`ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
+whole when the export's rows of status homonym were read; left as it is otherwise. Created when the
+site starts (`LoginMgr`, `ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
 
 **Read by.** `home.TaxonDb` (the line of a valid species or subspecies page), `util.NotFound.taxon(name, connection)`.
+
+**Status.** In use (2026-12-30).
 
 ### `status_act`
 
@@ -442,9 +444,11 @@ top of the page of an old name, and under the type status of a type specimen of 
 
 **Written by.** Set 1 AntCat import (`upload.StatusAct.Collector.store`, called by `SpeciesListUpload`), from the export's
 column `status act html`: rewritten whole when filled cells were read, emptied when the export has no such column.
-Created by the first import (`StatusAct.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-status-act.sql` records it.
+Created when the site starts (`LoginMgr`, `StatusAct.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-status-act.sql` records it.
 
 **Read by.** `StatusAct.of`: `home.TaxonDb.getFullTaxon`, `SpecimenAction`, `BigMapAction`.
+
+**Status.** In use (2026-12-30).
 
 ### `taxon_prop`
 

@@ -7,9 +7,9 @@
 --
 -- From the column "status act html" of AntCat's export; one row for each filled cell (about 14,600 on 30 Dec 2026).
 -- Rewritten whole by every import of AntCat's names that read such cells (upload.StatusAct). No specimen, taxon, image
--- or place record is touched. The application creates the table with the first import; this file records it and can be
+-- or place record is touched. The application creates the table when it starts (LoginMgr); this file records it and can be
 -- run by hand (safe to run twice).
--- Undo: drop table status_act;   (the pages say what they said before; the next import creates it again)
+-- Undo: drop table status_act;   (the pages say what they said before; the next start creates it again)
 
 CREATE TABLE IF NOT EXISTS status_act (
   antcat_id int NOT NULL,

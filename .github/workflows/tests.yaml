@@ -1469,6 +1469,9 @@ jobs:
       - name: Who gave an old name its status, looked up while the connection is open (tests/unit/test_status_act.py)
         run: python3 tests/unit/test_status_act.py
 
+      - name: Tables of the AntCat import are created at start-up (tests/unit/test_import_tables_at_start.py)
+        run: python3 tests/unit/test_import_tables_at_start.py
+
       - name: Staging test accounts tool (tests/unit/test_staging_accounts.py)
         run: python3 tests/unit/test_staging_accounts.py
 

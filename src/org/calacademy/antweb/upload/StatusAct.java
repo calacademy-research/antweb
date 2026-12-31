@@ -101,7 +101,10 @@ public class StatusAct {
         }
     }
 
-    /** Creates the table only when it is missing: a CREATE commits an open transaction (the import may run in one). */
+    /**
+     * Creates the table only when it is missing: a CREATE commits an open transaction, and the import runs in one. So
+     * LoginMgr calls it when the site starts; the call in store is only for a start that could not create it.
+     */
     public static void ensureSchema(Connection connection) throws SQLException {
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {

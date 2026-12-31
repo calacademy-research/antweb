@@ -146,6 +146,18 @@ public class LoginMgr extends Manager {
             s_log.error("startPasswordConversion() group_count not created e:" + e);
           }
           try {
+            // replaced_homonym (names that replaced a homonym, 2026-12-30): created here, not inside the transaction of the
+            // import of AntCat's names, which a CREATE TABLE would commit half way
+            org.calacademy.antweb.upload.ReplacedHomonyms.ensureSchema(conn);
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() replaced_homonym not created e:" + e);
+          }
+          try {
+            org.calacademy.antweb.upload.StatusAct.ensureSchema(conn);   // status_act (who gave a name its status): as above
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() status_act not created e:" + e);
+          }
+          try {
             // daily_update_step (the Daily update page, 2026-11-07), on this connection of its own
             DailyUpdateDb.ensureSchema(conn);
           } catch (SQLException e) {
