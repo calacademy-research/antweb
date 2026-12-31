@@ -16,7 +16,9 @@
 <%@ page import="java.util.*" %>
 
 
-<div class=left>
+<%-- Not floated: a float is as wide as its widest content, so on a phone the whole page was 990 px wide and the table was
+     never put in its own scroll box (responsive.js). Look: "Lists of places" in common/antweb.css. --%>
+<div id="place_list" class="aw-say-scroll">
 <%
     //String domainApp = AntwebProps.getDomainApp();
     ArrayList<Overview> overviews = (ArrayList<Overview>) request.getAttribute("overviews"); 

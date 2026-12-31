@@ -432,6 +432,18 @@ def test_phone_page_fits_screen(phone, name):
         page.close()
 
 
+# 990 px wide on a 390 px screen until 31 Dec 2026, the numbers off the screen (review of 30 Dec 2026).
+@pytest.mark.parametrize("path", ["/countries.do", "/museums.do"])
+def test_phone_list_of_places_fits_screen(phone, path):
+    page = _open_settled(phone, path)
+    try:
+        _assert_fits(page, path, "at 390 px")
+        assert page.locator("#place_list table").count() == 1
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("name", list(PHONE_PAGES))
 def test_phone_header_search_and_menu(phone, name):
     path = PHONE_PAGES[name]
