@@ -65,7 +65,8 @@ public class InventoryImagesDbTest extends TestCase {
             + " add column specimennotes varchar(64), add column created datetime, add column habitat varchar(64), add column microhabitat varchar(64),"
             + " add column collectedby varchar(64), add column datecollectedstart date, add column determinedby varchar(64), add column method varchar(64),"
             + " add column dnaextractionnotes varchar(64), add column locatedat varchar(64), add column elevation varchar(20), add column decimal_longitude decimal(10, 6)");
-        exec(connection, "alter table taxon add column subspecies varchar(64)");   // the list reads it (ListView.loadPlaceSpecimens)
+        exec(connection, "alter table taxon add column subspecies varchar(64), add column antcat_id int, add column type tinyint default 0,"
+            + " add column author_date varchar(128)");   // the list reads it (ListView.loadPlaceSpecimens)
         exec(connection, "alter table image add column shot_number int default 1");
         exec(connection, "drop table if exists taxon_prop");
         exec(connection, "create table taxon_prop (taxon_name varchar(128), prop varchar(64), value varchar(128))");
@@ -277,6 +278,22 @@ public class InventoryImagesDbTest extends TestCase {
         } finally {
             places.set(null, before);
         }
+    }
+
+    private Set<String> fieldGuide(String choice) throws Exception {
+        org.calacademy.antweb.TaxaPage page = new org.calacademy.antweb.TaxaPage();
+        assertNull(org.calacademy.antweb.search.FieldGuideAction.fetchListed(page, connection, reunion(), "species", "default", choice));
+        Set<String> names = new TreeSet<>();
+        for (Object child : page.getChildren()) names.add(((org.calacademy.antweb.Taxon) child).getTaxonName());
+        return names;
+    }
+
+    /** The Field guide of a place has the names of its list in each choice: mu01 in Curated, loc01 (which nobody curated) only in All. */
+    public void testTheFieldGuideHasTheNamesOfTheList() throws Exception {
+        Inventory.Names names = new Inventory(reunion()).names(connection);
+        for (String choice : new String[] {"valid", "curated", "all"}) assertEquals(choice, new TreeSet<>(names.of(choice)), fieldGuide(choice));
+        assertTrue(fieldGuide("curated").contains(name("mu01")));
+        assertFalse(fieldGuide("curated").contains(name("loc01")));
     }
 
     private static Object swap(Class<?> manager, String field, Object value) throws Exception {

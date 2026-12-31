@@ -130,10 +130,10 @@
                            String specifics = "";
                            if (overview.getShortDisplayName() != null && !"".equals(overview.getShortDisplayName())) specifics = " of " + overview.getShortDisplayName();
                         %>
-                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=subfamily">Subfamilies<%= specifics %></a></li>
-                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=genus">Genera<%= specifics %></a></li>
+                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=subfamily<%= Html.escAttr(ohKeep) %>">Subfamilies<%= specifics %></a></li>
+                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=genus<%= Html.escAttr(ohKeep) %>">Genera<%= specifics %></a></li>
                          <% if (ohSpecies < maxSpeciesCount) { %> 
-                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=species">Species<%= specifics %></a></li>
+                            <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=species<%= Html.escAttr(ohKeep) %>">Species<%= specifics %></a></li>
                          <% } %>
                         </ul>
                     </div>
