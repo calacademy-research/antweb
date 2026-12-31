@@ -6748,7 +6748,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Please confirm that a red-flagged specimen alone cannot establish membership in a geographic inventory. Independent curator or literature records should continue to support membership."; "A red-flagged specimen should not establish an occurrence. Equally, it should not invalidate independent evidence of occurrence."
 - **Reason:** red-flagged specimens are left out of every count (D-NUM-6); the same must hold for whether a name is on a list at all.
 - **Status:** current.
-- **Applied:** not verified yet on the lists; recorded in: chat of 2026-12-30
+- **Applied:** checked 31 Dec 2026 in the daily rebuild of country, bioregion and museum lists (`RedFlagAloneDbTest`) and, for the names a page adds from specimens, in `PlaceTaxonNotesDbTest`: a red-flagged specimen alone lists nothing, and a curator's entry or an AntCat record stands beside it. Open: where a valid name has a curator's entry AND an eligible specimen, the daily rebuild rewrites the entry's source to "specimen" (`Source.aTrumpsB`); if that specimen is flagged later, the name leaves the list and the curator's entry with it. Not changed, to be decided; recorded in: chat of 2026-12-30
 
 ### D-755 · 2026-12-30 11:50 · lists
 
