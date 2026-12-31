@@ -151,8 +151,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (29)
+### names (30)
 
+- D-756 · 2026-12-30 · current · The page of a name that replaced a homonym says where the history under the replaced name is ("For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat"); a homonym without a page answers "X is a homonym, replaced by Y".
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 - D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
@@ -6757,6 +6758,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** if the Madagascar entry of Hypoponera amd_31 were found wrong and removed, the morphospecies should not leave the Curated views of Comoros, Mayotte, Mauritius and Seychelles, where specimens carry it.
 - **Status:** for later.
 - **Applied:** not built; the two tests on a copy of the site come first; recorded in: chat of 2026-12-30
+
+### D-756 · 2026-12-30 20:37 · names
+
+- **Decision:** The page of a valid species or subspecies that replaced a homonym shows one line under the taxonomic history, without opening it: "For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat", linked to the homonym's record in AntCat. Only for a homonym that was in use as a name (its own history has a line about its status besides "homonym of" and "Replacement name"): 255 homonyms, 252 current names on 30 Dec 2026. An address of the taxon pages for such a homonym that has no page in AntWeb answers "X (author) is a homonym, replaced by Y. Its history is in AntCat." instead of "AntWeb has no taxon named X" (the search box and the field guide: not built yet). On a subspecies page the sentence says "this subspecies". From AntCat's export with the daily import (the rows of status homonym, column "homonym replaced by"), never from a list kept by hand.
+- **Brian's words:** his yes of 20:37 was given in the chat AntCat: Operations (coordination board, entry of 30 Dec 20:50 PT: "Brian says YES (20:37 PT) to the line on replaced names"); in the chat AntWeb: Operations, 20:41: "Read the coordination board, entry of 30 Dec 20:50 PT from AntCat: Operations (line on replaced names, Brian says yes). Build point 1, and point 2 if it is easy."
+- **Reason:** a user's report (30 Dec 2026, Anoplolepis gracilipes: no "Status as species" references between 1893 and 1995). No data is missing: in those years the species was called Anoplolepis longipes (Jerdon, 1851), a junior homonym that Bolton replaced in 1995; AntCat keeps those references on the homonym's record, and AntWeb has no page for a homonym unless a living name shares its spelling.
+- **Status:** current. Not part of it, for later: the eight valid names that were once the junior synonym of a name that is now their own synonym (the same gap for another reason).
+- **Applied:** `src/org/calacademy/antweb/upload/ReplacedHomonyms.java` (rule, table replaced_homonym, sentences), `SpeciesListUpload` (the import), `TaxonDb`, `web/taxonPage-body.jsp`, `util/NotFound.taxon(name, connection)`; tests `ReplacedHomonymsTest`, `tests/e2e/test_replaced_homonyms.py`; recorded in: chat of 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
