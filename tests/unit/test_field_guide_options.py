@@ -44,6 +44,8 @@ def test_the_row_of_switches_is_on_the_field_guide_of_a_search_only():
         assert "FieldGuideOptions." + const in row, "the row does not take %s from FieldGuideOptions" % const
     # the switch Names is the one of every view, on the count line (27 Dec 2026, D-715)
     assert body.index('id="fg_counts"') < body.index('/search/namesSwitch.jsp') < body.index('id="fg_options"')
+    # why Valid can be smaller than species + subspecies of the count line: under the switch, with the switch only
+    assert body.index('/search/namesSwitch.jsp') < body.index('id="fg_entries"') < body.index('id="fg_options"')
     # only where the guide is of a search run from its address (the taxon and place field guides have no options)
     before = body[:body.index('id="fg_options"')]
     assert before.rindex("if (fgOptions != null") > before.rindex("fgOfSearch"), "the options are not tied to the field guide of a search"

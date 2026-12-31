@@ -7,6 +7,7 @@ answers to unknown codes: AntWeb's message page with HTTP 200. The Name History 
 test_specimen_name_history.py, previous determinations by test_previous_determinations.py.
 """
 import re
+from html import unescape
 
 import pytest
 
@@ -368,8 +369,10 @@ def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
     import html as html_lib
     from urllib.parse import unquote
     code, page = _specimen()
-    m = re.search(r'<a id="amiss-email" href="([^"]+)"', page)
-    assert m, "no amiss-email link on the specimen page"
+    # 2026-12-29 (D-743): the link opens the feedback form (tests/e2e/test_feedback_reports.py); without the page's
+    # script it is still this email link.
+    m = re.search(r'<a id="amiss-report" class="amiss-report" href="([^"]+)"', page)
+    assert m, "no amiss-report link on the specimen page"
     href = html_lib.unescape(m.group(1))
     assert re.match(r"mailto:[^@?\s]+@[^@?\s]+\.[a-z]+\?subject=", href), href
     subject, body = href.split("?subject=", 1)[1].split("&body=", 1)
@@ -377,3 +380,32 @@ def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
     assert "antweb.org/" not in unquote(subject), "the address of the page is not in the subject"
     first_line = unquote(body).split("\r\n", 1)[0]
     assert first_line.startswith("Page: http") and first_line.endswith(f"/specimen/{code.upper()}"), first_line
+
+
+def test_a_text_that_is_no_taxon_leads_to_the_localities_and_the_museum():
+    """28 Dec 2026 (whole tasks, F3): "Mont Galoko", the name of localities, and MCZC, a museum, answered only "AntWeb has
+    no taxon named ...". The not-found page leads on (NotFound.elsewhere); the box itself is as it was (D-498)."""
+    r = fetch("/description.do?taxonName=Mont%20Galoko")
+    m = re.search(r'<p id="not_found_locality">.*?href="([^"]+)"', r.text, re.S)
+    assert m, message(r)
+    opened = fetch("/" + unescape(m.group(1)).split("/", 3)[3])
+    assert opened.status_code == 200, opened.status_code
+    assert "Localities" in opened.text and "Galoko" in opened.text, title(opened)
+    r = fetch("/description.do?taxonName=MCZC")
+    m = re.search(r'<p id="not_found_museum">.*?href="[^"]*(/museum\.do\?code=MCZC)"', r.text, re.S)
+    assert m, message(r)
+    assert "Museum of Comparative Zoology" in fetch(m.group(1)).text
+
+
+def test_a_locality_counts_no_red_flagged_specimen():
+    """D-NUM-6, D-571 (28 Dec 2026: Galoko_520 had 464 specimens on its page, 461 in the list of localities): the page's
+    searches leave red-flagged specimens out; when there are any, a line says how many and shows them."""
+    page = fetch("/locality.do?code=Galoko_520").text
+    if "Locality not found" in page:
+        pytest.skip("no locality Galoko_520 on this server")
+    m = re.search(r"href='([^']*)'>Show All Specimens", page)
+    assert m and "redFlagOption=exclude" in m.group(1), "the locality's search does not leave red-flagged specimens out"
+    rows = sum(int(n) for n in re.findall(r'<td class="num" data-v="(\d+)">', page))
+    found = re.search(r"Showing [\d,]+(?:&ndash;|\u2013)[\d,]+ of ([\d,]+)", fetch("/" + unescape(m.group(1)).split("/", 3)[3]).text)
+    assert found, "the search of the locality says no number"
+    assert rows <= int(found.group(1).replace(",", "")), (rows, found.group(1))

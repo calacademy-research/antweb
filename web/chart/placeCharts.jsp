@@ -2,7 +2,7 @@
      bars, the endemic / native / introduced bar and the imaging progress bar, drawn on the server from the numbers
      of the statistics table above. Statically included by overview-body.jsp (uses overview, placeImages,
      validShown, showEndemism, isSpeciesListOnly, listBase, openView). Replaced the d3pie pies (chart/pieChart.jsp,
-     still used by overviews-body.jsp). Tests: PlaceChartsTest, tests/e2e/test_place_charts.py. --%>
+     removed 2026-12-29 when the place lists, overviews-body.jsp, got bars too). Tests: PlaceChartsTest, tests/e2e/test_place_charts.py. --%>
 <%
   {
     String pcSubfamilyBase = AntwebProps.getDomainApp() + "/description.do?" + overview.getParams() + "&rank=subfamily&subfamily=";

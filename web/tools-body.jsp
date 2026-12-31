@@ -30,7 +30,7 @@ View regional lists of ant subfamilies, genera and <a href="<%= domainApp %>/tax
 View <a href="<%= domainApp %>/description.do?subfamily=proceratiinae&genus=proceratium&species=californicum&rank=species&project=californiaants">description pages</a> of ant subfamilies, genera and species to get more details about them.
 
 <h3>Ant Image Comparison Tool</h3>
-The AntWeb <a href="<%= domainApp %>/getComparison.do?rank=genus&genus=thaumatomyrmex&project=worldants">image comparison tool</a> lets you compare images of ants at the subfamily, genus, species or specimen level.  You may also specify which types
+The AntWeb <a href="<%= domainApp %>/images.do?rank=genus&genus=thaumatomyrmex&project=worldants">image comparison tool</a> lets you compare images of ants at the subfamily, genus, species or specimen level.  You may also specify which types
 of images you would like to compare: head, profile, dorsal, or label.
 
 <h3>Web-based Field Guides</h3>

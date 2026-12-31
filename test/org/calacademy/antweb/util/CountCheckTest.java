@@ -12,6 +12,7 @@ import junit.framework.TestCase;
 import org.calacademy.antweb.upload.SpecimenNameUpdateDb;
 import org.calacademy.antweb.util.ChangedPlaces;
 import org.calacademy.antweb.util.CountCheck;
+import org.calacademy.antweb.util.CountCheckAction;
 
 /**
  * The count check (countCheck.do) against a database: stored list counts are compared with a
@@ -286,5 +287,15 @@ public class CountCheckTest extends TestCase {
         CountCheck.Result r = check();
         assertEquals(r.mismatches.toString(), 0, r.real());
         assertEquals(r.mismatches.toString(), 2, r.pending());
+    }
+
+    /** Reviewers of the site, 28 Dec 2026: opening "Check the counts" from the Curate page started a job on
+     *  production by itself (after a restart no report is kept, and the page then ran the check). Only the link
+     *  "Run the check now" (run=1) starts one. */
+    public void testAPlainVisitNeverStartsACheck() {
+        assertFalse(CountCheckAction.startsACheck(null));
+        assertFalse(CountCheckAction.startsACheck(""));
+        assertFalse(CountCheckAction.startsACheck("0"));
+        assertTrue(CountCheckAction.startsACheck("1"));
     }
 }

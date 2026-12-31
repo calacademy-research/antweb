@@ -106,6 +106,7 @@
         <p id="row_maps_anywhere" style="clear:both; margin:4px 0; font-size:13px; color:#555;">The maps show every specimen in AntWeb, not only those of <%= Html.esc(overview.getTitle()) %>.</p>
 <%          } %>
 <%        } %>
+        <%@ include file="/common/pickSwitch.jsp" %>
         
         <%@include file="/common/pageToolLinks.jsp" %>
         <%@ include file="/common/data_download_overlay.jsp" %>

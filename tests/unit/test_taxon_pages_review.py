@@ -235,7 +235,7 @@ def test_tool_names_are_one_set():
         assert old not in tools, old
     for new in (">View images<", ">Compare images</a>", "TaxonPages.overviewOfAllLabel(", "TaxonPages.mapsByLabel(", ">Field guide<", ">Download<"):
         assert new in tools, new
-    for kept in ("getComparison.do?", "mapComparison.do?", "fieldGuide.do", "getSpecimenList.do?", 'id="taxon_view_images"', 'id="taxon_compare_species"'):
+    for kept in ('id="taxon_overview_of_all" href="images.do?', "mapComparison.do?", "fieldGuide.do", "getSpecimenList.do?", 'id="taxon_view_images"', 'id="taxon_compare_species"'):
         assert kept in tools, kept + " is gone"
     assert "TaxonPages.offersCompareSideBySide(" in tools, "a subfamily still lists every species to compare"
     # the page the button opens says the same

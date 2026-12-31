@@ -302,5 +302,5 @@ if (childrenList != null) {
 
 <div class="clear"></div>
 <br /><br />
-<a href="mailto:antweb@antweb.org?subject=Regarding AntWeb page <%= Html.escAttr(thePage) %>">See something amiss? Send us an email.</a>
+<a id="amiss-report" class="amiss-report" href="mailto:antweb@antweb.org?subject=Regarding AntWeb page <%= Html.escAttr(thePage) %>">See something amiss? Let us know.</a>
 

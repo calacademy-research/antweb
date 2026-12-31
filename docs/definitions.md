@@ -41,6 +41,62 @@ Where two decisions disagree, the later one of Brian Fisher's wins; the older on
 [decisions.md](decisions.md) (marked as replaced, and for the answers of October and November in its table S-1 to
 S-16). The last section lists only what that rule could not settle.
 
+## 0. Inventories and searches
+
+### D-SYS-1 Taxon inventories and specimen searches
+
+Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
+AntWeb works today and parts are still to be built: the field "Shown" says which. Until a part is built, the definition it
+changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "All specimen names": D-LST-1, D-SP-3, D-NUM-5, D-NAM-9, D-TAX-1, D-LST-4, D-LST-9, D-LST-10, D-LST-13, D-LST-14; each carries a note) describes the pages.
+
+- **Definition:** (Brian Fisher's text, 30 Dec 2026) AntWeb provides two complementary ways of accessing biodiversity information.
+  A *taxon inventory* comprises the taxa included in a selected geographic area, museum, project or taxonomic group under the
+  applicable Names setting. Inventory membership may be established through specimens, published records, taxonomic
+  classification or curator contributions, as appropriate to the inventory. A *specimen search* comprises the specimens matching
+  the selected search criteria and the taxa represented by those specimens. Every view preserves the underlying selection, its
+  scope and its filters. A change from an inventory to a specimen search, or vice versa, is explicitly identified. Selections and
+  restrictions are retained in shareable addresses. Taxon membership, specimen evidence and image source are independent.
+  Selecting an image from outside the current scope does not add a specimen or an occurrence to that scope. Each view identifies
+  what is counted and accounts for any differences arising from image availability, coordinates, grouping, taxonomic treatment or
+  additional filters. Automated tests compare the identities of the underlying taxa and specimens across views and verify that
+  differences are explained by the applicable rules.
+  *Three questions, kept apart on every page:* which taxa are included; which specimens are the evidence within the scope;
+  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (yes); a specimen
+  from Réunion in AntWeb (no); images in AntWeb (yes, from elsewhere); in a field guide and in the images of Réunion's inventory
+  (yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
+  *Names.* An inventory offers Valid, Curated and All names (the union of listed names and names on specimens). A search
+  offers Valid, Curated and All specimen names in every view, a free search included, and a free search opens with All
+  specimen names. Curated is the valid taxa plus the curated morphospecies (D-SP-4). A restriction of a search to one named
+  inventory is a separate operation and a part of the address of its own. Curated never means that each specimen
+  determination of a listed taxon was reviewed (D-748).
+  *Recognition and occurrence.* Taxonomic recognition is global: once a curator has put a morphospecies on any list it is
+  curated for all of AntWeb and is treated as a valid species is for membership and distribution, staying a morphospecies
+  (D-SP-4, D-NAM-3). Geographic occurrence needs evidence for the area: an eligible specimen collected there, a curator's
+  entry for that place, an accepted literature record, or an occurrence in a place below it. Inventories add up upward
+  (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
+  other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
+  Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and
+  undoes no other evidence (D-754; to be verified on the lists).
+  *Images.* The default image of a taxon is its representative image from all of AntWeb (D-IMG-7, D-IMG-8); a choice limits
+  images to the scope ("Réunion only", "This museum", "This project", "This search"); "Only taxa with images" is a separate
+  choice (D-747).
+  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a name from a
+  curated inventory.
+- **Settled:** 2026-12-30 (D-746 to D-753; D-750 withdrawn the same day). D-SP-4 is kept: checked on production, Tapinoma mg04
+  is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
+- **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
+  a specimen, a curator's entry or a literature record there; inventories add up upward (checked: Madagascar to Malagasy);
+  View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
+  inventory staying in the inventory (today View images and Field guide of a place open a specimen search, so a listed taxon
+  without a local specimen drops out: Réunion, inventory 59 taxa, View images 58); the Names setting on every view of a search
+  (today the Species list, Map and Specimens of a search ignore it: 64 taxa); the inventory restriction as its own part of the
+  address; "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
+  Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
+- **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
+  images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
+  view and every search view reads (D-746).
+- **Test:** no test yet; the first release of D-746 adds the comparison of taxon identities between an inventory and its views.
+
 ## 1. Numbers in general
 
 ### D-NUM-1 Every number has a test
@@ -86,6 +142,8 @@ S-16). The last section lists only what that rule could not settle.
 - **Test:** `junit:NumberDecisionsDbTest#testStatsPageAndHomeCountAntsIdentifiedToGenusOnly`; `inv:stats.nonants`.
 
 ### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-725 (not on museums), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
 
@@ -171,7 +229,10 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   Introduced Map Manager: the daily update checks every specimen again, not only at upload. The scope is lists and
   the numbers of places and names. Search: as the search returns; nothing is settled for it. As found in the code
   on 2026-12-23, a search leaves red-flagged specimens out unless its red flag option asks for them
-  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`).
+  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`). One exception (2026-12-28, Brian Fisher, D-736: "I
+  think it is fine to keep counting them"): Imaging progress counts red-flagged specimens in "Unimaged but with
+  specimens" and "At CASC" of every row and in its download, because they can still be photographed
+  (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`).
 - **Settled:** 2026-10-30 (lists), 2026-11-02 (follows the current map), 2026-11-09 (images); numbers.md "Red
   flags"; list design rules "Red flags and the biogeographic rules".
 - **Shown:** every list from specimens; every Images, Imaged and species imaged number.
@@ -211,6 +272,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   `junit:MapCountsTest#testLocalitiesAndCollections`.
 
 ### D-NUM-11 Unique map points
+
+> Not changed by D-753 (30 Dec 2026); see the note at D-OTH-3.
 
 - **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; an exact 0 or a missing
   value in either of the two is no coordinates, as on every map before (the code of the maps, not new). Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
@@ -344,6 +407,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-NAM-3 Morphospecies
 
+> Kept by D-SYS-1 (D-749, 30 Dec 2026): a curated morphospecies is recognized for all of AntWeb; its place on a list needs evidence there.
+
 - **Definition:** a morphospecies (status morphotaxon) counts as a species together with valid names (D-SP-1), never
   toward endemism ("a morphospecies code from one collection is not comparable with another's"), and is not a valid
   name. A morphospecies is "curated" once a curator has put it on a list (D-SP-4). Morphospecies codes are not
@@ -423,6 +488,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 
 ### D-NAM-9 Subfamilies
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. Unknown subfamily names
   stay on the lists but are not counted. The placeholder "(formicidae)" is not counted either; since 2026-12-27 it is
   no row of the list in All specimen names: the link "Specimens identified only to subfamily or family" under the
@@ -447,6 +514,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 ## 4. Species and valid species
 
 ### D-TAX-1 Taxon, taxa (the words of the counts)
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 
@@ -499,6 +568,8 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 
 ### D-SP-3 The species lines of a place page, and their order
 
+> Changed by D-SYS-1 (D-751), not yet built: the line that names the view "All specimen names" will say "All names" on inventories. Until built, this definition describes the pages.
+
 - **Definition:** "We want valid species first - that is the rule for all lists, after that is with morpho - like in
   all the lists." First "Valid species and subspecies" (the rows of the list's view Valid), then
   "Taxa: species, subspecies and morphospecies" (until 2026-12-28 "Species, subspecies and morphospecies", D-732; the rows of the view the list opens with: Curated; a museum's: All specimen names, D-725). The same lines, order and
@@ -512,6 +583,8 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 - **Test:** `e2e:test_fossil_page_counts.py`; `e2e:test_numbers_lists.py::test_list_headers_equal_place_numbers_of_every_kind`.
 
 ### D-SP-4 Curated morphospecies
+
+> Kept and clarified by D-SYS-1 (D-749, 30 Dec 2026): recognition is global; "where its specimens were collected" is the evidence of occurrence in that place, not a second act of curation.
 
 - **Definition:** a morphospecies is curated when it is on any list entry a curator wrote (sources curator,
   speciesList, speciesListTool, speciesListUpload). Once curated it is in the Curated view of every place where it
@@ -651,6 +724,8 @@ section 1). Label images still show on the specimen page and in View images when
 - **Test:** `e2e:test_numbers_images.py::test_no_image_list_names_the_children_without_pictures`.
 
 ### D-IMG-7 Images from anywhere
+
+> Changed by D-SYS-1 (D-747), not yet built: opened from an inventory, View images and Compare images will take the taxa of the inventory (a listed taxon without a local specimen included) and offer "All AntWeb / <scope> only". Until built, this definition describes the pages.
 
 Decisions: D-593 (View images: the default From of each view) ([decisions.md](decisions.md)).
 
@@ -922,6 +997,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-1 The four views of a list
 
+> Changed by D-SYS-1 (D-751), not yet built: on an inventory the fourth view will be labelled "All names"; "All specimen names" stays the label of searches. Until built, this definition describes the pages.
+
 - **Definition:** every list has the same four views, on every kind of place and every rank: **Valid** (the names
   AntCat calls valid, extant), **Curated** (the default, except on museums: Valid plus the curated morphospecies), **All specimen
   names** (Curated plus every other name of a specimen collected there), **Fossil** (valid fossil names; shown only
@@ -980,13 +1057,18 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-4 The tools of a result, and Compare images
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
+> Changed by D-SYS-1 (D-747, D-748), not yet built: tools opened from an inventory will stay in the inventory, and a search will carry its Names setting and any inventory restriction as separate parts of its address instead of "the choice of the page they were opened from". Until built, this definition describes the pages.
+
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
   map, download). Compare images takes up to 10 species, 10 included; above 10 it offers the chooser (decision
   D-609, 2026-12-24, which replaces "only when the results have fewer than 10 species" of 2026-12-18). View images
   and Compare images are different tools. A tool with a different function is not removed until its replacement is
   live.
 - **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
-  with the number of taxa (on the first two: with images) on each button; they open with the choice of the page they were opened
+  with the number of taxa (on the first two: with images) on each button; on the first two the switch is labelled
+  "Names (taxa with images)" so that its numbers are not read as all taxa of the search (decision D-738, 2026-12-29); they open with the choice of the page they were opened
   from, and with All specimen names from a search (decision D-715, 2026-12-27).
 - **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
@@ -1060,6 +1142,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-9 Not curated
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** the Not curated number of a genus row is "the specimens of the genus collected in the place (not
   red-flagged) whose name is not curated: not a valid species and not a curated morphospecies": uncurated
   morphospecies, "(indet)" specimens and names AntCat does not know. The same number in Valid and Curated; hidden
@@ -1080,6 +1164,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   PlaceNameGroupsTest and PlaceUnresolvedNamesDbTest.
 
 ### D-LST-10 Transparency: removed names stay visible
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 - **Definition:** "We need transparency: transparency in source, and if something is deleted, we still need
   transparency." A name with specimens collected in the place that a curator removed from the list is shown in All
@@ -1115,6 +1201,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-13 The header of All specimen names
 
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
+
 - **Definition:** "120 taxa (110 species, 2 subspecies, 8 morphospecies) · 2 unidentifiable or unrecognized names" (D-732; until 2026-12-28 "120 species, subspecies and morphospecies", D-729) and, linked under the header, "57 specimen
   records identified only to genus" (Brian Fisher, 27 Dec 2026, D-728: "Move specimens identified only to genus to a
   separate link below the header. Include the number of specimen records in that link"; "Names are not identified to
@@ -1141,6 +1229,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   test_all_specimen_names_header.
 
 ### D-LST-14 The genus header of All specimen names
+
+> Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
 Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
@@ -1194,6 +1284,8 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Test:** `inv:stats.images`.
 
 ### D-OTH-3 Words on pages
+
+> Not changed by D-753 (30 Dec 2026): a "map point" is only an actual point on a map, and "specimens without coordinates" stays the wording for records that cannot be mapped for that reason. D-753 adds "georeferenced specimens" for the coverage of a taxon or an inventory, and the sentence of a single specimen, "No geographic coordinates recorded in AntWeb."; a specimen is never said to "have no map point". The sentence of a single specimen is on its map page (`web/dynamicMap-body.jsp`, test `tests/e2e/test_map_marks.py`).
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
   for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
@@ -1249,9 +1341,6 @@ one.
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
    images chooser. It stays in this list only so its number is not reused.
-3. **Red-flagged specimens on Imaging progress.** Found in the code on 2026-12-28 (code review of #556): Imaging
-   progress counts red-flagged specimens in "Unimaged but with specimens" and "At CASC" of every row and in its
-   download (`ImagingProgressDb.SPECIMENS`, `UNIMAGED_SQL`; the page says "red-flagged specimens included: they are
-   still specimens"), while D-NUM-6 says a red-flagged specimen never counts on the numbers of places and names. No
-   decision records this exception. To be put to Brian Fisher: keep it and record it, or leave them out there too.
-
+3. **Red-flagged specimens on Imaging progress.** SETTLED 2026-12-28 (Brian Fisher, decision D-736): Imaging progress
+   keeps counting them in "Unimaged but with specimens" and "At CASC"; the exception is written in D-NUM-6. It stays
+   in this list only so its number is not reused.

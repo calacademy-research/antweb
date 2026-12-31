@@ -61,9 +61,10 @@
             <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages" + tqNames + tqImagesPage) %>">Compare images</a></div>
 <%   }
    } %>
-<%-- The old tools stay until their replacements do what they did (Brian Fisher 2026-12-18), under names that say what
-     each shows (2026-12-21): Overview of all species (was Compare Images), Maps by species (was Map Species). --%>
-            <div class="tool_label"><a id="taxon_overview_of_all" href="getComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>"><%= org.calacademy.antweb.TaxonPages.overviewOfAllLabel(taxon.getNextRank()) %></a></div>
+<%-- "Overview of all species / genera / specimens" opens the Images tab of the taxon (Brian Fisher, 29 Dec 2026,
+     D-739): the old page behind it (getComparison.do, the old Compare Images) showed the same four pictures without
+     the choices Names, Caste, Shot and Fourth image. Maps by species (was Map Species) is still the old tool. --%>
+            <div class="tool_label"><a id="taxon_overview_of_all" href="images.do?<bean:write name="taxon" property="browserParams" />"><%= org.calacademy.antweb.TaxonPages.overviewOfAllLabel(taxon.getNextRank()) %></a></div>
 <% // Not at family rank (2026-12-21): the family's subfamilies are not mapped on one page (it showed a heading and
    // nothing else); the family's Map tab offers each subfamily's map.
    if (!Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank()) && !Rank.FAMILY.equals(taxon.getRank())) { %>

@@ -130,7 +130,8 @@ def test_07_about_and_tools_examples():
 
 def test_08_site_name_is_written_antweb():
     lists = read("web/overviews-body.jsp")
-    assert "Antweb.org" not in lists and lists.count("Source: Data submitted to AntWeb.org") == 2
+    # the two pie footers ("Source: Data submitted to AntWeb.org") left with the pies on 2026-12-29 (bars, PlaceCharts)
+    assert "Antweb.org" not in lists
     assert "maintaining Antweb." not in read("web/team/staff.jsp") and "maintaining AntWeb." in read("web/team/staff.jsp")
     specimen = read("src/org/calacademy/antweb/SpecimenAction.java")
     # the sentence that named "All Antweb" is gone: a missing specimen gets the not-found page (util.NotFound)

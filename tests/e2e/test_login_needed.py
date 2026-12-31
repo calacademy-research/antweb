@@ -75,11 +75,19 @@ def test_a_visitor_opens_a_place_field_guide():
 
 
 def test_a_visitor_opens_the_overview_of_all_species():
-    """The link "Overview of all species" of a genus page (getComparison.do)."""
+    """The old address of "Overview of all species" (getComparison.do) opens the Images tab of the genus, without a
+    login (D-739, Brian Fisher, 29 Dec 2026)."""
     url = "/getComparison.do?genus=mystrium&rank=genus&project=allantwebants"
     r = _visitor(url)
-    assert 'id="overview_of_all_heading">Overview of all species of ' in r.text, f"{url}: not the overview"
-    assert 'id="visitor_limit_note"' not in r.text
+    assert "/images.do?" in r.url, f"{url}: went to {r.url}"
+    assert ('id="status_toggle"' in r.text or 'id="fourth_image"' in r.text) and 'name="userName"' not in r.text, f"{url}: not the Images tab"
+
+
+def test_a_shot_on_the_images_tab_is_not_a_blank_page():
+    """images.do?shot=h was an empty page: only the old one-view page takes shot= (29 Dec 2026)."""
+    url = "/images.do?genus=mystrium&rank=genus&shot=h"
+    r = _visitor(url)
+    assert 'id="status_toggle"' in r.text or 'id="fourth_image"' in r.text, f"{url}: not the Images tab"
 
 
 @pytest.mark.parametrize("url", [
@@ -92,22 +100,6 @@ def test_a_visitor_opens_the_maps_by_species(url):
         pytest.skip("two map comparisons at a time for visitors")
     assert classify(r).category == "ok", f"{url}: {classify(r)}"
     assert "<h2>Maps by " in r.text and 'name="userName"' not in r.text, f"{url}: not the maps page"
-
-
-def test_a_large_taxon_is_cut_for_a_visitor_and_says_so():
-    """A genus with more than 200 species (Camponotus in all of AntWeb): the overview shows the first 200 and a line
-    with a link to log in (util.VisitorLimits, common/visitorLimitNote.jsp)."""
-    url = "/getComparison.do?genus=camponotus&rank=genus&project=allantwebants"
-    r = new_session().get(BASE_URL + url, timeout=SLOW, allow_redirects=True)
-    if "Simultaneous get comparison limit exceeded" in r.text:
-        pytest.skip("a few comparisons at a time for visitors")
-    assert classify(r).category == "ok", f"{url}: {classify(r)}"
-    m = re.search(r'<p id="visitor_limit_note"[^>]*>(.*?)</p>', r.text, re.S)
-    assert m, f"{url}: no line that says the page was cut"
-    line = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1))).strip()
-    assert re.fullmatch(r"This taxon has [\d,]+ species; the overview shows the first 200\. Log in to see all of them\.", line), line
-    assert re.search(r'<a id="visitor_limit_login"[^>]* href="[^"]*/login\.do\?target=[^"]*getComparison\.do', m.group(1)), m.group(1)
-    assert len(re.findall(r'<div class="ratio_name">', r.text)) <= 200
 
 
 def test_a_visitor_gets_no_download_of_a_search():

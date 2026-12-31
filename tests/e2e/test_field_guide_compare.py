@@ -76,15 +76,22 @@ def test_field_guide_of_a_place(curator):
 
 @needs("noupload")
 def test_image_comparison_of_a_genus(curator, genus_page):
+    """D-739 (Brian Fisher, 29 Dec 2026): "Overview of all species" opens the Images tab of the genus, which has the
+    choices Names, Caste, Shot and Fourth image; the old address (getComparison.do) is redirected there."""
     genus, page = genus_page
-    path = _tool_link(page, "getComparison")
-    assert path.startswith("/getComparison.do?"), path
+    m = re.search(r'<a id="taxon_overview_of_all" href="([^"]+)">Overview of all species</a>', page)
+    assert m, "no button Overview of all species"
+    path = "/" + _html.unescape(m.group(1)).lstrip("/")
+    assert path.startswith("/images.do?"), path
     r = fetch(path, session=curator)
     assert_ok(r, path)
-    # 2026-12-21: the page is the overview its link names; the old Compare Selected tool is removed
-    assert title(r).startswith("Overview of all species of ") and title(r).endswith(" - AntWeb"), title(r)
-    assert 'id="overview_of_all_heading">Overview of all species of ' in r.text, f"{path}: no 'Overview of all species of' heading"
-    assert "Compare Selected" not in r.text and 'name="chosen"' not in r.text, f"{path}: the old Compare Selected tool is back"
+    assert 'id="status_toggle"' in r.text or 'id="fourth_image"' in r.text, f"{path}: not the Images tab"
+    old = "/getComparison.do?" + path.split("?", 1)[1] + "&pr=d"
+    r = fetch(old, session=curator)
+    assert_ok(r, old)
+    assert "/images.do?" in r.url and "pr=d" not in r.url, f"{old}: went to {r.url}"
+    # (the Images tab has hidden fields named "chosen" too, so they do not tell the pages apart)
+    assert 'id="overview_of_all_heading"' not in r.text, f"{old}: the old page is back"
 
 
 @needs("noupload")

@@ -1476,6 +1476,14 @@ to 500 characters), `status_by` (`login.id`, 0 while nobody set one), `status_at
 administrators, form token); the four columns are added to an existing table by `Feedback.ensureSchema` when missing
 (its rows become `new`); record and undo in `db/upgrade/9.6.0/2026-12-23-feedback-status.sql`.
 
+Since 2026-12-29 (decision D-743) a report of something amiss is an answer with `verdict` `err`: the link "See something
+amiss? Let us know." opens the form as a report. `group_id` is the upload group (`ant_group.id`) of the reported
+record (a specimen's own; a collection's or a locality's when all its specimens are of one group), `0` for none and
+for every other answer. `notified_at` is when the notice went to that group's curator (`FeedbackReports.notifyNow`),
+`null` while it waits; the daily update sends what waits (`FeedbackReports.runNotices`, in the step Feedback digest).
+A curator lists and sets the status of the reports of the own group only (`FeedbackReports.mayHandle`). Record and
+undo: `db/upgrade/9.6.0/2026-12-29-feedback-reports.sql`.
+
 **Read by.** `Feedback.recent` for the admin page `/feedback.do`.
 
 **Status.** In use (2026-12-19).

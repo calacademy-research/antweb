@@ -52,6 +52,8 @@ public class OutlierReviewActionTest extends TestCase {
         Row r = row("myrmicinaeaphaenogaster occidentalis", "25.76000,-80.68000", 3912, "casent8364515", "a&b #1");
         String html = OutlierReviewAction.rowsHtml(List.of(r), 1, false, new Filter(), CSRF, WHO);
         assertTrue(html, html.contains("<table class=\"aw-table\" id=\"possible-outliers-list\">"));
+        assertTrue("the answer stands beside the species, in view without scrolling sideways (28 Dec 2026)", html.contains("<tr><th>Species</th><th>Answer</th><th>Country</th>"));
+        assertTrue(html.indexOf("outlier-answer") < html.indexOf("<td>25.76, -80.68</td>"));
         assertTrue("the species as it reads, in italics", html.contains("<td><i>Aphaenogaster occidentalis</i> <a href=\""));
         assertTrue("the species map", html.contains("/bigMap.do?taxonName=myrmicinaeaphaenogaster+occidentalis\">Map</a>"));
         assertTrue(html, html.contains("/specimen.do?code=casent8364515\">casent8364515</a>"));
@@ -362,6 +364,7 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(groups, groups.contains("<table class=\"aw-table\" id=\"possible-outliers-by-group\">"));
         assertTrue(groups, groups.contains("/possibleOutliers.do?groupId=57\">Group 57</a></td><td class=\"aw-num\">3</td>"));
         assertTrue(groups, groups.contains(">Group 1</a></td><td class=\"aw-num\">1,200</td>"));
+        assertTrue("why the groups add up to more than the open places", groups.contains("A place with specimens of two groups counts in both, so the groups can add up to more than there are open places."));
         assertEquals("", OutlierReviewAction.groupsHtml(new LinkedHashMap<>()));
 
         for (String text : new String[] {OutlierReviewAction.HELP, limit, counts}) {

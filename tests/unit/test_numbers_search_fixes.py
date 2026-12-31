@@ -45,6 +45,31 @@ def test_locality_lists_each_collection_once():
     print("B51: one row per collection code on the locality page.")
 
 
+def test_locality_leaves_red_flagged_specimens_out():
+    """D-NUM-6 and D-571 (28 Dec 2026, Galoko_520: 464 on the locality page, 461 in the list of localities)."""
+    src = read("src/org/calacademy/antweb/home/LocalityDb.java")
+    body = src[src.index("String collectionQuery"):]
+    body = body[:body.index("executeQuery(collectionQuery)")]
+    assert 'SpecimenDb.notRedFlagged("sp")' in body, "the locality's collections count red-flagged specimens (D-NUM-6)"
+    assert "setRedFlagged(" in src and "setSpecimenCount(" in src, "the page cannot say how many red-flagged specimens are left out"
+    jsp = read("web/locality-body.jsp")
+    assert jsp.count("SpecimenShow.localitySearchHref(") >= 3, "Show All Species, Show All Specimens and 'show them' use the one link"
+    assert 'red_flags_not_shown' in jsp and "ResultCounts.redFlaggedNotShown(" in jsp, "no line for the red-flagged specimens left out"
+    # found by its name the page covers every locality of that name: its searches go by the name too
+    assert "locality.isFoundByName() ? null : locality.getLocalityCode()" in jsp
+    print("D-NUM-6: the locality page and its searches leave red-flagged specimens out and say so.")
+
+
+def test_collection_leaves_red_flagged_specimens_out():
+    """The page a row of the locality page opens says the same number (review of 28 Dec 2026); the map keeps them, marked (D-718)."""
+    assert "collection.addRedFlagged(" in read("src/org/calacademy/antweb/home/CollectionDb.java")
+    action = read("src/org/calacademy/antweb/CollectionAction.java")
+    assert action.index("getResults().isEmpty()") < action.index("collection.leaveOutRedFlagged()") < action.index('setAttribute("advancedSearchResults", collection)')
+    jsp = read("web/collection-body.jsp")
+    assert 'id="red_flags_not_shown"' in jsp and "ResultCounts.redFlaggedNotShown(" in jsp and jsp.count("SpecimenShow.collectionSearchHref(") == 2
+    print("D-NUM-6: the collection page leaves red-flagged specimens out and says so.")
+
+
 def test_collection_species_are_identified_to_genus():
     jsp = read("web/collection-body.jsp")
     loop = jsp[jsp.index("HashSet speciesSet"):jsp.index("speciesCount = speciesSet.size()")]
@@ -98,12 +123,45 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
     print("B54: the search's species list leaves out names not identified to genus and says how many specimens they have.")
 
 
+def _e2e_function(name):
+    """A helper of tests/e2e/test_numbers_search.py, taken from its source (the module itself needs a server)."""
+    import ast
+    src = read("tests/e2e/test_numbers_search.py")
+    node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    scope = {"re": re}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "test_numbers_search.py", "exec"), scope)
+    return scope[name]
+
+
+def test_row_number_of_a_row_added_from_specimens_is_not_its_global_number():
+    """2026-12-29 (full run of #558, Galapagos Islands): a row added from specimens collected in the place has a title
+    on its place cell and no "numbers" span; the reader skipped that cell and took the Global cell (2,059), so the rows
+    added up to 2,801 against a column total of 740. Such a row reads 0: the check number leaves it out."""
+    row_number = _e2e_function("_row_number")
+    own = ('<div class="list_extras specimens"> <a href=\'x\'><span class=\'numbers\'>775</span> Specimens</a></div>'
+           '<div class="list_extras specimens"> <a href=\'x\'><span class=\'numbers\'>3</span> Specimens</a></div>')
+    added = ('<div class="list_extras specimens"><a href=\'x\'><span class=\'numbers\'>2059</span> Specimens</a></div>'
+             '<div class="list_extras specimens" title="Not on the list: from specimens collected here">'
+             '<a href=\'x\'>3 Specimens</a></div>')
+    genus = '<div class="list_extras specimens genus-col"> <a href=\'x\'><span class=\'numbers\'>12</span></a></div>'
+    assert row_number(own) == 3
+    assert row_number(added) == 0, "the Global cell of an added row is read as the place's number"
+    assert row_number(genus) == 12
+    assert row_number("<div class='other'>No cells</div>") == 0
+    jsp = read("web/taxonReportBody.jsp")
+    assert 'title="Not on the list: from specimens collected here"><%= addedCount %>' in jsp, \
+        "the added row's place cell changed: check _row_number of tests/e2e/test_numbers_search.py against it"
+
+
 def main():
     test_by_taxon_header_after_preparation()
     test_locality_lists_each_collection_once()
+    test_locality_leaves_red_flagged_specimens_out()
+    test_collection_leaves_red_flagged_specimens_out()
     test_collection_species_are_identified_to_genus()
     test_map_preparation_reads_decimal_coordinates()
     test_search_species_list_leaves_out_names_not_identified_to_genus()
+    test_row_number_of_a_row_added_from_specimens_is_not_its_global_number()   # was left out of this list (#558)
 
 
 if __name__ == "__main__":

@@ -90,7 +90,9 @@ def test_c2_the_old_compare_selected_tool_is_gone_from_the_overview_of_all():
     for path in ('path="/getComparison"', 'path="/mapComparison"', '<forward name="oneView" path="/oneView.jsp"/>'):
         assert path in config, path
     # the link of the taxon pages is unchanged
-    assert "getComparison.do?" in read("web/common/pageToolLinks.jsp")
+    # D-739 (29 Dec 2026): the button opens the Images tab; the old address is redirected there (BrowseAction)
+    assert '<a id="taxon_overview_of_all" href="images.do?' in read("web/common/pageToolLinks.jsp")
+    assert "TaxonPages.imagesTabOfOldOverview(" in read("src/org/calacademy/antweb/BrowseAction.java")
 
 
 def test_c3_result_views_are_headed_with_their_view_names():

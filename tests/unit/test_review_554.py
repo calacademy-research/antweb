@@ -39,7 +39,7 @@ def test_words_of_a_count_fit_what_is_counted():
     place = read("overview-body.jsp")
     assert '"bioregion".equals(pw) ? " in AntWeb and the type localities in AntCat."' in place
     how = read("documentation/howAntWebCounts-body.jsp")
-    assert "for valid species and subspecies only; the pages of places and museums" in how and "The one exception" not in how   # no exception is stated before it is decided (definitions, Not settled)
+    assert "for valid species and subspecies only; the pages of places and museums" in how and "One exception: <a href=" in how and "Imaging progress</a> counts them" in how   # D-736
 
 
 def test_citing_a_search():

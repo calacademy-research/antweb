@@ -276,7 +276,8 @@ def test_taxon_page_view_images_and_compare_species():
     assert data["rows"] and all(row["name"].lower().startswith("mystrium") for row in data["rows"]), data["rows"][:3]
     r = _get(_taxon_tool(page, "taxon_compare_species"))
     assert r.status_code == 200 and "Compare" in r.text
-    assert "getComparison.do?" in _get(page).text, "the old Compare Images is gone"
+    # D-739 (29 Dec 2026): Overview of all species opens the Images tab, not the old Compare Images
+    assert re.search(r'<a id="taxon_overview_of_all" href="images\.do\?', _get(page).text), "no Overview of all species to the Images tab"
 
 
 # ---------------------------------------------------------------------------------------------------------------

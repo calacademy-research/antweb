@@ -110,6 +110,17 @@ class SpecimenPageShowTest(unittest.TestCase):
         self.assertEqual(3, len(re.findall(r"LoginMgr\.isCurator\(request\)\s*&&\s*SpecimenShow\.inputDiffers\(", page)))
         self.assertNotRegex(page, r"LoginMgr\.isLoggedIn\(request\) && specimen\.getDate")
 
+    def test_a_specimen_without_a_map_point_shows_no_coordinates(self):
+        # production review of 29 Dec 2026: CASENT0172015, whose map point was removed, read "Latitude: 0.0 Longitude: 0.0".
+        # A missing coordinate is read as 0; 0 and 0 together is no point, as on the locality and collection pages
+        for path, bean in (("web/specimen-body.jsp", "specimen"), ("web/locality-body.jsp", "locality"), ("web/collection-body.jsp", "locality")):
+            page = read(path)
+            self.assertIn("boolean noCoordinates = %s.getDecimalLatitude() == 0 && %s.getDecimalLongitude() == 0;" % (bean, bean), page, path)
+        page = read("web/specimen-body.jsp")
+        self.assertIn('<b>Latitude: </b></li><li><%= noCoordinates ? "" : Html.esc(specimen.getLocLatitude()) %></li>', page)
+        self.assertIn('<b>Longitude: </b></li><li><%= noCoordinates ? "" : Html.esc(specimen.getLocLongitude()) %></li>', page)
+        self.assertNotIn('property="locLatitude"', page)
+
     def test_show_empty_fields_is_under_the_specimen_information(self):
         page = read("web/specimen-body.jsp")
         here = page.index('id="empty_rows_here"')
