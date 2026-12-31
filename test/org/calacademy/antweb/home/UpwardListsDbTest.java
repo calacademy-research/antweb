@@ -1,0 +1,164 @@
+package test.org.calacademy.antweb.home;
+
+import java.lang.reflect.Field;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+import junit.framework.TestCase;
+
+import org.apache.commons.collections4.map.MultiKeyMap;
+import org.calacademy.antweb.Subfamily;
+import org.calacademy.antweb.Taxon;
+import org.calacademy.antweb.geolocale.Adm1;
+import org.calacademy.antweb.geolocale.Country;
+import org.calacademy.antweb.geolocale.Geolocale;
+import org.calacademy.antweb.geolocale.Region;
+import org.calacademy.antweb.geolocale.Subregion;
+import org.calacademy.antweb.home.GeolocaleTaxonDb;
+import org.calacademy.antweb.home.ProjTaxonDb;
+import org.calacademy.antweb.util.AntwebMgr;
+import org.calacademy.antweb.util.GeolocaleMgr;
+import org.calacademy.antweb.util.TaxonMgr;
+
+import test.org.calacademy.antweb.util.NumbersTestDb;
+
+import static test.org.calacademy.antweb.util.NumbersTestDb.*;
+
+/**
+ * Inventories add up upward (Brian Fisher, 30 Dec 2026, D-749: "Geographic inventories continue to aggregate upwards";
+ * "if curated for Madagascar is shuold show up as curated for Malagasy"): a specimen of a state puts its name on the
+ * lists of the state, the country, the subregion and the region; a curator's entry for a country goes up to its
+ * subregion and region; every name of a bioregion's list is on the AntWeb-wide (global) list. Run on the code of the
+ * daily update and of the Species List Tool, against the NumbersTestDb database.
+ *
+ * Not covered, because it does not hold today: a curator's entry for a STATE stays on the state's list
+ * (GeolocaleTaxonDb.insert goes up from countries and subregions, not from adm1). See D-749, "Applied".
+ */
+public class UpwardListsDbTest extends TestCase {
+
+    private static final int AFRICA = 2;
+    private static final String STATE = "myrmicinaepheidole upstate";        // valid, a specimen from Atsinanana
+    private static final String MORPHO = "myrmicinaepheidole upmorpho";      // morphospecies, a curator's entry for Madagascar
+
+    private Connection connection;
+    private final Map<Field, Object> before = new LinkedHashMap<>();
+
+    @Override
+    protected void setUp() throws Exception {
+        connection = connect();
+        fill(connection);
+        exec("alter table geolocale_taxon add column insert_method varchar(40), add column rev int default 0");   // as on the servers
+        exec("alter table taxon add column source varchar(64)");
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (" + AFRICA + ", 'Africa', 'region', null, 1, 1)");
+        taxon(STATE, "valid");
+        taxon(MORPHO, "morphotaxon");
+        exec("insert into specimen (code, taxon_name, status, country, adm1, bioregion, museum, family, subfamily, genus, species) values"
+            + " ('upstate1', '" + STATE + "', 'valid', 'Madagascar', 'Atsinanana', 'Malagasy', 'CASC', 'formicidae', '" + MYRM + "', 'pheidole', 'upstate')");
+
+        Region africa = place(new Region(), AFRICA, "Africa", "region", null);
+        Subregion ocean = place(new Subregion(), INDIAN_OCEAN, "Indian Ocean", "subregion", "Africa");
+        Country madagascar = place(new Country(), MADAGASCAR, "Madagascar", "country", "Indian Ocean");
+        Adm1 state = place(new Adm1(), ATSINANANA, "Atsinanana", "adm1", "Madagascar");
+        africa.setChildren(new ArrayList<>(List.of(ocean)));
+        ArrayList<Region> regions = new ArrayList<>(List.of(africa));
+        ArrayList<Geolocale> all = new ArrayList<>(List.of(africa, ocean, madagascar, state));
+        Map<String, Country> countries = new HashMap<>();
+        countries.put("Madagascar", madagascar);
+        MultiKeyMap<String, Adm1> adm1s = new MultiKeyMap<>();
+        adm1s.put("Atsinanana", "Madagascar", state);
+        inMemory(GeolocaleMgr.class, "s_regions", regions);
+        inMemory(GeolocaleMgr.class, "s_geolocales", all);
+        inMemory(GeolocaleMgr.class, "countryNameMap", countries);
+        inMemory(GeolocaleMgr.class, "adm1CountryMap", adm1s);
+        inMemory(AntwebMgr.class, "s_isPopulated", true);
+        ArrayList<Taxon> subfamilies = new ArrayList<>();
+        for (String name : new String[] {MYRM, PON}) {
+            Subfamily subfamily = new Subfamily();
+            subfamily.setFamily(FAMILY);
+            subfamily.setSubfamily(name);
+            subfamily.setRank("subfamily");
+            subfamilies.add(subfamily);
+        }
+        inMemory(TaxonMgr.class, "s_subfamilies", subfamilies);
+    }
+
+    @Override
+    protected void tearDown() throws Exception {
+        for (Map.Entry<Field, Object> e : before.entrySet()) e.getKey().set(null, e.getValue());
+        if (connection != null) connection.close();
+    }
+
+    private void inMemory(Class<?> owner, String field, Object value) throws Exception {
+        Field f = owner.getDeclaredField(field);
+        f.setAccessible(true);
+        before.put(f, f.get(null));
+        f.set(null, value);
+    }
+
+    private static <T extends Geolocale> T place(T g, int id, String name, String georank, String parent) {
+        g.setId(id);
+        g.setName(name);
+        g.setGeorank(georank);
+        g.setParent(parent);
+        g.setIsValid(true);
+        return g;
+    }
+
+    private void exec(String sql) throws Exception { NumbersTestDb.exec(connection, sql); }
+
+    private void taxon(String name, String status) throws Exception {
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + name
+            + "', 'species', '" + status + "', '" + PHEIDOLE + "', 'formicidae', '" + MYRM + "', 'pheidole', '" + name.substring(name.indexOf(' ') + 1) + "')");
+    }
+
+    private String source(int place, String name) throws Exception {
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select source from geolocale_taxon where geolocale_id = "
+                + place + " and taxon_name = '" + name + "'")) {
+            return r.next() ? r.getString(1) : null;
+        }
+    }
+
+    public void testASpecimenOfAStateIsOnEveryListAboveIt() throws Exception {
+        new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
+        assertEquals("state", "specimen", source(ATSINANANA, STATE));
+        assertEquals("country", "specimen", source(MADAGASCAR, STATE));
+        assertEquals("subregion", "proxyspecimen", source(INDIAN_OCEAN, STATE));
+        assertEquals("region", "proxyspecimen", source(AFRICA, STATE));
+        assertNotNull("the genus goes up with it", source(AFRICA, PHEIDOLE));
+    }
+
+    public void testACuratorsEntryForACountryGoesUpAndStaysAfterTheDailyRebuild() throws Exception {
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), MORPHO, "speciesListTool");   // as the Species List Tool saves it
+        for (int day = 0; day < 2; day++) {
+            assertEquals("country, day " + day, "speciesListTool", source(MADAGASCAR, MORPHO));
+            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
+            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, MORPHO));
+            assertNull("never down to a state, day " + day, source(ATSINANANA, MORPHO));
+            db.generateGeolocaleTaxaFromSpecimens();
+        }
+    }
+
+    public void testEveryNameOfABioregionIsOnTheGlobalList() throws Exception {
+        exec("insert into bioregion_taxon (bioregion_name, taxon_name) values ('Malagasy', '" + STATE + "'), ('Malagasy', '" + MORPHO + "')");
+        new ProjTaxonDb(connection).rebuildAllAntwebList();
+        TreeSet<String> missing = new TreeSet<>();
+        int names = 0;
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select b.taxon_name, p.taxon_name from bioregion_taxon b"
+                + " left join proj_taxon p on p.project_name = 'allantwebants' and p.taxon_name = b.taxon_name")) {
+            while (r.next()) {
+                ++names;
+                if (r.getString(2) == null) missing.add(r.getString(1));
+            }
+        }
+        assertEquals("names of the bioregion looked at", 9, names);
+        assertEquals("on the bioregion's list and not on the global one", "[]", missing.toString());
+    }
+}
