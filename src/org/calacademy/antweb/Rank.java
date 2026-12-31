@@ -84,6 +84,16 @@ public final class Rank implements Serializable {
       int rankLevel = getRankLevel(rank);
         return rankLevel > 0;
     }
+
+    /** The ranks a list of taxa can be of (TaxaPage.fetchChildren): exactly these four words, nothing else. */
+    public static boolean isListRank(String rank) {
+        return FAMILY.equals(rank) || SUBFAMILY.equals(rank) || GENUS.equals(rank) || SPECIES.equals(rank);
+    }
+
+    /** The ranks a field guide can be of: a list's ranks, and one subspecies (the field guide of a taxon). */
+    public static boolean isFieldGuideRank(String rank) {
+        return isListRank(rank) || SUBSPECIES.equals(rank);
+    }
 	
 	public static String getPluralOf(String rank) {
       return getPluralRank(rank);

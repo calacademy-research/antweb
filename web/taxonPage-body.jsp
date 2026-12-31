@@ -203,7 +203,10 @@ To do:
                     </details>
 <%                   } %>
  <% }
-
+    // A name that replaced a homonym (2026-12-30): AntCat keeps the references of the years under the replaced name on the
+    // homonym's record. Under the history, outside its "Show full" part, and also when AntCat sent no history text. %>
+    <%= taxon.getReplacedHomonymsHtml() %>
+ <%
     // Homonyms: after the taxonomic history (2026-12-21; "Homonyms: Ashmead, 1905" was the first content of a genus page)
     Vector<String> homonymAuthorDates = taxon.getHomonymAuthorDates();
     if (homonymAuthorDates != null && !homonymAuthorDates.isEmpty()) { %>

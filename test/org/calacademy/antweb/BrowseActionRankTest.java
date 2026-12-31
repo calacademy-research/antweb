@@ -44,4 +44,24 @@ public class BrowseActionRankTest extends TestCase {
         assertFalse(BrowseAction.isRank(of(new Genus(), null), Rank.GENUS));
         assertFalse(BrowseAction.isRank(of(new Genus(), Rank.GENUS), null));
     }
+
+    /**
+     * The rank a list or a field guide is asked for is one of the ranks it can show; any other value is refused before
+     * it is used (the list page checks it with Rank.isValid; the field guide did not check it at all).
+     */
+    public void testAListShowsFamiliesSubfamiliesGeneraOrSpecies() {
+        for (String rank : new String[] {Rank.FAMILY, Rank.SUBFAMILY, Rank.GENUS, Rank.SPECIES}) assertTrue(rank, Rank.isListRank(rank));
+        for (String rank : new String[] {Rank.SUBSPECIES, "subgenus", "specimen", "", "Species", "species ", "genus,species", "taxarank", null}) {
+            assertFalse(String.valueOf(rank), Rank.isListRank(rank));
+        }
+    }
+
+    public void testAFieldGuideIsOfAFamilySubfamilyGenusSpeciesOrSubspecies() {
+        for (String rank : new String[] {Rank.FAMILY, Rank.SUBFAMILY, Rank.GENUS, Rank.SPECIES, Rank.SUBSPECIES}) {
+            assertTrue(rank, Rank.isFieldGuideRank(rank));
+        }
+        for (String rank : new String[] {"subgenus", "specimen", "", "GENUS", "genus desc", null}) {
+            assertFalse(String.valueOf(rank), Rank.isFieldGuideRank(rank));
+        }
+    }
 }
