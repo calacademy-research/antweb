@@ -71,6 +71,26 @@ public final class NotFound {
     }
 
     /**
+     * taxon(name), unless the name is a homonym that another name replaced (upload.ReplacedHomonyms, 30 Dec 2026): AntWeb
+     * has no page for such a name, and "AntWeb has no taxon named Anoplolepis longipes" sent the reader away from a
+     * species AntWeb has under the name that replaced it. One sentence for each homonym of the spelling.
+     */
+    public static String taxon(String name, java.sql.Connection connection) {
+        try {
+            String n = name == null ? "" : name.trim().replaceAll("\\s+", " ");
+            StringBuilder html = new StringBuilder();
+            for (org.calacademy.antweb.upload.ReplacedHomonyms.Row row : org.calacademy.antweb.upload.ReplacedHomonyms.named(connection, n)) {
+                html.append(org.calacademy.antweb.upload.ReplacedHomonyms.notFoundHtml(row,
+                    org.calacademy.antweb.upload.ReplacedHomonyms.currentLink(AntwebProps.getDomainApp(), row.currentName)));
+            }
+            if (html.length() > 0) return "<div id=\"not_found_homonym\">" + html + "</div>";
+        } catch (RuntimeException e) {
+            // the plain sentence answers
+        }
+        return taxon(name);
+    }
+
+    /**
      * The sentence with the close names after it, where there are any: " Did you mean <a>Madagascar</a>?"
      * (search.DidYouMean, from the names in memory). Every not-found path of a name ends with this.
      */

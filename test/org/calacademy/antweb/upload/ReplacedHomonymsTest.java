@@ -93,6 +93,18 @@ public class ReplacedHomonymsTest extends TestCase {
         assertEquals("", ReplacedHomonyms.notFoundHtml(null, null));
     }
 
+    public void testTheLinkToTheCurrentName() {
+        assertEquals("Anoplolepis gracilipes", ReplacedHomonyms.currentName("Formicinae Anoplolepis gracilipes"));
+        assertEquals("Myopias malignus punctiger", ReplacedHomonyms.currentName("Ponerinae Myopias malignus punctiger"));
+        assertNull(ReplacedHomonyms.currentName("Formicinae Anoplolepis"));
+        assertEquals("<a href=\"https://www.antweb.org/description.do?genus=anoplolepis&amp;species=gracilipes&amp;rank=species\">"
+            + "<i>Anoplolepis gracilipes</i></a>", ReplacedHomonyms.currentLink("https://www.antweb.org", "Anoplolepis gracilipes"));
+        assertTrue(ReplacedHomonyms.currentLink("", "Myopias malignus punctiger").contains("subspecies=punctiger&amp;rank=subspecies"));
+        assertNull(ReplacedHomonyms.currentLink("", "Anoplolepis"));
+        assertNull(ReplacedHomonyms.currentLink("", "Anoplolepis <x>"));
+        assertNull(ReplacedHomonyms.currentLink("", null));
+    }
+
     public void testTheImportKeepsOnlyRowsItCanRead() {
         ReplacedHomonyms.Collector c = new ReplacedHomonyms.Collector();
         c.add(431004, "Anoplolepis", "longipes", "", "(Jerdon, 1851)", "Formicinae Anoplolepis gracilipes", LONGIPES);

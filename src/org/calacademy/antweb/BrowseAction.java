@@ -405,7 +405,7 @@ public class BrowseAction extends DescriptionAction {
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
 			  if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
 			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
-			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
+			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon, connection), typedTaxon);
 			  return NotFound.forward(request, mapping, message, typedTaxon);
 		  }
 
@@ -724,7 +724,7 @@ We are showin the full map of ponerinae for every adm1.
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
                 if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
-                message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
+                message = NotFound.withSuggestions(NotFound.taxon(typedTaxon, connection), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
                     message += "  A curator is currently in the process of an Upload.  Please try again shortly.";
@@ -820,7 +820,7 @@ We are showin the full map of ponerinae for every adm1.
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
             if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
-            return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
+            return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon, connection), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);
         } finally {

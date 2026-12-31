@@ -194,6 +194,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `specimen` | [3](#specimen) | in use |
 | `taxon` | [3](#taxon) | in use |
 | `homonym` | [3](#homonym) | in use |
+| `replaced_homonym` | [3](#replaced_homonym) | in use (2026-12-30) |
 | `taxon_prop` | [3](#taxon_prop) | in use |
 | `geolocale` | [4](#geolocale) | in use |
 | `project` | [4](#project) | in use |
@@ -413,6 +414,22 @@ inserts them), `WorldantsUploadDb.deleteHomonymsWithoutTaxa`, `TaxonDb.fixHtmlAu
 **Numbers.** None directly.
 
 **Status.** In use.
+
+### `replaced_homonym`
+
+**Purpose.** The homonyms of AntCat that another name replaced, with that name (D-756, 2026-12-30): the page of the
+current name says where the history under the replaced name is ("For the history of this species under the replaced
+name Anoplolepis longipes (Jerdon, 1851), see AntCat"), and a homonym AntWeb has no page for answers "X is a homonym,
+replaced by Y". Unlike `homonym`, it holds every such homonym, also one whose spelling no name in `taxon` shares.
+
+**Key columns.** `antcat_id` (key; of the homonym), `name`, `author_date`, `current_taxon_name` (`taxon.taxon_name` of
+the replacing name), `current_name`, `has_history` (1: the homonym was in use as a name; only then the line is shown).
+
+**Written by.** Set 1 AntCat import (`upload.ReplacedHomonyms.Collector.store`, called by `SpeciesListUpload`): rewritten
+whole when the export's rows of status homonym were read; left as it is otherwise. Created by the first import
+(`ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
+
+**Read by.** `home.TaxonDb` (the line of a valid species or subspecies page), `util.NotFound.taxon(name, connection)`.
 
 ### `taxon_prop`
 

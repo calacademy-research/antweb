@@ -41,6 +41,7 @@ public class ReplacedHomonyms {
         public String name;             // "Anoplolepis longipes"
         public String authorDate;       // "(Jerdon, 1851)", plain text
         public String currentTaxonName; // AntWeb's key of the current name: "formicinaeanoplolepis gracilipes"
+        public String currentName;      // "Anoplolepis gracilipes"
         public boolean hasHistory;      // the homonym has a status history of its own (hasStatusHistory)
     }
 
@@ -73,6 +74,27 @@ public class ReplacedHomonyms {
         StringBuilder key = new StringBuilder(words[0].toLowerCase()).append(words[1].toLowerCase());
         for (int i = 2; i < words.length; i++) key.append(' ').append(words[i].toLowerCase());
         return key.toString();
+    }
+
+    /** "Anoplolepis gracilipes" from the export's cell "Formicinae Anoplolepis gracilipes"; null as currentTaxonName. */
+    public static String currentName(String cell) {
+        if (currentTaxonName(cell) == null) return null;
+        String[] words = cell.trim().split("\\s+");
+        return displayName(words[1], words[2], words.length > 3 ? words[3] : null);
+    }
+
+    /**
+     * The link to the page of the current name on AntWeb ("Anoplolepis gracilipes"), HTML; null without a name.
+     * domainApp: the site's address (AntwebProps.getDomainApp()).
+     */
+    public static String currentLink(String domainApp, String currentName) {
+        if (currentName == null) return null;
+        String[] words = currentName.trim().split("\\s+");
+        if (words.length < 2 || words.length > 3) return null;
+        for (String word : words) if (!word.matches("[A-Za-z][A-Za-z_-]*")) return null;
+        String href = (domainApp == null ? "" : domainApp) + "/description.do?genus=" + words[0].toLowerCase() + "&species=" + words[1]
+            + (words.length == 3 ? "&subspecies=" + words[2] + "&rank=subspecies" : "&rank=species");
+        return "<a href=\"" + Html.esc(href) + "\"><i>" + Html.esc(currentName.trim()) + "</i></a>";
     }
 
     /** "Anoplolepis longipes" from the genus, species and subspecies of the homonym's row; null without genus or species. */
@@ -146,6 +168,7 @@ public class ReplacedHomonyms {
             row.name = name;
             row.authorDate = plain(authorDate);
             row.currentTaxonName = current;
+            row.currentName = currentName(replacedByCell);
             row.hasHistory = hasStatusHistory(historyHtml);
             rows.add(row);
         }
@@ -164,15 +187,17 @@ public class ReplacedHomonyms {
             }
             int history = 0;
             try (PreparedStatement stmt = connection.prepareStatement("insert into " + TABLE
-                    + " (antcat_id, name, author_date, current_taxon_name, has_history) values (?, ?, ?, ?, ?)"
+                    + " (antcat_id, name, author_date, current_taxon_name, current_name, has_history) values (?, ?, ?, ?, ?, ?)"
                     + " on duplicate key update name = values(name), author_date = values(author_date),"
-                    + " current_taxon_name = values(current_taxon_name), has_history = values(has_history)")) {
+                    + " current_taxon_name = values(current_taxon_name), current_name = values(current_name),"
+                    + " has_history = values(has_history)")) {
                 for (Row row : rows) {
                     stmt.setInt(1, row.antcatId);
                     stmt.setString(2, cut(row.name, 128));
                     stmt.setString(3, cut(row.authorDate, 100));
                     stmt.setString(4, cut(row.currentTaxonName, 128));
-                    stmt.setInt(5, row.hasHistory ? 1 : 0);
+                    stmt.setString(5, cut(row.currentName, 128));
+                    stmt.setInt(6, row.hasHistory ? 1 : 0);
                     stmt.addBatch();
                     if (row.hasHistory) history++;
                 }
@@ -190,6 +215,7 @@ public class ReplacedHomonyms {
         try (Statement s = connection.createStatement()) {
             s.executeUpdate("create table if not exists " + TABLE + " (antcat_id int not null, name varchar(128) not null,"
                 + " author_date varchar(100) not null default '', current_taxon_name varchar(128) not null,"
+                + " current_name varchar(128) not null default '',"
                 + " has_history tinyint not null default 0, primary key (antcat_id), key rh_current (current_taxon_name),"
                 + " key rh_name (name)) engine=InnoDB default charset=utf8mb4");
         }
@@ -201,7 +227,7 @@ public class ReplacedHomonyms {
         List<Row> rows = new ArrayList<>();
         if (connection == null || value == null || value.isEmpty()) return rows;
         try (PreparedStatement stmt = connection.prepareStatement(
-                "select antcat_id, name, author_date, current_taxon_name, has_history from " + TABLE + " where " + where
+                "select antcat_id, name, author_date, current_taxon_name, has_history, current_name from " + TABLE + " where " + where
                 + " order by name, antcat_id")) {
             stmt.setString(1, value);
             try (ResultSet r = stmt.executeQuery()) {
@@ -212,6 +238,7 @@ public class ReplacedHomonyms {
                     row.authorDate = r.getString(3);
                     row.currentTaxonName = r.getString(4);
                     row.hasHistory = r.getInt(5) == 1;
+                    row.currentName = r.getString(6);
                     rows.add(row);
                 }
             }

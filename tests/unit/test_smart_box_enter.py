@@ -164,7 +164,7 @@ def test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat():
     assert "NotFound.name(" in smart, "the not-found page of a typed name has no link to AntCat's search"
     browse = read("src/org/calacademy/antweb/BrowseAction.java")
     # 2026-12-22: one sentence for every path (NotFound.taxon holds AntCat's link; NotFound.name is the search box's way to it)
-    assert browse.count("NotFound.taxon(typedTaxon)") >= 3, "description.do?genus=&species= of a name AntWeb does not have still says only Taxon not found"
+    assert browse.count("NotFound.taxon(typedTaxon, connection)") >= 3, "description.do?genus=&species= of a name AntWeb does not have still says only Taxon not found"
     assert "not_found_antcat" in read("src/org/calacademy/antweb/util/NotFound.java")
     note = read("web/common/nameNote.jsp")
     assert "TaxonPages.antcatUrl(" in note, "the note of an old name has no link to the name in AntCat"
