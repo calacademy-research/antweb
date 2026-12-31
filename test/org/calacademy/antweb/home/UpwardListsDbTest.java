@@ -97,7 +97,13 @@ public class UpwardListsDbTest extends TestCase {
     @Override
     protected void tearDown() throws Exception {
         for (Map.Entry<Field, Object> e : before.entrySet()) e.getKey().set(null, e.getValue());
-        if (connection != null) connection.close();
+        if (connection != null) {
+            // nothing of this class is left for the test classes that run after it
+            for (String table : new String[] {"geolocale_taxon_kept", "list_removal_log"}) {
+                try { exec("delete from " + table); } catch (Exception e) { /* not created in this run */ }
+            }
+            connection.close();
+        }
     }
 
     private void inMemory(Class<?> owner, String field, Object value) throws Exception {
@@ -259,16 +265,31 @@ public class UpwardListsDbTest extends TestCase {
         }
     }
 
-    /** The other order (review of 31 Dec 2026): the specimen's row is there first, the curator enters the name afterwards. */
-    public void testACuratorsEntryMadeAfterTheSpecimenIsKeptToo() throws Exception {
+    /**
+     * A name that a specimen put on the list first is not a curator's entry, though the Species List Tool writes every
+     * ticked name again at each save: the specimen gone (red-flagged), the name is gone (D-754).
+     */
+    public void testSavingAListDoesNotMakeASpecimensNameACuratorsEntry() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.generateGeolocaleTaxaFromSpecimens();
         assertEquals("from the specimen", "specimen", source(MADAGASCAR, STATE));
-        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");   // as a save of the unchanged list does
         assertEquals("the row still says specimen", "specimen", source(MADAGASCAR, STATE));
         exec("delete from specimen where code = 'upstate1'");
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("the specimen is gone, the curator's entry is there", "speciesListTool", source(MADAGASCAR, STATE));
+        assertNull("the specimen is gone, and so is the name", source(MADAGASCAR, STATE));
+    }
+
+    /** The admin repair of the lists passes a state's entry up with the same mark as the daily update. */
+    public void testTheParentageRepairMarksWhatItPassesUpFromAState() throws Exception {
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.checkGeolocaleParentage(true);
+        try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery("select insert_method from geolocale_taxon where geolocale_id = "
+                + MADAGASCAR + " and taxon_name = '" + MORPHO + "'")) {
+            assertTrue("on the country", r.next());
+            assertEquals(GeolocaleTaxonDb.STATE_ENTRY_UP, r.getString(1));
+        }
     }
 
     /** A curator's genus row on a state's list is not passed up as an entry: only names are (the genus comes with its species). */

@@ -453,11 +453,11 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
               // The curator's entry is kept beside the stronger source (CuratorEntryKept, D-754)
               CuratorEntryKept.keep(getConnection(), geolocale.getId(), taxonName, taxonSet.getSource(), source);
               update(geolocale, taxonName, source);  
-            } else {
-              // The other order: the specimen's or AntCat's row was there first. The row stays as it is, and the
-              // curator's entry made now is kept beside it all the same.
-              CuratorEntryKept.keep(getConnection(), geolocale.getId(), taxonName, source, taxonSet.getSource());
             }
+            // Not the other order: a name that a specimen or AntCat put on the list first is not made a curator's
+            // entry here. The Species List Tool shows such a name ticked and writes every ticked name again at each
+            // save (SpeciesListDb.saveTaxonSet), so that would turn a whole list into curator's entries, and a
+            // red-flagged specimen alone would then keep its name on the list (D-754, D-755).
             return 0;
         }          
 
@@ -508,8 +508,6 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
             s_log.debug("setTaxonSet() calling updateItem (SHOULD BE RECURSIVE?) with geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " source:" + source);
             CuratorEntryKept.keep(getConnection(), geolocaleId, taxonName, taxonSet.getSource(), source);   // D-754
             c = updateItem(geolocaleId, taxonName, source); // *** SHOULD BE RECURSIVE.
-          } else {
-            CuratorEntryKept.keep(getConnection(), geolocaleId, taxonName, source, taxonSet.getSource());   // the curator came second
           }
         }
       }
@@ -1229,7 +1227,17 @@ select group_concat( distinct source) from geolocale_taxon order by source;
               if (taxonSet == null) {
                 ++outOfIntegrity;
                 if (fixIt) {
+                  // a curator's entry of a state passed up by this repair is marked like one passed up by insert
+                  // or by the daily update, so the daily update keeps rebuilding it (D-758)
+                  boolean fromAState = "adm1".equals(geolocale.getGeorank()) && Taxon.isSpeciesOrSubspecies(taxonName)
+                      && CuratorEntryKept.isCuratorsOwn(source != null && source.startsWith(TaxonSet.PROXY) ? source.substring(TaxonSet.PROXY.length()) : source);
+                  String methodBefore = m_insertMethod;
+                  if (fromAState) m_insertMethod = STATE_ENTRY_UP;
+                  try {
                   fixed += insert(parentGeolocale, taxonName, TaxonSet.PROXY + source);
+                  } finally {
+                    m_insertMethod = methodBefore;
+                  }
                   //fixed += insert(parentGeolocale, taxonName, "fixGeolocaleParentage");
                 } else {
                   s_log.debug("checkGeolocaleParentage() outOfIntegrity:" + outOfIntegrity + " fixed:" + fixed + " parentGeolocale:" + parentGeolocaleId + " (" + parentGeolocale.getName() + ") taxonName:" + taxonName + " source:" + source);
