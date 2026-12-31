@@ -1466,6 +1466,9 @@ jobs:
             grep -q "^OK (6 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
+      - name: Who gave an old name its status, looked up while the connection is open (tests/unit/test_status_act.py)
+        run: python3 tests/unit/test_status_act.py
+
       - name: Staging test accounts tool (tests/unit/test_staging_accounts.py)
         run: python3 tests/unit/test_staging_accounts.py
 
