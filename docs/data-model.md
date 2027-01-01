@@ -206,7 +206,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `museum_taxon` | [5](#museum_taxon) | in use |
 | `bioregion_taxon` | [5](#bioregion_taxon) | in use |
 | `geolocale_taxon_dispute` | [5](#geolocale_taxon_dispute) | in use |
-| `geolocale_taxon_kept` | [5](#geolocale_taxon_kept) | in use (2026-12-31) |
+| `geolocale_taxon_kept` | [5](#geolocale_taxon_kept) | not used (since 2027-01-01, D-766) |
 | `proj_taxon_dispute` | [5](#proj_taxon_dispute) | in use |
 | `geolocale_taxon_log`, `geolocale_taxon_log_detail` | [5](#geolocale_taxon_log) | in use |
 | `proj_taxon_log`, `proj_taxon_log_detail` | [5](#proj_taxon_log) | in use |
@@ -723,7 +723,9 @@ removed names collected in the place, marked "removed from the list by <curator>
 
 ### `geolocale_taxon_kept`
 
-A curator's entry on the list of a place, kept when a specimen's or AntCat's row replaces its source (decision D-759;
+**Not used since 1 Jan 2027 (decision D-766, which takes back D-759): nothing reads or writes it; it had no rows on
+production. Once a specimen stands for a name on a list, the name goes with the specimen.** As it was built:
+a curator's entry on the list of a place, kept when a specimen's or AntCat's row replaces its source (decision D-759;
 class `home.CuratorEntryKept`). `geolocale_taxon` has one row for a name on a place's list, with one source, and the
 rows from specimens are deleted and rebuilt by every daily update; without this table a curator's entry of a valid
 species went with its specimen.
