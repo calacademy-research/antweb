@@ -6803,16 +6803,16 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The word is "Research Collections", everywhere; "Project Collections" is not used, because Projects are a separate thing in AntWeb. The introduction of the Museums page becomes: "AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records."
 - **Brian's words:** "Research Collections. Use this consistently. We already have Projects as a separate concept in AntWeb. I would simplify the Museums introduction to "AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records.""
 - **Reason:** museums.do said "Project Collections" in its introduction and "Research Collections" in its definitions; the old introduction tried to define a museum so that it covered private persons too.
-- **Status:** current. Not yet applied.
-- **Applied:** to do (class 1); recorded in: chat of 2026-12-31
+- **Status:** current.
+- **Applied:** `web/overviews-body.jsp` (museums.do); `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-761 · 2026-12-31 12:53 · places
 
 - **Decision:** The membership of a bioregion follows the accepted geographic hierarchy: its list of countries, its chart and its summary counts take every valid country and territory, whether or not that place's own page is live. A place without a published page is shown as plain text, without a link. The heading is "Countries and territories" wherever it fits. For all bioregions (found on Malagasy: Chagos Islands was in the chart and not in the "Countries:" line).
 - **Brian's words:** "Countries and territories. Include Chagos Islands. All valid geographic units should be included in both the list and the chart, regardless of whether their individual pages are live. Where a page is unavailable, display the name without a link. Apply this principle across all bioregions."; "Whether a page has been published is an administrative decision. It should have no bearing on the geographic composition of a bioregion or its biodiversity statistics."; "Geographic membership and data availability are independent."
 - **Reason:** the "Countries:" line took live countries only (`BioregionDb.getCountryNames`, is_live = 1) and the chart every valid one, so one page gave two memberships.
-- **Status:** current. Not yet applied. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
-- **Applied:** to do (class 2: a list and counts); recorded in: chat of 2026-12-31
+- **Status:** current. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
+- **Applied:** `BioregionDb.fillCountries` (every valid country, live or not, and which have no page; one query), `Bioregion.getChildrenListDisplay` (the heading; no link for a place without a page); the chart and the counts already took every valid place. Not yet: the lists of regions and subregions, which show visitors the live places only, and other "Countries" headings; and the three countries whose adm1s lie in two bioregions (D-PL-4: China, Mexico, Indonesia), each of which stands on one bioregion's line only, the one of its country row (seen on production 2026-12-31: China under Palearctic, Mexico under Neotropical, Indonesia under Indomalaya), as before this change; `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-762 · 2026-12-31 12:53 · how we work
 
