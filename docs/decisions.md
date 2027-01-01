@@ -646,7 +646,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (102)
+### design (103)
 
 - D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
 - D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
@@ -748,6 +748,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-760 · 2026-12-31 · current · "Research Collections" throughout, never "Project Collections"; a shorter introduction of the Museums page...
+- D-764 · 2027-01-01 · current · The lists of places fit a phone: a wide table scrolls in its own box, the page is never wider than the screen; the Museums heading is "Kinds of Collections"...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 - D-468 · 2026-12-17 · replaced by D-743 · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
 
@@ -6829,6 +6830,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** measured on production 31 Dec 2026: the condition of the box read all 883,873 specimens for every query of a search (1.7 s for one count of Mayotte), because adm1 started no index; View images of Comoros and Mayotte took 29 s, the specimen list of Mayotte 5.7 s against 0.16 s with the Country field. After the index: 5.4 s and 0.3 s. What made it slower than Brian remembers was not found: the full read is as old as the box (11 Dec 2026); View images runs about 15 queries for a page.
 - **Status:** current.
 - **Applied:** staging 31 Dec 2026 16:23 PT, production 16:30 PT (by Brian, with a block); record and rollback `db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql`; `search.PlacesBoxIndexDbTest`; docs/data-model.md; recorded in: chat of 2026-12-31
+
+### D-764 · 2027-01-01 05:04 · design
+
+- **Decision:** The lists of places (museums.do, countries.do and the other lists of the same page) fit the screen of a phone. A table that is wider than the screen scrolls sideways in its own box; the page itself is never wider than the screen. On the Museums page the heading "Kinds of Collections AntWeb" becomes "Kinds of Collections".
+- **Brian's words:** (05:04) "yes: May I merge the phone-width fix for the Museums, Countries and other place-list pages once its tests pass on staging?"; (05:42) "Yes, proceed with the mobile layout fix once the browser tests pass. Please make sure wide tables can be scrolled independently without making the entire page wider than the phone screen."; "On Museums, please change \"Kinds of Collections AntWeb\" to only \"Kinds of Collections.\""
+- **Reason:** museums.do and countries.do were 990 px wide on a 390 px screen, their numbers off the screen (reviews of 30 Dec 2026 and 1 Jan 2027, which call it a fault that stops a visitor in the first minute): the body of the page was one floated box, as wide as its widest content, so its table was never put into a scroll box.
+- **Status:** current.
+- **Applied:** `web/overviews-body.jsp`, `web/common/antweb.css` ("Lists of places"); `tests/unit/test_phone_width_pages.py`, `tests/e2e/test_browser.py` (test_phone_list_of_places_fits_screen); recorded in: chat of 2027-01-01
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

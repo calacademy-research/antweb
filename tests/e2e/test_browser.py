@@ -439,6 +439,16 @@ def test_phone_list_of_places_fits_screen(phone, path):
     try:
         _assert_fits(page, path, "at 390 px")
         assert page.locator("#place_list table").count() == 1
+        # Brian Fisher, 1 Jan 2027 (D-764): a table wider than the screen scrolls in its own box, the page does not
+        # grow: every table that is wider than the screen has an ancestor that scrolls sideways and fits the screen.
+        loose = page.evaluate("""() => { const w = document.documentElement.clientWidth;
+            return [...document.querySelectorAll('#place_list table')].filter(t => t.scrollWidth > w + 1).filter(t => {
+                for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) {
+                    const o = getComputedStyle(p).overflowX;
+                    if ((o === 'auto' || o === 'scroll') && p.getBoundingClientRect().right <= w + 1) return false;
+                }
+                return true; }).length; }""")
+        assert loose == 0, f"{path}: {loose} wide table(s) outside a scroll box at 390 px"
         assert not _unexpected(page.errors), page.errors
     finally:
         page.close()

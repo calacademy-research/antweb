@@ -94,5 +94,12 @@ def test_lists_of_places_take_the_width_of_the_screen():
     assert "#place_list td:nth-last-child(-n+3)" in rule and "text-align:right" in rule
 
 
+def test_the_heading_of_the_kinds_of_collections():
+    """Brian Fisher, 1 Jan 2027 (D-764): "Kinds of Collections", not "Kinds of Collections AntWeb"."""
+    page = read("web/overviews-body.jsp")
+    assert "<h3><u>Kinds of Collections</u></h3>" in page
+    assert "Kinds of Collections AntWeb" not in page
+
+
 if __name__ == "__main__":
     unittest.main()
