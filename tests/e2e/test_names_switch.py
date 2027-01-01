@@ -180,5 +180,5 @@ def test_edit_search_says_that_the_list_is_left():
     edit = _html.unescape(re.search(r'<a id="edit_search" href="([^"]+)"', text).group(1))
     form = _get(edit[edit.index("/filters.do"):])
     note = re.sub(r"<[^>]+>", "", re.search(r'<p id="af_list_note"[^>]*>(.*?)</p>', form, re.S).group(1))
-    assert "species list of R" in _html.unescape(note) and "specimen search" in note, note
+    assert "list of names of R" in _html.unescape(note) and "specimen search" in note, note
     assert 'id="af_list_note"' not in _get("/filters.do")   # the form by itself says nothing of a list

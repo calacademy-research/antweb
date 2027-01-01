@@ -110,7 +110,7 @@ public final class OtherFamilies {
         SearchParameters p = (SearchParameters) o;
         if (!antsOnly(p.getFamily(), p.getFamilySearchType())) return "";
         // opened from a list of names (D-747): empty because the list's taxa have nothing here, not because no ant matches
-        if (Inventory.of(request.getParameterMap()) != null) return "";
+        if (Inventory.shownBy(request.getParameterMap()) != null) return "";
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("OtherFamilies.html()");
         try {
