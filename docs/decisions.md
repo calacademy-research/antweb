@@ -151,8 +151,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (30)
+### names (31)
 
+- D-766 · 2026-12-30 · current · The page of an old name gives the published treatment that supports its current taxonomic status (AntCat's phrase, with paper, page and links) in place of AntWeb's own sentence; the same line under the type status of a type specimen.
 - D-756 · 2026-12-30 · current · The page of a name that replaced a homonym says where the history under the replaced name is ("For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat"); a homonym without a page answers "X is a homonym, replaced by Y".
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 - D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
@@ -6847,6 +6848,16 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** D-761's plain text rested on reading "not live" as "no page". Read in the code and in D-317 on 1 Jan 2027: a place that is not live is "still valid; pages open by link; uploads still load"; the mark decides only the Georegions menu, the lists of places visitors see, the small place maps, and the red notice. Its counts and lists are kept up to date.
 - **Status:** current.
 - **Applied:** `Bioregion.getChildrenListDisplay` (every place a link), `web/overview-body.jsp` (the notice for curators only; the sentence of an empty place); `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/unit/test_place_links_images_counts.py`, `tests/e2e/test_collections_and_territories.py`, `tests/e2e/test_browser.py`. Chagos Islands live: set by hand on production on 1 Jan 2027 (geolocale editor). Not yet: the lists of regions and subregions still show visitors the live places only; recorded in: chat of 2027-01-01
+
+### D-766 · 2026-12-30 09:07 · names
+
+- **Decision:** Where AntCat names the published treatment that supports the current taxonomic status of a name, its phrase stands in the note at the top of the name's page in place of AntWeb's own sentence, so the status is not said twice: "Iridomyrmex bicknelli formosae: Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF." The current valid name follows with its link, author and year; where the phrase already names the current valid name, that name in the phrase is the link to its AntWeb page and no sentence repeats it (1 Jan 2027), while a phrase that does not name it ("Treated as a species in ...") keeps the sentence. The same line stands under the type status of a type specimen of that name. Where AntCat has no clear act the page keeps its present sentence; AntWeb never works the act out from the history text. "Show full taxonomic history" stays below. At most two papers; the wording is AntCat's (its decision D-20261230-5). From the column "status act html" of AntCat's export, with the daily import.
+- **Brian's words:** given in the chat AntCat: Bradley and types and reported on the coordination board, not quoted there: his go of 30 Dec 09:07 for both steps (the export's column and its display on AntWeb); 12:10, specimen pages: "YES"; 12:16, the wording and the rule. His principle, as the board gives it: whenever a name has changed in status, the taxonomic action, author, year, page and link to the publication are immediately visible alongside its current status.
+  (31 Dec 2026 12:53, what the line is) "What we agreed to display is the published treatment supporting the current taxonomic status, using the neutral TaxonWorks convention." (D-762)
+  (1 Jan 2027 08:23, after the five examples on staging) "Where the synonym statement already gives the current valid name, please remove the subsequent sentence repeating that name. Link the valid name directly to its AntWeb page and retain the AntCat link. Where the current valid name provides additional information, as in azureus, retain it."; "The absence of a reference is preferable to an incorrect attribution"; "For type specimens, continue to keep the original type designation clearly separated from the subsequent taxonomic treatment."; "No further approval is needed for #573."
+- **Reason:** a visitor (30 Dec 2026) could not find who made Iridomyrmex bicknelli formosae a synonym of I. anceps. The paper was there, but inside the collapsed history; pages of old combinations have no history at all.
+- **Status:** current; first written as D-757 and then D-764 on its branch, numbers taken by other decisions. For later: a link to the exact page of the PDF.
+- **Applied:** `src/org/calacademy/antweb/upload/StatusAct.java` (table status_act), `SpeciesListUpload` (the import), `TaxonDb`, `TaxonPages.nameNoteHtml`, `web/common/nameNote.jsp`, the three pages of a specimen; tests `StatusActTest`, `tests/e2e/test_status_act.py`; recorded in: coordination board, 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
