@@ -313,7 +313,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (113)
+### search (114)
 
 - D-748 · 2026-12-30 · current · Names on every search view, Curated included in every search; a free search opens with All specimen names; an inventory restriction is a separate operation...
 - D-739 · 2026-12-29 · current · The button "Overview of all species" stays and opens the Images tab of the taxon; the old address is redirected there...
@@ -420,6 +420,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-656 · 2026-12-24 · current · Compare images of a pasted list of specimen codes stays as it is (it shows what View images shows...
 - D-685 · 2026-12-24 · current · An administrator's search that takes more than 30 seconds is an open production fault. After the second...
 - D-699 · 2026-12-25 · current · View images can show one caste, and the names and places of the Searched line open their pages...
+- D-763 · 2026-12-31 · current · An index on specimen.adm1, so the box of place names of Advanced Search is answered from indexes (29 s to 5 s for View images of two countries)...
 - D-191 · 2026-11-04 · for later · Map and Compare keep working on the page shown (200) for now; the label says "the 200 specimens on this...
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
@@ -6821,6 +6822,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the check of sort orders (31 Dec 2026) found nothing, but says nothing about the other conditions of the queries.
 - **Status:** current.
 - **Applied:** the order of the work list (claude/overnight-queue.md); recorded in: chat of 2026-12-31
+
+### D-763 · 2026-12-31 14:09 · search
+
+- **Decision:** The specimen table gets an index on adm1 (adm1_idx), added online on staging and then on production, so that a search with the box of place names is answered from indexes. Nothing else changes: the box still searches each name as a country, an island country, an adm1 or an adm2.
+- **Brian's words:** (13:20) "I just tested one thing on advanced search and It took a very long time to return"; (14:06) "it was not slow before: I have often tested this"; (14:09) "yes: May I add the index on `specimen.adm1`, on staging first and then on production? You would run one short block on each server."
+- **Reason:** measured on production 31 Dec 2026: the condition of the box read all 883,873 specimens for every query of a search (1.7 s for one count of Mayotte), because adm1 started no index; View images of Comoros and Mayotte took 29 s, the specimen list of Mayotte 5.7 s against 0.16 s with the Country field. After the index: 5.4 s and 0.3 s. What made it slower than Brian remembers was not found: the full read is as old as the box (11 Dec 2026); View images runs about 15 queries for a page.
+- **Status:** current.
+- **Applied:** staging 31 Dec 2026 16:23 PT, production 16:30 PT (by Brian, with a block); record and rollback `db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql`; `search.PlacesBoxIndexDbTest`; docs/data-model.md; recorded in: chat of 2026-12-31
 
 ### D-764 · 2026-12-30 09:07 · names
 
