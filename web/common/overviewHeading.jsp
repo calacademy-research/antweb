@@ -111,8 +111,9 @@
       // the choice of the list's switch Names goes along (Brian Fisher, 27 Dec 2026, D-715); from an Overview the choice
       // its list opens with. The list itself goes along too (30 Dec 2026, D-747): the images are of its taxa, those
       // without a specimen from here included
-      String ohNames = org.calacademy.antweb.search.CompareImages.namesParam(StatusSet.getStatusSet(request, overview))
-          + (java.util.List.of(StatusSet.LIST_VALID, StatusSet.LIST_VETTED, StatusSet.LIST_ALL).contains(StatusSet.getStatusSet(request, overview))
+      String ohChoice = StatusSet.getStatusSet(request, overview);
+      String ohNames = org.calacademy.antweb.search.CompareImages.namesParam(ohChoice)
+          + (java.util.List.of(StatusSet.LIST_VALID, StatusSet.LIST_VETTED, StatusSet.LIST_ALL).contains(ohChoice)
               ? org.calacademy.antweb.search.Inventory.param(overview) : "");   // the views have no Fossil: from there it stays a search
       String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere
           + "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;   // red-flagged specimens stay out (D-571, 27 Dec 2026)

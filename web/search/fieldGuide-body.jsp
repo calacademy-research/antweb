@@ -126,10 +126,10 @@
 %>
 <div id="page_contents">
   <h1>Field Guide <%= fgTitle %></h1>
-<%-- which names of the place's list these are: its setting Names (D-747, FieldGuideAction) --%>
+  <span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+<%-- which names of the place's list these are: its setting Names (D-747, FieldGuideAction); after Back, which floats beside the heading --%>
 <% if (request.getAttribute("fieldGuideNames") != null) { %>  <p id="fg_names" style="margin:4px 0;">Names: <%= Html.esc((String) request.getAttribute("fieldGuideNames")) %></p>
-<% } %>  <span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
-  <div class="clear"></div>
+<% } %>  <div class="clear"></div>
   <div class="page_divider"></div>
 </div>
 

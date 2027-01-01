@@ -137,9 +137,9 @@ def test_the_field_guide_of_a_list_has_its_names(choice, label, mu01):
         assert listed - subspecies <= entries <= listed, (entries, in_header.group(0), subspecies)
 
 
-@pytest.mark.parametrize("params", ("project=kingstonants", "museumCode=BPPC"))
+@pytest.mark.parametrize("params", ("project=madants", "museumCode=BPPC"))
 def test_the_field_guide_of_a_project_and_a_museum_says_its_names(params):
-    assert re.search(r'<p id="fg_names"[^>]*>Names: \w', _get("/fieldGuide.do?" + params + "&rank=species"))
+    assert re.search(r'<p id="fg_names"[^>]*>Names: \w', _get("/fieldGuide.do?" + params + "&rank=subfamily"))
 
 
 def test_view_images_from_the_overview_of_a_place_keeps_the_taxa_of_its_list():
@@ -156,4 +156,4 @@ def test_edit_search_says_that_the_list_is_left():
     form = _get(edit[edit.index("/filters.do"):])
     note = re.sub(r"<[^>]+>", "", re.search(r'<p id="af_list_note"[^>]*>(.*?)</p>', form, re.S).group(1))
     assert "species list of R" in _html.unescape(note) and "specimen search" in note, note
-    assert "af_list_note\"" not in _get("/filters.do")   # the form by itself says nothing of a list
+    assert 'id="af_list_note"' not in _get("/filters.do")   # the form by itself says nothing of a list
