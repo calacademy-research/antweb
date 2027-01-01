@@ -1477,6 +1477,9 @@ jobs:
         run: python3 tests/unit/test_import_tables_at_start.py
       - name: A curator's entry is kept beside a specimen; its table is created at start-up (tests/unit/test_curator_entry_kept.py)
         run: python3 tests/unit/test_curator_entry_kept.py
+
+      - name: A morphospecies needs a specimen from the place; its recognition table is created at start-up (tests/unit/test_morpho_local_specimen.py)
+        run: python3 tests/unit/test_morpho_local_specimen.py
       - name: Research Collections; a bioregion's countries and territories (tests/unit/test_collections_and_territories.py)
         run: python3 tests/unit/test_collections_and_territories.py
 
