@@ -113,7 +113,7 @@
       // without a specimen from here included
       String ohChoice = StatusSet.getStatusSet(request, overview);
       String ohNames = org.calacademy.antweb.search.CompareImages.namesParam(ohChoice)
-          + (java.util.List.of(StatusSet.LIST_VALID, StatusSet.LIST_VETTED, StatusSet.LIST_ALL).contains(ohChoice)
+          + (java.util.Arrays.asList(StatusSet.LIST_VALID, StatusSet.LIST_VETTED, StatusSet.LIST_ALL).contains(ohChoice)
               ? org.calacademy.antweb.search.Inventory.param(overview) : "");   // the views have no Fossil: from there it stays a search
       String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere
           + "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;   // red-flagged specimens stay out (D-571, 27 Dec 2026)

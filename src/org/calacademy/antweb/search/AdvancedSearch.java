@@ -909,7 +909,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         if (tickedView) return;
         List<String[]> rows = images.all(stmt, whereAll, anywhere);
         compare.setNames(choice, CompareImages.listedCounts(CompareImages.ofCaste(rows, caste), listed.byChoice));
-        compare.setListed(inventory.getName(), listed.taxaOf(choice), CompareImages.ofCaste(rows, null), anywhere, SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
+        compare.setListed(inventory.getName(), listed.taxaOf(choice), listed.taxaWords(choice), CompareImages.ofCaste(rows, null), anywhere, SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
     }
 
     // imagedByName with one row a name and caste (CompareImages.ofCaste, casteCounts): one query for the rows of the
@@ -947,8 +947,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         final java.util.Set<String> listedAll = listed == null ? null : tickedView ? new java.util.LinkedHashSet<>(listed.ticked(name)) : listed.of(null);
         if (listed != null && tickedView) for (String[] row : distinct("sp.taxon_name", 1, searchWhere)) if (row[0] != null) listedAll.add(row[0]);
         final java.util.Set<String> listedShown = listed == null || tickedView ? listedAll : listed.of(namesChoice);
-        // ("(indet)" is no taxon, D-NAM-4)
-        if (listed != null) compare.setInventory(inventory.getName(), (int) listedShown.stream().filter(n -> !n.contains(" (")).count(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
+        // (the names that count as taxa, as in the line that names the list; of a ticked name not on the list, all but "(indet)")
+        if (listed != null) compare.setInventory(inventory.getName(), (int) listedShown.stream().filter(n -> listed.taxa.contains(n) || (!listed.of(null).contains(n) && !n.contains(" ("))).count(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
         final ListedImages listedImages = listed == null ? null : new ListedImages(listedAll, listedShown);
         final String whereAll = searchWhere + (listed == null ? "" : " and sp.taxon_name in (" + CompareImages.quotedNames(listedAll) + ")");
         final List<String> curated = offersNames && listed == null ? curatedNames(whereAll) : new ArrayList<>();

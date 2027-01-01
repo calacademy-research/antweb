@@ -175,6 +175,18 @@ public final class Inventory {
             return byChoice.get(choice == null ? StatusSet.LIST_ALL : choice);
         }
 
+        private final Set<String> subspecies = new HashSet<>(), morphospecies = new HashSet<>();   // of the taxa; the others are species
+
+        /** The taxa of a choice, its kinds said separately (D-TAX-1): "59 taxa (41 species, 2 subspecies, 16 morphospecies)". */
+        public String taxaWords(String choice) {
+            int all = 0, sub = 0, morpho = 0;
+            for (String name : taxaOf(choice)) {
+                ++all;
+                if (morphospecies.contains(name)) ++morpho; else if (subspecies.contains(name)) ++sub;
+            }
+            return org.calacademy.antweb.util.TaxonWords.taxa(all - sub - morpho, sub, morpho);
+        }
+
         /** The names of a choice that count as taxa. */
         public List<String> taxaOf(String choice) {
             List<String> out = new ArrayList<>();
@@ -209,7 +221,10 @@ public final class Inventory {
                     String name = r.getString(1), subspecies = r.getString(4);
                     names.add(name);
                     all.displayed.put(name, (r.getString(2) + " " + r.getString(3) + (subspecies == null || subspecies.isEmpty() ? "" : " " + subspecies)).toLowerCase(Locale.ROOT));
-                    if (IdentificationLevel.of("formicidae", null, r.getString(2), r.getString(3), r.getString(5)).countsAsSpecies()) all.taxa.add(name);
+                    IdentificationLevel level = IdentificationLevel.of("formicidae", null, r.getString(2), r.getString(3), r.getString(5));
+                    if (level.countsAsSpecies()) all.taxa.add(name);
+                    if (level == IdentificationLevel.MORPHOSPECIES) all.morphospecies.add(name);
+                    else if (subspecies != null && !subspecies.isEmpty()) all.subspecies.add(name);
                 }
             }
             all.byChoice.put(choice, names);
