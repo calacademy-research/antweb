@@ -1,5 +1,5 @@
 """A curator's entry for a province goes up (D-758). A curator's entry is NOT kept beside a specimen: once a specimen
-stands for a name, the name goes with the specimen (Brian Fisher, 1 Jan 2027, D-766, which takes back D-759). The
+stands for a name, the name goes with the specimen (Brian Fisher, 1 Jan 2027, D-767, which takes back D-759). The
 behaviour is tested on a database by UpwardListsDbTest; here: nothing keeps or puts back a curator's entry any more."""
 import os
 

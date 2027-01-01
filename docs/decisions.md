@@ -151,7 +151,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (31)
+### names (32)
 
 - D-766 · 2026-12-30 · current · The page of an old name gives the published treatment that supports its current taxonomic status (AntCat's phrase, with paper, page and links) in place of AntWeb's own sentence; the same line under the type status of a type specimen.
 - D-756 · 2026-12-30 · current · The page of a name that replaced a homonym says where the history under the replaced name is ("For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat"); a homonym without a page answers "X is a homonym, replaced by Y".
@@ -182,6 +182,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-681 · 2026-12-24 · current · The spelling mechanism covers taxon lists too, also entries that no specimen has. An entry keeps its source;...
 - D-682 · 2026-12-24 · current · The four Florida specimens of Camponotus abdominalis are approved for Camponotus floridanus, these four only....
 - D-687 · 2026-12-24 · current · The 894 specimens of the updated dry run may move to their current names on production, after the...
+- D-768 · 2027-01-01 · current · On the staging server the upload copies, its copies of the AntCat files included, are kept 7 days; the archive kept for good (D-636) is production's...
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
@@ -432,7 +433,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-750 · 2026-12-30 · replaced by D-749 · A specimen of a regionally curated taxon from an area whose own curated list lacks it is shown and marked "Not on <area>'s curated list"; absence from a list is never a red flag...
 
 
-### lists (55)
+### lists (56)
 
 - D-746 · 2026-12-30 · current · AntWeb has taxon inventories and specimen searches; taxon membership, specimen evidence and image source are independent (D-SYS-1)...
 - D-093 · 2026-10-27 · current · Introduced and endemic lists hold no synonyms (AW5); worker is used when no caste is chosen (AW17);...
@@ -485,9 +486,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-552 · 2026-12-23 · current · "Download this table" stays open to visitors.
 - D-666 · 2026-12-24 · current · California is closed, no repair. The 733 specimens that California's species list leaves out...
 - D-754 · 2026-12-30 · current · A red-flagged specimen alone does not put a taxon on a place's list; a curator's entry or a literature record still does...
-- D-759 · 2026-12-31 · current · A curator's entry on a place's list is kept beside a specimen or AntCat record and outlives it (applies D-754)...
+- D-767 · 2027-01-01 · current · The specimen decides the list: a curator's entry that a specimen came to stand for goes when the specimen leaves the name (rename, red flag, removal); nothing is kept beside it...
 - D-752 · 2026-12-30 · for later · For later: a curator retrieves the differences between an inventory and its specimens by clicking a count...
 - D-755 · 2026-12-30 · for later · The recognition of a morphospecies belongs to the morphospecies, not to one list entry; three curator actions with three effects; test the removal of the last entry first...
+- D-759 · 2026-12-31 · replaced by D-767 · A curator's entry on a place's list is kept beside a specimen or AntCat record and outlives it (applies D-754)...
 - D-122 · 2026-10-29 · replaced by D-136 · Species lists default to all counted statuses, so the header equals the Species number; the status choice...
 
 ### downloads and access (26)
@@ -5801,7 +5803,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb loaded) are protected from routine cleanup and kept for good. The retention policy, the storage they need and any gaps in the archive are documented. Both lists of 12 names are test cases of the historical spelling dry run: how many of the 93 unrecognized specimens (list A) would have been reconciled correctly, and that the 46 CAS specimens already corrected through TaxonWorks (list B) would stay unchanged; exceptions are investigated.
 - **Brian's words:** "Approved to protect archived AntCat files from routine cleanup. Please document the retention policy, current storage requirements and any gaps in the archive."; "These files are becoming an important resource for reconstructing the history of taxonomic changes, independently of the immediate spelling problem."; "For the historical spelling dry run, use both lists of 12 as test cases."
 - **Reason:** The files are the record of taxonomic changes, beyond the spelling problem.
-- **Status:** current
+- **Status:** current. D-768 (1 Jan 2027) says it holds for production's archive; the staging server's copies are not the archive.
 - **Applied:** branch docs/antcat-archive-retention (docs/antcat-archive-retention.md; bin/clearDisk.py isAntcatArchive; tests/unit/test_antcat_archive_kept.py), local, not pushed; storage figures and gaps to be filled from spelling-dry-run.sh (part 1, part 2, TEST CASES)
 
 ### D-637 · 2026-12-24 05:26 · uploads
@@ -6798,7 +6800,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** A curator's entry on the list of a place is kept when a specimen or an AntCat record gives the same name there. While that evidence is there the list shows it as before ("specimen", "AntCat"); when it goes (the specimen is red-flagged, renamed or removed; AntCat no longer gives the place), the curator's entry is on the list again at the next daily update. A curator who removes the name removes it for good. Entries rewritten before this change left no trace and cannot be found again.
 - **Brian's words:** "yes to the following:" ... "3. Keeping a curator's entry beside a specimen, so a later red flag or rename of that specimen does not remove the name: shall I build it? It changes how the daily update marks the source of list entries and deletes nothing."; and D-754: "A red-flagged specimen should not establish an occurrence. Equally, it should not invalidate independent evidence of occurrence."
 - **Reason:** a place's list holds one row for a name, with one source; a specimen's row replaced the curator's and is deleted and rebuilt every day, so the curator's entry went with the specimen. Counted on production 31 Dec 2026: of the 209 curator's entries of valid species on country lists none has a specimen from that country, which is what the rewriting leaves; 1,005 entries of morphospecies have both, because a specimen's row is made for valid names only.
-- **Status:** current (applies D-754).
+- **Status:** replaced by D-767 (1 Jan 2027: the keeping is taken back; it applied D-754, which stands).
 - **Applied:** `CuratorEntryKept` (table geolocale_taxon_kept, created when the site starts), `GeolocaleTaxonDb` (kept where a source is replaced; put back by `restoreKeptCuratorEntries` in the daily rebuild; forgotten in `delete`); `UpwardListsDbTest`; db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql; recorded in: chat of 2026-12-31
 
 ### D-760 · 2026-12-31 12:53 · design
@@ -6858,6 +6860,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** a visitor (30 Dec 2026) could not find who made Iridomyrmex bicknelli formosae a synonym of I. anceps. The paper was there, but inside the collapsed history; pages of old combinations have no history at all.
 - **Status:** current; first written as D-757 and then D-764 on its branch, numbers taken by other decisions. For later: a link to the exact page of the PDF.
 - **Applied:** `src/org/calacademy/antweb/upload/StatusAct.java` (table status_act), `SpeciesListUpload` (the import), `TaxonDb`, `TaxonPages.nameNoteHtml`, `web/common/nameNote.jsp`, the three pages of a specimen; tests `StatusActTest`, `tests/e2e/test_status_act.py`; recorded in: coordination board, 2026-12-30
+
+### D-767 · 2027-01-01 06:28 · lists
+
+- **Decision:** The specimen decides the list. When a specimen from a place carries a name that a curator had entered on that place's list, the row is the specimen's from then on. If that specimen later leaves the name (it is identified as another species, the name is described and becomes another name, it is red-flagged, or it is removed), the name leaves the list at the next daily update; the curator's earlier entry is not put back. A curator's entry that no specimen ever stood for is not touched. Nothing is kept beside a specimen any more: D-759 is taken back. Project lists follow the same rule, so the keeping agreed for them on 1 Jan 05:42 is not built.
+- **Brian's words:** (06:28) "If we have a specimen for a place list and that specimen name was changed, it should be removed from the list: for example, Plagiolepis mu01 was idenified now as a different species, I see now that name is still on the list and needs to be removed: but also if Plagiolepis mu01 was then described as a valid species then it should also be taken off the list: so if a curatred name goes to specimen, specimen then the name does not stay if the specimen is no longer with that name"; (06:57, whether a red flag on the specimen also removes the name) "I think that make sense"
+- **Reason:** a name whose only evidence was a specimen has no evidence once the specimen carries another name; he had removed such names from the Comoros and Réunion lists by hand.
+- **Status:** current (replaces D-759; D-754 stands).
+- **Applied:** `GeolocaleTaxonDb` (no keeping, no putting back), `CuratorEntryKept` (only tells a curator's own source), table geolocale_taxon_kept left unused with no rows (dropping it needs Brian's yes); `UpwardListsDbTest`, `tests/unit/test_curator_entry_kept.py`; recorded in: chat of 2027-01-01
+
+### D-768 · 2027-01-01 09:25 · names
+
+- **Decision:** On the staging server the copies of uploaded files are kept 7 days (before: 14), and this includes staging's own copies of the AntCat files. The archive of AntCat files that is protected from routine cleanup and kept for good (D-636) is the one on production. A leftover folder of test files of an AntCat change that is live may be deleted from staging; two other folders stay until it is known what they are for (one of them is the boundary cache of the place tools, for the Georeferencing chat to say).
+- **Brian's words:** "yes" to the question: "May I tell the health-check chat yes to deleting /root/pr1657 and to 7 days for staging's upload copies including its AntCat file copies, and no for now to /root/tonight and the shapes folder?"
+- **Reason:** the monthly server check of 1 Jan 2027 found the staging disk 79% full; staging's copies repeat what production archives.
+- **Status:** current
+- **Applied:** answered on the coordination board, 2027-01-01 09:27; the change of the cleanup's days is not built yet
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

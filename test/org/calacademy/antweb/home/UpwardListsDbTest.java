@@ -320,7 +320,7 @@ public class UpwardListsDbTest extends TestCase {
     }
 
     /**
-     * D-766, Brian Fisher 1 Jan 2027 (takes back D-759): once a specimen stands for a name a curator entered, the
+     * D-767, Brian Fisher 1 Jan 2027 (takes back D-759): once a specimen stands for a name a curator entered, the
      * name goes with the specimen. "if a curated name goes to specimen, then the name does not stay if the specimen
      * is no longer with that name"; a red flag removes it as a rename does. The curator can enter it again.
      */
@@ -340,7 +340,7 @@ public class UpwardListsDbTest extends TestCase {
         assertEquals("a curator's entry without a specimen stays", "speciesListTool", source(MADAGASCAR, STATE));
     }
 
-    /** A curator's entry that no specimen ever stood for is not touched by the daily update (D-766 changes nothing here). */
+    /** A curator's entry that no specimen ever stood for is not touched by the daily update (D-767 changes nothing here). */
     public void testACuratorsEntryWithoutASpecimenStays() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         exec("delete from specimen where code = 'upstate1'");

@@ -451,7 +451,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
             if (Source.aTrumpsB(source, taxonSet.getSource())) {
               // The stronger source takes the row over for good: once a specimen stands for the name, the name
               // goes with the specimen (renamed, red-flagged, removed). The curator's earlier entry is not kept
-              // beside it (Brian Fisher, 1 Jan 2027, D-766, which takes back D-759).
+              // beside it (Brian Fisher, 1 Jan 2027, D-767, which takes back D-759).
               update(geolocale, taxonName, source);  
             }
             // Not the other order: a name that a specimen or AntCat put on the list first is not made a curator's
