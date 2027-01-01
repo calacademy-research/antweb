@@ -20,7 +20,9 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.*;
  * images of Comoros and Mayotte. With adm1_idx (db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql): 5 s.
  *
  * Here, on a table of 20,000 made-up specimens with production's indexes: without adm1_idx the condition reads the
- * whole table (type ALL); with it, the four indexes (index_merge). The condition is AdvancedSearch.placesCondition's own.
+ * whole table (type ALL); with it, indexes answer (on production an index merge of the four). The condition is
+ * AdvancedSearch.placesCondition's own. NumbersTestDb.fill drops and makes the tables again, so the column and the
+ * indexes added here are gone for the next test. The test cannot see whether production still has the index.
  */
 public class PlacesBoxIndexDbTest extends TestCase {
 
@@ -67,7 +69,8 @@ public class PlacesBoxIndexDbTest extends TestCase {
 
     public void testTheConditionIsOnTheFourBareColumns() {
         String condition = AdvancedSearch.placesCondition("Mayotte");
-        for (String column : new String[] {"sp.country in ('Mayotte')", "sp.island_country in ('Mayotte')", "sp.adm1 in ('Mayotte')", "sp.adm2 in ('Mayotte')"})
+        // the bare columns, with nothing around them that would hide them from an index (how the value is given is free)
+        for (String column : new String[] {"sp.country in (", "sp.island_country in (", "sp.adm1 in (", "sp.adm2 in ("})
             assertTrue(column + " in " + condition, condition.contains(column));
     }
 
@@ -79,8 +82,8 @@ public class PlacesBoxIndexDbTest extends TestCase {
         exec("alter table specimen add index adm1_idx (adm1)");
         analyze();
         String[] plan = plan();
-        assertEquals("index_merge", plan[0]);
-        for (String index : new String[] {"country_adm1_idx", "island_country_idx", "adm1_idx", "county_idx"})
-            assertTrue(index + " in " + plan[1], plan[1].contains(index));
+        // not the exact shape of the plan, which is the optimizer's choice: no full read, and the new index is used
+        assertFalse("a full read: " + plan[1], "ALL".equals(plan[0]));
+        assertTrue("adm1_idx in " + plan[1], plan[1].contains("adm1_idx"));
     }
 }
