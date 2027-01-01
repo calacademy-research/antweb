@@ -48,6 +48,17 @@ def test_the_line_is_on_the_three_views_of_the_name(view):
     assert "Synonym of Iridomyrmex anceps" in words and "Heterick & Shattuck, 2011" in words, words
     assert "is a synonym of" not in words, "the status is said twice: " + words
     assert re.search(r'href="[^"]*description\.do\?taxonName=[^"]*iridomyrmex(%20|\+| )anceps"', _note(r.text)), "no link to the current name"
+    # the phrase names the current valid name, so no sentence repeats it (Brian Fisher, 1 Jan 2027)
+    assert "The current valid name is" not in words and words.count("Iridomyrmex anceps") == 1, words
+
+
+def test_a_phrase_that_does_not_name_the_current_name_keeps_the_sentence():
+    path = "/description.do?genus=iridomyrmex&species=bicknelli&subspecies=azureus&rank=subspecies"
+    r = fetch(path)
+    assert_ok(r, path)
+    words = _text(_note(r.text) or "")
+    assert "Treated as a species in Heterick & Shattuck, 2011" in words, words
+    assert "The current valid name is Iridomyrmex azureus" in words, words
 
 
 def test_a_valid_species_has_no_such_line():

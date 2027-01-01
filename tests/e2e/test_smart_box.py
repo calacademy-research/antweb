@@ -173,7 +173,7 @@ def test_an_old_name_typed_in_any_case_opens_its_page_which_says_what_it_is():
         m = re.search(r'<div id="name_note"[^>]*>(.*?)</div>', r.text, re.S)
         assert m, "%s: no note at the top of the page" % text
         note = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1)))
-        assert re.search(r"Iridomyrmex humilis( is (a|an|the) [a-z ]+ of|: .+ The current valid name is) Linepithema humile( \(?[^.]*\d{4}\)?)?\.", note), note
+        assert re.search(r"Iridomyrmex humilis( is (a|an|the) [a-z ]+ of|: .+ The current valid name is|: [^.]*) Linepithema humile( \(?[^.]*\d{4}\)?)?[. ]", note), note
         assert re.search(r'href="[^"]*description\.do\?taxonName=[^"]*linepithema(%20|\+| )humile"', m.group(1)), m.group(1)
         assert re.search(r'<a id="name_note_antcat" href="https://www\.antcat\.org/catalog/\d+"', m.group(1)), "no link to the name in AntCat"
 

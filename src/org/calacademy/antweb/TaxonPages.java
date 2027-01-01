@@ -172,7 +172,8 @@ public final class TaxonPages {
     /**
      * As above; statusActHtml: AntCat's phrase, the published treatment that supports the name's current status (upload.StatusAct, safe HTML with
      * its links), "" or null when AntCat has none. The phrase stands in place of AntWeb's own sentence, so the status is
-     * not said twice; the current valid name follows with its link (Brian Fisher, 30 Dec 2026).
+     * not said twice; the current valid name follows with its link (Brian Fisher, 30 Dec 2026), unless the phrase names it:
+     * then the name in the phrase is the link (actWithCurrentNameLinked).
      */
     public static String nameNoteHtml(String kind, String rank, String prettyName, String status, String currentNameLink, String antcatUrl,
                                       String statusActHtml) {
@@ -194,8 +195,10 @@ public final class TaxonPages {
         String text;
         String words = oldNameWords(status);
         if (statusActHtml != null && !statusActHtml.isBlank()) {
-            text = "<b>" + name + ":</b> <span id=\"name_note_act\">" + statusActHtml + "</span>."
-                + (currentNameLink == null ? "" : " The current valid name is " + currentNameLink + ".");
+            // Where the phrase already names the current valid name, that name is the link and no sentence repeats it (Brian Fisher, 1 Jan 2027).
+            String linked = actWithCurrentNameLinked(statusActHtml, currentNameLink);
+            text = "<b>" + name + ":</b> <span id=\"name_note_act\">" + (linked != null ? linked : statusActHtml) + "</span>."
+                + (currentNameLink == null || linked != null ? "" : " The current valid name is " + currentNameLink + ".");
         } else if (NAME_OLD.equals(kind) && currentNameLink != null && words != null) {
             text = "<b>" + name + " is " + words + " " + currentNameLink + ".</b>";
         } else if (NAME_OLD.equals(kind) && currentNameLink != null && status != null && status.startsWith(Status.UNAVAILABLE)) {
@@ -210,6 +213,29 @@ public final class TaxonPages {
         if (antcatUrl != null && NAME_OLD.equals(kind))
             text += " <a id=\"name_note_antcat\" href=\"" + org.calacademy.antweb.util.Html.escAttr(antcatUrl) + "\">See this name in AntCat</a>.";
         return "<div id=\"name_note\" class=\"name_note name_note_old\" style=\"" + NOTE_OLD_STYLE + "\">" + text + "</div>";
+    }
+
+    /**
+     * AntCat's phrase with the current valid name turned into the link to its AntWeb page, or null where the phrase does
+     * not name it ("Treated as a species in ...": there the sentence "The current valid name is ..." still says it).
+     * D-766, Brian Fisher, 1 Jan 2027: "Where the synonym statement already gives the current valid name, please remove
+     * the subsequent sentence repeating that name. Link the valid name directly to its AntWeb page". The name is found
+     * only as the link shows it (same markup), as a whole name and outside any link of the phrase; otherwise null, and
+     * the page repeats the name rather than guess.
+     */
+    static String actWithCurrentNameLinked(String actHtml, String currentNameLink) {
+        if (actHtml == null || currentNameLink == null) return null;
+        java.util.regex.Matcher link = java.util.regex.Pattern.compile("^(<a [^>]*>)(.+?)</a>").matcher(currentNameLink);
+        if (!link.find() || link.group(2).isBlank()) return null;
+        String shown = link.group(2);
+        for (int at = actHtml.indexOf(shown); at >= 0; at = actHtml.indexOf(shown, at + 1)) {
+            int end = at + shown.length();
+            boolean wholeName = (at == 0 || !Character.isLetterOrDigit(actHtml.charAt(at - 1)))
+                && (end == actHtml.length() || !Character.isLetterOrDigit(actHtml.charAt(end)));
+            boolean insideALink = actHtml.lastIndexOf("<a ", at) > actHtml.lastIndexOf("</a>", at);
+            if (wholeName && !insideALink) return actHtml.substring(0, at) + link.group(1) + shown + "</a>" + actHtml.substring(end);
+        }
+        return null;
     }
 
     /** An old name with no specimens of its own has nothing to view or compare: its page offers no image tools. */

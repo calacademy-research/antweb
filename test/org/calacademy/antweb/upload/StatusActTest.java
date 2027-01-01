@@ -44,8 +44,18 @@ public class StatusActTest extends TestCase {
         String antcat = TaxonPages.antcatUrl(456001);
         String note = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "subspecies", "Iridomyrmex bicknelli formosae", "synonym",
             TaxonPages.withAuthor(LINK, "(Roger, 1863)"), antcat, ACT);
-        assertTrue(note, note.contains("<b><i>Iridomyrmex bicknelli formosae</i>:</b> <span id=\"name_note_act\">" + ACT + "</span>."));
-        assertTrue(note, note.contains(" The current valid name is " + LINK + " (Roger, 1863)."));
+        // the phrase names the current valid name: that name is the link, and no sentence repeats it (Brian Fisher, 1 Jan 2027)
+        assertTrue(note, note.contains("<b><i>Iridomyrmex bicknelli formosae</i>:</b> <span id=\"name_note_act\">Synonym of " + LINK + " (Roger, 1863) in <a href="));
+        assertFalse(note, note.contains("The current valid name is"));
+        assertEquals(note, 1, note.split("Iridomyrmex anceps", -1).length - 1);
+        // a phrase that does not name it ("Treated as a species in ..."): the sentence stays
+        String raised = "Treated as a species in <a href=\"https://www.antcat.org/references/126294\">Heterick &amp; Shattuck, 2011</a>: 48";
+        String azureus = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "subspecies", "Iridomyrmex bicknelli azureus", "obsolete combination",
+            TaxonPages.withAuthor("<a href=\"x\"><i>Iridomyrmex azureus</i></a>", "Viehmeyer, 1914"), antcat, raised);
+        assertTrue(azureus, azureus.contains(raised + "</span>. The current valid name is <a href=\"x\"><i>Iridomyrmex azureus</i></a> Viehmeyer, 1914."));
+        // never part of a longer name, never inside a link of the phrase
+        String longer = "Synonym of <i>Iridomyrmex anceps</i>x and <a href=\"y\">see <i>Iridomyrmex anceps</i></a>";
+        assertTrue(TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Aus bus", "synonym", LINK, antcat, longer).contains("The current valid name is " + LINK));
         assertTrue(note, note.contains("id=\"name_note_antcat\""));
         assertFalse("the status is said twice: " + note, note.contains("is a synonym of"));
         // an unidentifiable name has no current name
