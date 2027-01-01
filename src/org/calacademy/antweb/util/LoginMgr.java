@@ -128,6 +128,13 @@ public class LoginMgr extends Manager {
             s_log.error("startPasswordConversion() place_view_total tables not created e:" + e);
           }
           try {
+            // geolocale_taxon_kept (a curator's entry kept beside a specimen's or AntCat's row, 2026-12-31, D-754):
+            // created here, not inside the daily update's transaction
+            org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(conn);
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() geolocale_taxon_kept not created e:" + e);
+          }
+          try {
             // list_removal_log and the dispute tables' reason column (Brian Fisher, 2026-11-03: transparency)
             org.calacademy.antweb.home.ListRemovalLog.ensureSchema(conn);
           } catch (SQLException e) {
