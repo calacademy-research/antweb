@@ -1,0 +1,173 @@
+package test.org.calacademy.antweb.home;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.ListView;
+import org.calacademy.antweb.home.ListRemovalLog;
+import org.calacademy.antweb.home.MorphoLocalSpecimen;
+
+import test.org.calacademy.antweb.util.NumbersTestDb;
+
+import static test.org.calacademy.antweb.util.NumbersTestDb.*;
+
+/**
+ * A morphospecies needs a specimen from the place; a valid species does not (D-767, Brian Fisher, 1 Jan 2027: "a valid
+ * species can be added based on a source outside of a speicmen (antcat, another publiation, another museum) but a
+ * morphospecies requires a speicmen"). The daily step home.MorphoLocalSpecimen on the NumbersTestDb database.
+ */
+public class MorphoLocalSpecimenDbTest extends TestCase {
+
+    private static final int LAND = 9921, SUB = 9922, REG = 9923, OTHER = 9924, STATE = 9925, NOLAND = 9926;
+    private static final String GONE = "myrmicinaepheidole mlgone";       // a curator's entry, no specimen from Testland
+    private static final String HERE = "myrmicinaepheidole mlhere";       // a specimen from Testland
+    private static final String FLAGGED = "myrmicinaepheidole mlflag";    // only a red-flagged specimen from Testland
+    private static final String ELSE = "myrmicinaepheidole mlelse";       // on Testland and Otherland; a specimen only from Otherland
+    private static final String VALID = "myrmicinaepheidole mlvalid";     // a valid species, no specimen anywhere
+
+    private Connection connection;
+
+    @Override
+    protected void setUp() throws Exception {
+        connection = connect();
+        fill(connection);
+        ListRemovalLog.forgetSchema();
+        ListRemovalLog.ensureSchema(connection);
+        org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
+        MorphoLocalSpecimen.ensureSchema(connection);
+        for (String t : new String[] {"list_removal_log", MorphoLocalSpecimen.TABLE, "geolocale_taxon_kept"}) exec("delete from " + t);
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values"
+            + " (" + LAND + ", 'Testland', 'country', 'Testsub', 1, 1), (" + SUB + ", 'Testsub', 'subregion', 'Testreg', 1, 1),"
+            + " (" + REG + ", 'Testreg', 'region', null, 1, 1), (" + OTHER + ", 'Otherland', 'country', 'Testsub', 1, 1),"
+            + " (" + STATE + ", 'Teststate', 'adm1', 'Testland', 1, 1), (" + NOLAND + ", 'Noland', 'country', 'Testsub', 1, 1)");
+        for (String m : new String[] {GONE, HERE, FLAGGED, ELSE}) taxon(m, "morphotaxon");
+        taxon(VALID, "valid");
+        specimen("ml1", HERE, "Testland", "Teststate", null);
+        specimen("ml2", FLAGGED, "Testland", "Teststate", "red");
+        specimen("ml3", ELSE, "Otherland", null, null);
+        specimen("ml4", GONE, "Otherland", null, null);   // the code lives on elsewhere
+    }
+
+    @Override
+    protected void tearDown() throws Exception {
+        if (connection != null) {
+            for (String t : new String[] {"list_removal_log", MorphoLocalSpecimen.TABLE, "geolocale_taxon_kept"}) {
+                try { exec("delete from " + t); } catch (Exception e) { /* not created in this run */ }
+            }
+            connection.close();
+        }
+    }
+
+    private void exec(String sql) throws Exception { NumbersTestDb.exec(connection, sql); }
+
+    private void taxon(String name, String status) throws Exception {
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + name
+            + "', 'species', '" + status + "', '" + PHEIDOLE + "', 'formicidae', '" + MYRM + "', 'pheidole', '" + name.substring(name.indexOf(' ') + 1) + "')");
+    }
+
+    private void specimen(String code, String name, String country, String adm1, String flag) throws Exception {
+        exec("insert into specimen (code, taxon_name, status, country, adm1, family, subfamily, genus, flag) values ('" + code + "', '" + name
+            + "', 'morphotaxon', '" + country + "', " + (adm1 == null ? "null" : "'" + adm1 + "'") + ", 'formicidae', '" + MYRM + "', 'pheidole', "
+            + (flag == null ? "null" : "'" + flag + "'") + ")");
+    }
+
+    private void entry(int place, String name, String source) throws Exception {
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + place + ", '" + name + "', '" + source + "')");
+    }
+
+    private int count(String sql) throws Exception {
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery(sql)) { r.next(); return r.getInt(1); }
+    }
+
+    private boolean onList(int place, String name) throws Exception {
+        return count("select count(*) from geolocale_taxon where geolocale_id = " + place + " and taxon_name = '" + name + "'") == 1;
+    }
+
+    public void testAMorphospeciesWithoutASpecimenFromThePlaceLeavesItsList() throws Exception {
+        entry(LAND, GONE, "speciesListTool");
+        entry(LAND, HERE, "curator");
+        entry(LAND, FLAGGED, "curator");
+        entry(STATE, HERE, "curator");
+        entry(STATE, GONE, "curator");
+        MorphoLocalSpecimen.remove(connection);
+        assertFalse("no specimen from Testland has the name", onList(LAND, GONE));
+        assertFalse("nor from its state", onList(STATE, GONE));
+        assertTrue("a specimen from Testland has it", onList(LAND, HERE));
+        assertTrue("and from the state", onList(STATE, HERE));
+        assertFalse("a red-flagged specimen is no evidence (D-754)", onList(LAND, FLAGGED));
+        // every removal is recorded, with the job and the source the entry had
+        assertEquals(1, count("select count(*) from list_removal_log where list_key = '" + LAND + "' and taxon_name = '" + GONE
+            + "' and source = 'speciesListTool' and removed_by_job = '" + MorphoLocalSpecimen.JOB + "'"));
+        assertEquals(3, count("select count(*) from list_removal_log where removed_by_job = '" + MorphoLocalSpecimen.JOB + "'"));
+        // a second run removes and records nothing more
+        MorphoLocalSpecimen.remove(connection);
+        assertEquals(3, count("select count(*) from list_removal_log"));
+    }
+
+    public void testTheNameStaysRecognizedAfterItsOnlyEntryWent() throws Exception {
+        entry(LAND, GONE, "curator");
+        String vetted = "select count(*) from taxon a where a.taxon_name = '" + GONE + "' and " + ListView.vettedCondition("a");
+        assertEquals(1, count(vetted));
+        MorphoLocalSpecimen.remove(connection);
+        assertFalse(onList(LAND, GONE));
+        assertEquals("curation recognizes the code; specimens give its distribution", 1, count(vetted));
+        // a morphospecies no curator ever entered is not recognized by this
+        assertEquals(0, count("select count(*) from taxon a where a.taxon_name = '" + HERE + "' and " + ListView.vettedCondition("a")));
+    }
+
+    public void testAValidSpeciesKeepsACuratorsEntryWithoutASpecimen() throws Exception {
+        entry(LAND, VALID, "curator");
+        entry(STATE, VALID, "speciesListTool");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue(onList(LAND, VALID));
+        assertTrue(onList(STATE, VALID));
+        assertEquals(0, count("select count(*) from list_removal_log"));
+    }
+
+    public void testTheGenusRowMadeWithTheEntryGoesWhenNoSpeciesOfItIsLeft() throws Exception {
+        String genus = "myrmicinaemlgenus", only = "myrmicinaemlgenus ml01";
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus) values ('" + genus
+            + "', 'genus', 'valid', '" + MYRM + "', 'formicidae', '" + MYRM + "', 'mlgenus')");
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + only
+            + "', 'species', 'morphotaxon', '" + genus + "', 'formicidae', '" + MYRM + "', 'mlgenus', 'ml01')");
+        entry(LAND, only, "curator");
+        entry(LAND, genus, "proxycurator");
+        entry(LAND, GONE, "curator");
+        entry(LAND, HERE, "curator");
+        entry(LAND, PHEIDOLE, "proxycurator");
+        MorphoLocalSpecimen.remove(connection);
+        assertFalse(onList(LAND, only));
+        assertFalse("no species of the genus is left on the list", onList(LAND, genus));
+        assertTrue("Pheidole still has a species on the list", onList(LAND, PHEIDOLE));
+        assertEquals(1, count("select count(*) from list_removal_log where taxon_name = '" + genus + "' and removed_by_job = '" + MorphoLocalSpecimen.JOB + "'"));
+    }
+
+    public void testAPlaceAntWebHasNoSpecimenFromIsLeftAlone() throws Exception {
+        // Borneo: its specimens are recorded under Malaysia, Indonesia and Brunei, so the rule cannot tell
+        entry(NOLAND, GONE, "speciesListTool");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue(onList(NOLAND, GONE));
+    }
+
+    public void testTheRowsAboveGoWhenNoPlaceBelowHasTheName() throws Exception {
+        entry(LAND, GONE, "curator");
+        entry(SUB, GONE, "proxycurator");
+        entry(REG, GONE, "proxycurator");
+        entry(LAND, ELSE, "curator");
+        entry(OTHER, ELSE, "curator");
+        entry(SUB, ELSE, "proxycurator");
+        entry(REG, ELSE, "proxycurator");
+        entry(SUB, VALID, "proxycurator");
+        MorphoLocalSpecimen.remove(connection);
+        assertFalse(onList(SUB, GONE));
+        assertFalse(onList(REG, GONE));
+        assertFalse("no specimen from Testland", onList(LAND, ELSE));
+        assertTrue("a specimen from Otherland", onList(OTHER, ELSE));
+        assertTrue("Otherland still has it", onList(SUB, ELSE));
+        assertTrue(onList(REG, ELSE));
+        assertTrue("valid names are never touched", onList(SUB, VALID));
+    }
+}

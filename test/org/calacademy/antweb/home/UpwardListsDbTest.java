@@ -45,7 +45,9 @@ public class UpwardListsDbTest extends TestCase {
     private static final int AFRICA = 2;
     private static final int ANALAMANGA = 9902;   // a second state of Madagascar
     private static final String STATE = "myrmicinaepheidole upstate";        // valid, a specimen from Atsinanana
-    private static final String MORPHO = "myrmicinaepheidole upmorpho";      // morphospecies, a curator's entry for Madagascar
+    // A valid species with no specimen, a curator's entry for Madagascar. Until 1 Jan 2027 a morphospecies; since D-767 a
+    // morphospecies without a specimen from the place leaves the list (MorphoLocalSpecimenDbTest), a valid species stays.
+    private static final String MORPHO = "myrmicinaepheidole upmorpho";
 
     private Connection connection;
     private final Map<Field, Object> before = new LinkedHashMap<>();
@@ -54,11 +56,13 @@ public class UpwardListsDbTest extends TestCase {
     protected void setUp() throws Exception {
         connection = connect();
         fill(connection);
+        org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
+        exec("delete from geolocale_taxon_kept");   // the table outlives a test run
         exec("alter table geolocale_taxon add column insert_method varchar(40), add column rev int default 0");   // as on the servers
         exec("alter table taxon add column source varchar(64)");
         exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (" + AFRICA + ", 'Africa', 'region', null, 1, 1)");
         taxon(STATE, "valid");
-        taxon(MORPHO, "morphotaxon");
+        taxon(MORPHO, "valid");
         exec("insert into specimen (code, taxon_name, status, country, adm1, bioregion, museum, family, subfamily, genus, species) values"
             + " ('upstate1', '" + STATE + "', 'valid', 'Madagascar', 'Atsinanana', 'Malagasy', 'CASC', 'formicidae', '" + MYRM + "', 'pheidole', 'upstate')");
 
@@ -97,7 +101,7 @@ public class UpwardListsDbTest extends TestCase {
         for (Map.Entry<Field, Object> e : before.entrySet()) e.getKey().set(null, e.getValue());
         if (connection != null) {
             // nothing of this class is left for the test classes that run after it
-            for (String table : new String[] {"list_removal_log"}) {
+            for (String table : new String[] {"geolocale_taxon_kept", "list_removal_log"}) {
                 try { exec("delete from " + table); } catch (Exception e) { /* not created in this run */ }
             }
             connection.close();
@@ -242,7 +246,7 @@ public class UpwardListsDbTest extends TestCase {
         exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus) values ('" + genus
             + "', 'genus', 'valid', '" + MYRM + "', 'formicidae', '" + MYRM + "', 'upgenus')");
         exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + species
-            + "', 'species', 'morphotaxon', '" + genus + "', 'formicidae', '" + MYRM + "', 'upgenus', 'up01')");
+            + "', 'species', 'valid', '" + genus + "', 'formicidae', '" + MYRM + "', 'upgenus', 'up01')");
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), species, "speciesListTool");
         db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
@@ -320,34 +324,34 @@ public class UpwardListsDbTest extends TestCase {
     }
 
     /**
-     * D-767, Brian Fisher 1 Jan 2027 (takes back D-759): once a specimen stands for a name a curator entered, the
-     * name goes with the specimen. "if a curated name goes to specimen, then the name does not stay if the specimen
-     * is no longer with that name"; a red flag removes it as a rename does. The curator can enter it again.
+     * D-754, Brian Fisher 31 Dec 2026: a curator's entry of a valid species is kept beside a specimen. While the
+     * specimen is there the list says "specimen"; when the specimen goes, the curator's entry is still there; when
+     * the curator removes the name, it is gone.
      */
-    public void testAfterASpecimenTookTheNameOverTheNameGoesWithTheSpecimen() throws Exception {
+    public void testACuratorsEntryOfAValidSpeciesOutlivesItsSpecimen() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
         assertEquals("entered", "speciesListTool", source(MADAGASCAR, STATE));
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("with a specimen", "specimen", source(MADAGASCAR, STATE));
-        exec("delete from specimen where code = 'upstate1'");   // renamed, red-flagged or removed: no row from it
+        assertEquals("with a specimen, day 1", "specimen", source(MADAGASCAR, STATE));
         db.generateGeolocaleTaxaFromSpecimens();
-        assertNull("the specimen no longer has the name: the name leaves the list", source(MADAGASCAR, STATE));
+        assertEquals("with a specimen, day 2", "specimen", source(MADAGASCAR, STATE));
+        exec("delete from specimen where code = 'upstate1'");   // red-flagged, renamed or removed: no row from it
         db.generateGeolocaleTaxaFromSpecimens();
-        assertNull("and does not come back the day after", source(MADAGASCAR, STATE));
-        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");   // the curator enters it again
+        assertEquals("the specimen is gone", "speciesListTool", source(MADAGASCAR, STATE));
+        assertNull("the state had no curator's entry", source(ATSINANANA, STATE));
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("a curator's entry without a specimen stays", "speciesListTool", source(MADAGASCAR, STATE));
-    }
-
-    /** A curator's entry that no specimen ever stood for is not touched by the daily update (D-767 changes nothing here). */
-    public void testACuratorsEntryWithoutASpecimenStays() throws Exception {
-        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        exec("delete from specimen where code = 'upstate1'");
-        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
+        assertEquals("the day after", "speciesListTool", source(MADAGASCAR, STATE));
+        // A name that became a synonym is not put back under its old name (the list row follows the valid name)
+        exec("delete from geolocale_taxon where geolocale_id = " + MADAGASCAR + " and taxon_name = '" + STATE + "'");
+        exec("update taxon set current_valid_name = '" + MORPHO + "' where taxon_name = '" + STATE + "'");
+        assertEquals("a synonym is not put back", 0, db.restoreKeptCuratorEntries());
+        exec("update taxon set current_valid_name = null where taxon_name = '" + STATE + "'");
         db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("a name of its own again", "speciesListTool", source(MADAGASCAR, STATE));
+        db.delete(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE);   // the curator removes the name
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("speciesListTool", source(MADAGASCAR, STATE));
+        assertNull("removed by the curator", source(MADAGASCAR, STATE));
     }
 
     public void testEveryNameOfABioregionIsOnTheGlobalList() throws Exception {

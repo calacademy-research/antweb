@@ -1,6 +1,6 @@
-"""A curator's entry for a province goes up (D-758). A curator's entry is NOT kept beside a specimen: once a specimen
-stands for a name, the name goes with the specimen (Brian Fisher, 1 Jan 2027, D-767, which takes back D-759). The
-behaviour is tested on a database by UpwardListsDbTest; here: nothing keeps or puts back a curator's entry any more."""
+"""A curator's entry on a place's list is kept beside a specimen (D-759), and a curator's entry for a province goes up
+(D-758). The behaviour is tested on a database by UpwardListsDbTest; here: the table is created when the site starts
+(a CREATE inside the daily update would commit its open transaction), and the places that replace a source keep it."""
 import os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -12,26 +12,35 @@ def read(*path):
         return f.read()
 
 
-def test_nothing_keeps_or_puts_back_a_curators_entry():
+def test_the_table_is_created_at_start_up_and_nowhere_in_the_daily_update():
+    code = read(*SRC, "util", "LoginMgr.java")
+    start = code.index("void startPasswordConversion()")
+    end = code.index("BackgroundJobDb.startup(conn)", start)
+    assert "org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(conn);" in code[start:end]
+    assert "ensureSchema" not in read(*SRC, "home", "GeolocaleTaxonDb.java")
+    assert os.path.exists(os.path.join(ROOT, "db", "upgrade", "9.6.0", "2026-12-31-geolocale-taxon-kept.sql"))
+
+
+def test_every_place_that_replaces_a_source_keeps_the_curators_entry():
     code = read(*SRC, "home", "GeolocaleTaxonDb.java")
-    for gone in ("CuratorEntryKept.keep(", "CuratorEntryKept.forget(", "restoreKeptCuratorEntries", "CuratorEntryKept.missing("):
-        assert gone not in code, gone
-    kept = read(*SRC, "home", "CuratorEntryKept.java")
-    assert "geolocale_taxon_kept" in kept          # named in the comment, for whoever finds the table
-    for gone in ("insert into", "create table", "select ", "Connection"):
-        assert gone not in kept, gone
-    assert "CuratorEntryKept.ensureSchema" not in read(*SRC, "util", "LoginMgr.java")
+    insert_item = code[code.index("private int insertItem("):code.index("public int setTaxonSet(")]
+    set_taxon_set = code[code.index("public int setTaxonSet("):code.index("private int updateItem(")]
+    for name, part, write in (("insertItem", insert_item, "update(geolocale, taxonName, source)"),
+                              ("setTaxonSet", set_taxon_set, "c = updateItem(")):
+        assert part.index("CuratorEntryKept.keep(") < part.index(write), name
+    assert "CuratorEntryKept.forget(" in code[code.index("public int delete(String speciesListName"):]
 
 
-def test_the_pass_up_runs_before_the_rows_from_specimens():
+def test_the_restore_and_the_pass_up_run_before_the_rows_from_specimens():
     code = read(*SRC, "home", "GeolocaleTaxonDb.java")
     body = code[code.index("public String generateGeolocaleTaxaFromSpecimens()"):]
-    order = [body.index(x) for x in ("deleteGeolocaleTaxaFromSpecimens();", "passUpCuratorEntriesOfStates();",
-                                     "insertGeolocaleTaxaFromSpecimens();")]
+    order = [body.index(x) for x in ("deleteGeolocaleTaxaFromSpecimens();", "restoreKeptCuratorEntries();",
+                                     "passUpCuratorEntriesOfStates();", "insertGeolocaleTaxaFromSpecimens();")]
     assert order == sorted(order)
 
 
 if __name__ == "__main__":
-    test_nothing_keeps_or_puts_back_a_curators_entry()
-    test_the_pass_up_runs_before_the_rows_from_specimens()
+    test_the_table_is_created_at_start_up_and_nowhere_in_the_daily_update()
+    test_every_place_that_replaces_a_source_keeps_the_curators_entry()
+    test_the_restore_and_the_pass_up_run_before_the_rows_from_specimens()
     print("curator entry kept OK")

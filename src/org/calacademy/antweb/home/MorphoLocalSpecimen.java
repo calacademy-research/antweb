@@ -1,0 +1,190 @@
+package org.calacademy.antweb.home;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+/**
+ * A morphospecies is on a place's list only while an AntWeb specimen from that place carries the name (D-767, Brian
+ * Fisher, 1 Jan 2027): "a valid species can be added based on a source outside of a speicmen (antcat, another
+ * publiation, another museum) but a morphospecies requires a speicmen"; "Also remove the morphospecies from the country
+ * or higher region if there is no actual specimen to back it up". A morphospecies code means something only through the
+ * specimens that carry it; when they are identified as something else, or the species is described, the code has no
+ * evidence left in the place.
+ *
+ * The daily update (GeolocaleTaxonDb.generateGeolocaleTaxaFromSpecimens) calls remove: a curator's entry of a
+ * morphospecies (species or subspecies of status morphotaxon; a curator's source or the row passed up from one) leaves
+ * the list of a country or of a state when no eligible specimen from there has the name (an ant, not red-flagged, as the
+ * rows from specimens are made). Then the rows above: a subregion's row goes when no country of it has the name, a
+ * region's when no subregion has it. Valid names are never touched.
+ *
+ * Two safeguards:
+ *  - A place AntWeb can give no specimen at all is left alone (Borneo: its specimens are recorded under Malaysia,
+ *    Indonesia and Brunei): there the rule cannot tell, so the curator's list stands.
+ *  - Recognition is not withdrawn. A morphospecies is "curated" through a curator's entry somewhere (ListView
+ *    .vettedCondition); before an entry goes, the name is written to morphospecies_recognized, which that condition
+ *    also reads. So the name stays curated wherever its specimens are.
+ * Every removal is recorded first in list_removal_log (a record that cannot be written stops the removal of that row).
+ */
+public class MorphoLocalSpecimen {
+
+    private static final Logger s_log = LogManager.getLogger(MorphoLocalSpecimen.class);
+
+    public static final String TABLE = "morphospecies_recognized";
+    public static final String JOB = "daily update: morphospecies with no specimen from this place";
+    public static final String REASON = "a morphospecies stays on a place's list only while an AntWeb specimen from the place has the name (D-767)";
+
+    /** The sources of a curator's entry and of the row passed up from one, as a SQL list. */
+    static String curatorAndProxySources() {
+        StringBuilder b = new StringBuilder("(");
+        for (String source : CuratorTaxonSetDb.CURATOR_SOURCES) {
+            b.append(b.length() == 1 ? "" : ", ").append("'").append(source).append("', 'proxy").append(source).append("'");
+        }
+        return b.append(")").toString();
+    }
+
+    /** Created when the site starts (LoginMgr): a CREATE inside the daily update would commit its transaction. */
+    public static void ensureSchema(Connection connection) throws SQLException {
+        try (Statement s = connection.createStatement();
+             ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {
+            if (r.next()) return;
+        }
+        String defaults = "";
+        try (Statement s = connection.createStatement();
+             ResultSet r = s.executeQuery("select character_set_name, collation_name from information_schema.columns"
+                 + " where table_schema = database() and table_name = 'taxon' and column_name = 'taxon_name'")) {
+            if (r.next()) defaults = PlaceGenusCurationDb.defaults(r.getString(1), r.getString(2));
+        }
+        try (Statement s = connection.createStatement()) {
+            s.executeUpdate("create table if not exists " + TABLE + " (taxon_name varchar(128) not null, geolocale_id int null,"
+                + " source varchar(64) null, recorded datetime not null, primary key (taxon_name)) engine=InnoDB" + defaults);
+        }
+    }
+
+    /** SQL: the name (alias a) was recognized by a curator's entry that the rule has since taken off a list. */
+    public static String recognizedCondition(String alias) {
+        return "exists (select 1 from " + TABLE + " vmr where vmr.taxon_name = " + alias + ".taxon_name)";
+    }
+
+    /** The names eligible specimens from the place carry; null when AntWeb has no specimen from the place at all. */
+    static Set<String> namesOfSpecimensFrom(Connection connection, String georank, String name, String parent) throws SQLException {
+        String place = "adm1".equals(georank) ? "s.adm1 = ? and s.country = ?" : "(s.country = ? or s.island_country = ?)";
+        String second = "adm1".equals(georank) ? parent : name;
+        Set<String> names = new HashSet<>();
+        try (PreparedStatement stmt = connection.prepareStatement("select distinct s.taxon_name from specimen s where " + place
+                + " and " + SpecimenDb.getAntSpecimenCriteria("s") + " and " + SpecimenDb.notRedFlagged("s"))) {
+            stmt.setString(1, name);
+            stmt.setString(2, second);
+            try (ResultSet r = stmt.executeQuery()) { while (r.next()) if (r.getString(1) != null) names.add(r.getString(1)); }
+        }
+        if (!names.isEmpty()) return names;
+        try (PreparedStatement stmt = connection.prepareStatement("select 1 from specimen s where " + place + " limit 1")) {
+            stmt.setString(1, name);
+            stmt.setString(2, second);
+            try (ResultSet r = stmt.executeQuery()) { return r.next() ? names : null; }
+        }
+    }
+
+    /** The rows the rule takes off the lists of countries and states today: {geolocale_id, taxon_name, source, place, georank}. */
+    public static List<String[]> withoutLocalSpecimen(Connection connection) throws SQLException {
+        List<String[]> candidates = new ArrayList<>();
+        try (Statement stmt = connection.createStatement();
+             ResultSet r = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, g.name, g.georank, g.parent from geolocale_taxon gt"
+                 + " join geolocale g on g.id = gt.geolocale_id and g.georank in ('country', 'adm1')"
+                 + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
+                 + " where gt.source in " + curatorAndProxySources() + " order by gt.geolocale_id, gt.taxon_name")) {
+            while (r.next()) candidates.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
+        }
+        Map<String, Set<String>> byPlace = new HashMap<>();
+        List<String[]> rows = new ArrayList<>();
+        for (String[] c : candidates) {
+            if (!byPlace.containsKey(c[0])) byPlace.put(c[0], namesOfSpecimensFrom(connection, c[4], c[3], c[5]));
+            Set<String> names = byPlace.get(c[0]);
+            if (names == null) continue;             // AntWeb has no specimen from this place at all: the rule cannot tell
+            if (!names.contains(c[1])) rows.add(new String[] {c[0], c[1], c[2], c[3], c[4]});
+        }
+        return rows;
+    }
+
+    /** Rows of morphospecies on subregions (then regions) that no place below has any more: {geolocale_id, taxon_name, source, place, georank}. */
+    static List<String[]> aboveWithoutSupport(Connection connection, String georank, String below) throws SQLException {
+        List<String[]> rows = new ArrayList<>();
+        try (Statement stmt = connection.createStatement();
+             ResultSet r = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, g.name, g.georank from geolocale_taxon gt"
+                 + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "'"
+                 + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
+                 + " where gt.source in " + curatorAndProxySources()
+                 + " and not exists (select 1 from geolocale_taxon c join geolocale cg on cg.id = c.geolocale_id and cg.georank = '" + below + "'"
+                 + " and cg.parent = g.name where c.taxon_name = gt.taxon_name)"
+                 + " order by gt.geolocale_id, gt.taxon_name")) {
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5)});
+        }
+        return rows;
+    }
+
+    /** Records and removes the rows; returns the number removed. */
+    private static int take(Connection connection, List<String[]> rows) throws SQLException {
+        int removed = 0;
+        try (PreparedStatement recognize = connection.prepareStatement("insert ignore into " + TABLE + " (taxon_name, geolocale_id, source, recorded) values (?, ?, ?, now())");
+             PreparedStatement delete = connection.prepareStatement("delete from geolocale_taxon where geolocale_id = ? and taxon_name = ?")) {
+            for (String[] row : rows) {
+                int geolocaleId = Integer.parseInt(row[0]);
+                recognize.setString(1, row[1]);
+                recognize.setInt(2, geolocaleId);
+                recognize.setString(3, row[2]);
+                recognize.executeUpdate();
+                // not swallowed: without its record the row stays (Brian Fisher, 2026-11-03)
+                ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, "l.geolocale_id = " + geolocaleId + " and l.taxon_name = "
+                    + org.calacademy.antweb.util.DBUtil.sqlLiteral(row[1]), JOB, REASON);
+                delete.setInt(1, geolocaleId);
+                delete.setString(2, row[1]);
+                removed += delete.executeUpdate();
+                CuratorEntryKept.forget(connection, geolocaleId, row[1]);   // never put back by the kept entries (D-759)
+                removed += takeGenusRowLeftAlone(connection, geolocaleId, row[1]);
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * The genus row a curator's entry made with it (a proxy source) goes too when no species of the genus is left on
+     * that list; a genus row with any other source (a specimen's, AntCat's, a curator's own) stays. Recorded first.
+     */
+    private static int takeGenusRowLeftAlone(Connection connection, int geolocaleId, String speciesName) throws SQLException {
+        String genus = null;
+        try (PreparedStatement stmt = connection.prepareStatement("select t.parent_taxon_name from taxon t where t.taxon_name = ?")) {
+            stmt.setString(1, speciesName);
+            try (ResultSet r = stmt.executeQuery()) { if (r.next()) genus = r.getString(1); }
+        }
+        if (genus == null || genus.isBlank()) return 0;
+        String genusSql = org.calacademy.antweb.util.DBUtil.sqlLiteral(genus);
+        String where = "l.geolocale_id = " + geolocaleId + " and l.taxon_name = " + genusSql + " and l.source like 'proxy%'"
+            + " and not exists (select 1 from (select gs.geolocale_id, ts.parent_taxon_name from geolocale_taxon gs join taxon ts on ts.taxon_name = gs.taxon_name"
+            + " where gs.geolocale_id = " + geolocaleId + " and ts.parent_taxon_name = " + genusSql + ") left_species)";
+        if (ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, where, JOB, REASON) == 0) return 0;
+        try (Statement stmt = connection.createStatement()) {
+            return stmt.executeUpdate("delete l from geolocale_taxon l where " + where);
+        }
+    }
+
+    /** The daily step. Returns a line for the log. */
+    public static String remove(Connection connection) throws SQLException {
+        int places = take(connection, withoutLocalSpecimen(connection));
+        int subregions = take(connection, aboveWithoutSupport(connection, "subregion", "country"));
+        int regions = take(connection, aboveWithoutSupport(connection, "region", "subregion"));
+        String line = "morphospeciesWithoutLocalSpecimen: " + places + " on countries and states, " + subregions + " on subregions, " + regions + " on regions ";
+        if (places + subregions + regions > 0) s_log.info("remove() " + line);
+        return line;
+    }
+}

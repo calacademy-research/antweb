@@ -329,6 +329,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
           + "   and taxon_name = " + DBUtil.sqlLiteral(taxonName);
         //A.log("removeFromTaxonSet() 1 delete:" + delete);
         c = stmt1.executeUpdate(delete);
+        CuratorEntryKept.forget(getConnection(), geolocaleId, taxonName);   // removed by a curator: not put back (D-754)
 
         // if taxon is in no other geolocale
         // and has no specimens!? then delete the taxon outright, and the allantweb
@@ -449,9 +450,8 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
               return 0;
             }
             if (Source.aTrumpsB(source, taxonSet.getSource())) {
-              // The stronger source takes the row over for good: once a specimen stands for the name, the name
-              // goes with the specimen (renamed, red-flagged, removed). The curator's earlier entry is not kept
-              // beside it (Brian Fisher, 1 Jan 2027, D-767, which takes back D-759).
+              // The curator's entry is kept beside the stronger source (CuratorEntryKept, D-754)
+              CuratorEntryKept.keep(getConnection(), geolocale.getId(), taxonName, taxonSet.getSource(), source);
               update(geolocale, taxonName, source);  
             }
             // Not the other order: a name that a specimen or AntCat put on the list first is not made a curator's
@@ -506,6 +506,7 @@ We never blow away "speciesList" or "curator" records. But specimen can overwrit
         if (!source.equals(taxonSet.getSource())) {
           if (Source.aTrumpsB(source, taxonSet.getSource())) {
             s_log.debug("setTaxonSet() calling updateItem (SHOULD BE RECURSIVE?) with geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " source:" + source);
+            CuratorEntryKept.keep(getConnection(), geolocaleId, taxonName, taxonSet.getSource(), source);   // D-754
             c = updateItem(geolocaleId, taxonName, source); // *** SHOULD BE RECURSIVE.
           }
         }
@@ -728,6 +729,9 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
 
         deleteTotal = deleteGeolocaleTaxaFromSpecimens();
         deleteMorphoStr += deleteUncuratedMorphosWithoutSpecimen();
+        // A curator's entry of a morphospecies needs a specimen from the place (D-767, Brian Fisher, 1 Jan 2027); valid
+        // names keep a curator's entry without one. Before the states' entries go up again, so nothing removed comes back.
+        deleteMorphoStr += MorphoLocalSpecimen.remove(getConnection());
         // Before the rows from specimens come back: a curator's entry that had become a specimen's row is a curator's
         // again, whether or not the specimen is still there (D-754); and a curator's entry for a state is on its
         // country's list (D-749). The rows from specimens then take their places over them as before.
@@ -736,12 +740,13 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         // a name whose only source was a state's entry that a curator has removed leaves the country's list, and a
         // name with another source (a second state, the country's own entry, a specimen) stays (Brian Fisher, 31 Dec 2026).
         java.util.List<String[]> passedUpBefore = deletePassedUpStateEntries();
+        int restored = restoreKeptCuratorEntries();
         int passedUp = passUpCuratorEntriesOfStates();
         insertTotal = insertGeolocaleTaxaFromSpecimens();
         // after the rows from specimens are back, so that a row a specimen stands for is neither missed nor recorded as removed
         clearQueryGovernors();
         int[] supported = restoreSupportedPassedUpRows(passedUpBefore);
-        deleteMorphoStr += "stateEntriesPassedUp:" + passedUp + " (rows before:" + passedUpBefore.size()
+        deleteMorphoStr += "curatorEntriesRestored:" + restored + " stateEntriesPassedUp:" + passedUp + " (rows before:" + passedUpBefore.size()
             + ", kept for another source:" + supported[0] + ", gone:" + supported[1] + ") ";
 
         new UtilDb(getConnection()).deleteFrom("geolocale_taxon", "where (geolocale_id, taxon_name) in (select geolocale_id, taxon_name from geolocale_taxon_dispute)");
@@ -749,6 +754,22 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
       return "deleteTotal:" + deleteTotal + " insertTotal:" + insertTotal + " " + deleteMorphoStr;
 	}
 		
+    /**
+     * Puts back every kept curator's entry whose row is gone (CuratorEntryKept), with the rows above it as when the
+     * curator entered it (insert). Returns the number put back.
+     */
+    public int restoreKeptCuratorEntries() throws SQLException {
+        int count = 0;
+        for (CuratorEntryKept.Entry entry : CuratorEntryKept.missing(getConnection())) {
+            Geolocale geolocale = GeolocaleMgr.getGeolocale(entry.geolocaleId);
+            if (geolocale == null) continue;   // a place no longer in use
+            insert(geolocale, entry.taxonName, entry.source);
+            ++count;
+        }
+        if (count > 0) s_log.info("restoreKeptCuratorEntries() put back:" + count);
+        return count;
+    }
+
     /** The job name in list_removal_log of a row above a state that lost its source. */
     public static final String JOB_STATE_ENTRY_GONE = "daily update: the province entry behind this row was removed";
 

@@ -45,7 +45,7 @@ S-16). The last section lists only what that rule could not settle.
 
 ### D-SYS-1 Taxon inventories and specimen searches
 
-Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
+Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754, D-767 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
 AntWeb works today and parts are still to be built: the field "Shown" says which. Until a part is built, the definition it
 changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "All specimen names": D-LST-1, D-SP-3, D-NUM-5, D-NAM-9, D-TAX-1, D-LST-4, D-LST-9, D-LST-10, D-LST-13, D-LST-14; each carries a note) describes the pages.
 
@@ -61,7 +61,8 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   additional filters. Automated tests compare the identities of the underlying taxa and specimens across views and verify that
   differences are explained by the applicable rules.
   *Three questions, kept apart on every page:* which taxa are included; which specimens are the evidence within the scope;
-  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (yes); a specimen
+  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (no, since D-767, 1 Jan 2027: a morphospecies
+  needs a specimen from the place; before: yes); a specimen
   from Réunion in AntWeb (no); images in AntWeb (yes, from elsewhere); in a field guide and in the images of Réunion's inventory
   (yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
   *Names.* An inventory offers Valid, Curated and All names (the union of listed names and names on specimens). A search
@@ -71,8 +72,13 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   determination of a listed taxon was reviewed (D-748).
   *Recognition and occurrence.* Taxonomic recognition is global: once a curator has put a morphospecies on any list it is
   curated for all of AntWeb and is treated as a valid species is for membership and distribution, staying a morphospecies
-  (D-SP-4, D-NAM-3). Geographic occurrence needs evidence for the area: an eligible specimen collected there, a curator's
-  entry for that place, an accepted literature record, or an occurrence in a place below it. Inventories add up upward
+  (D-SP-4, D-NAM-3). Geographic occurrence needs evidence for the area. For a valid taxon: an eligible specimen collected there, a curator's
+  entry for that place, AntCat's record, an accepted literature record, or an occurrence in a place below it. For a
+  morphospecies: an eligible AntWeb specimen collected there, and nothing else (D-767, Brian Fisher, 1 Jan 2027: "a valid species can be
+  added based on a source outside of a speicmen (antcat, another publiation, another museum) but a morphospecies requires a
+  speicmen"); a curator's entry of a morphospecies leaves the list of a country, state, subregion or region at the daily update
+  when no such specimen is there, its removal is recorded, and the morphospecies stays curated (recognized). A place AntWeb
+  can give no specimen at all (Borneo, whose specimens are recorded under Malaysia, Indonesia and Brunei) keeps its curator's list. Inventories add up upward
   (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
   other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
   Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and
@@ -80,8 +86,8 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   *Images.* The default image of a taxon is its representative image from all of AntWeb (D-IMG-7, D-IMG-8); a choice limits
   images to the scope ("Réunion only", "This museum", "This project", "This search"); "Only taxa with images" is a separate
   choice (D-747).
-  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a name from a
-  curated inventory.
+  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a valid name
+  from a curated inventory (a morphospecies: see Recognition and occurrence, D-767).
 - **Settled:** 2026-12-30 (D-746 to D-753; D-750 withdrawn the same day). D-SP-4 is kept: checked on production, Tapinoma mg04
   is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
