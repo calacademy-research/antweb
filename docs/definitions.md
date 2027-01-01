@@ -898,7 +898,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Shared rule:** no shared rule yet: copies at `BioregionDb` (`src/org/calacademy/antweb/home/BioregionDb.java:1`)
   and the Bioregion Map Manager's data.
 - **Test:** `e2e:test_geography_names_page.py`, `e2e:test_collections_and_territories.py`,
-  `junit:BioregionPlacesTest`.
+  `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`.
 
 ### D-PL-5 Region and subregion
 

@@ -41,7 +41,7 @@ else heading = heading + "s";
 
 <% if (overviews.get(0) instanceof Museum) { %>
 <%-- Brian Fisher, 31 Dec 2026 (D-760): "Research Collections" throughout (Projects are another thing in AntWeb); the shorter introduction --%>
-<br><span id="museums-intro">AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the &ldquo;Owned by&rdquo; field in their specimen records.</span>
+<br><span id="museums-intro">AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records.</span>
 <br><br><br>
 <h3><u>Kinds of Collections AntWeb</u></h3>
 <ul>

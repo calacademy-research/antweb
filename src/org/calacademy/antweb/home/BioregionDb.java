@@ -174,7 +174,7 @@ public class BioregionDb extends AntwebDb {
      * on the geographic composition of a bioregion"). One query fills the names and which of them have no published
      * page (named without a link), so the two cannot disagree. The chart and the counts take the same places.
      */
-    void fillCountries(Bioregion bioregion) throws SQLException {
+    public void fillCountries(Bioregion bioregion) throws SQLException {
         ArrayList<String> names = new ArrayList<>();
         HashSet<String> withoutPage = new HashSet<>();
         String theQuery = "select name, is_live from geolocale where georank = 'country' and is_valid = 1"

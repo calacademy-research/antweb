@@ -20,7 +20,7 @@ def test_the_museums_wording():
 
 def test_the_places_of_a_bioregion_do_not_depend_on_a_live_page():
     code = read("src", "org", "calacademy", "antweb", "home", "BioregionDb.java")
-    body = code[code.index("void fillCountries(Bioregion bioregion)"):]
+    body = code[code.index("public void fillCountries(Bioregion bioregion)"):]
     body = body[:body.index("bioregion.setCountriesWithoutPage(withoutPage);")]
     where = body[body.index("from geolocale"):body.index("order by name")]
     assert "is_valid = 1" in where and "is_live" not in where      # membership: valid, live page or not
