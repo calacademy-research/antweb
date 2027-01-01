@@ -29,16 +29,18 @@ def test_the_places_of_a_bioregion_do_not_depend_on_a_live_page():
     assert code.count("fillCountries(bioregion);") == 1 and "getCountryNames(" not in code
 
 
-def test_a_place_without_a_page_has_no_link_and_the_heading():
+def test_every_valid_place_is_a_link_under_the_heading():
+    """D-765 (Brian Fisher, 1 Jan 2027) takes back the plain text of D-761: the page of a place that is not live opens
+    and gives its data, so every valid place of a bioregion is a link."""
     code = read("src", "org", "calacademy", "antweb", "geolocale", "Bioregion.java")
     assert 'COUNTRIES_HEADING = "Countries and territories"' in code
     body = code[code.index("public String getChildrenListDisplay("):]
-    assert body.index("getCountriesWithoutPage().contains(country)") < body.index("/country.do?name=")
+    body = body[:body.index("return display")]
+    assert "/country.do?name=" in body and "place-without-page" not in body and "getCountriesWithoutPage()" not in body
     assert "Countries:</b>" not in code
-
 
 if __name__ == "__main__":
     test_the_museums_wording()
     test_the_places_of_a_bioregion_do_not_depend_on_a_live_page()
-    test_a_place_without_a_page_has_no_link_and_the_heading()
+    test_every_valid_place_is_a_link_under_the_heading()
     print("collections and territories OK")

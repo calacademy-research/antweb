@@ -2729,7 +2729,8 @@ def test_place_that_is_not_live_and_empty_has_a_short_page(desktop):
         assert "tonight" not in page.inner_text("body")
         if page.locator("#place-empty").count() == 0:
             pytest.skip("Abkhazia is live or has records on this server")
-        assert "No specimens in AntWeb are recorded from Abkhazia." in page.inner_text("#place-empty")
+        assert "No records currently available in AntWeb." in page.inner_text("#place-empty")
+        assert "Not Live" not in page.inner_text("body")       # an internal mark: a visitor is not told (D-765)
         assert page.locator("#place-stats").count() == 0 and page.locator("#place_charts").count() == 0
     finally:
         page.close()

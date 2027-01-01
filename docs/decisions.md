@@ -184,7 +184,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (124)
+### places (125)
 
 - D-749 · 2026-12-30 · current · A curated morphospecies is recognized for all of AntWeb (D-SP-4 kept); its place on a list needs evidence there; inventories add up upward...
 - D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
@@ -308,6 +308,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-686 · 2026-12-24 · current · Myrmica assimilis comes off the curated lists of Brazil and South America provisionally: no specimen supports...
 - D-758 · 2026-12-31 · current · A curator's entry for a province reaches the country's list and the lists above it (applies D-749)...
 - D-761 · 2026-12-31 · current · A bioregion's countries, chart and counts take every valid country and territory, live page or not; a place without a page is plain text; heading "Countries and territories"...
+- D-765 · 2027-01-01 · current · Every valid place is a link on bioregion pages (list and chart); "Not Live" is not said to visitors; a place without records says "No records currently available in AntWeb."; Chagos Islands is made live...
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
@@ -6812,7 +6813,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The membership of a bioregion follows the accepted geographic hierarchy: its list of countries, its chart and its summary counts take every valid country and territory, whether or not that place's own page is live. A place without a published page is shown as plain text, without a link. The heading is "Countries and territories" wherever it fits. For all bioregions (found on Malagasy: Chagos Islands was in the chart and not in the "Countries:" line).
 - **Brian's words:** "Countries and territories. Include Chagos Islands. All valid geographic units should be included in both the list and the chart, regardless of whether their individual pages are live. Where a page is unavailable, display the name without a link. Apply this principle across all bioregions."; "Whether a page has been published is an administrative decision. It should have no bearing on the geographic composition of a bioregion or its biodiversity statistics."; "Geographic membership and data availability are independent."
 - **Reason:** the "Countries:" line took live countries only (`BioregionDb.getCountryNames`, is_live = 1) and the chart every valid one, so one page gave two memberships.
-- **Status:** current. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
+- **Status:** current. One part is taken back by D-765 (1 Jan 2027): a place that is not live is a link again, not plain text. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
 - **Applied:** `BioregionDb.fillCountries` (every valid country, live or not, and which have no page; one query), `Bioregion.getChildrenListDisplay` (the heading; no link for a place without a page); the chart and the counts already took every valid place. Not yet: the lists of regions and subregions, which show visitors the live places only, and other "Countries" headings; and the three countries whose adm1s lie in two bioregions (D-PL-4: China, Mexico, Indonesia), each of which stands on one bioregion's line only, the one of its country row (seen on production 2026-12-31: China under Palearctic, Mexico under Neotropical, Indonesia under Indomalaya), as before this change; `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-762 · 2026-12-31 12:53 · how we work
@@ -6838,6 +6839,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** museums.do and countries.do were 990 px wide on a 390 px screen, their numbers off the screen (reviews of 30 Dec 2026 and 1 Jan 2027, which call it a fault that stops a visitor in the first minute): the body of the page was one floated box, as wide as its widest content, so its table was never put into a scroll box.
 - **Status:** current.
 - **Applied:** `web/overviews-body.jsp`, `web/common/antweb.css` ("Lists of places"); `tests/unit/test_phone_width_pages.py`, `tests/e2e/test_browser.py` (test_phone_list_of_places_fits_screen); recorded in: chat of 2027-01-01
+
+### D-765 · 2027-01-01 05:51 · places
+
+- **Decision:** A place's page works and gives its data whether or not the place is marked live, so it is reached like any other: on a bioregion's page every valid country and territory is a link, in the line of places and in the chart. "Live" stays an internal mark (menus, lists of places, the small maps of the daily update); the red line "This location is Not Live." is no longer shown to visitors, curators still see it. A place without records says "No records currently available in AntWeb." Chagos Islands is made live. This takes back one part of D-761 (plain text for a place that is not live).
+- **Brian's words:** (05:42) "go ahead and make chagos LIve since we have information that should be shared"; "My preference is that every valid geographic unit with publishable biodiversity data have an accessible page, even if nobody has written an introduction. Please investigate the purpose of the live designation across AntWeb before making the chart labels plain text. I would prefer to retain useful links wherever possible."; (05:51) "link every valid place in both the list and the chart across all bioregions. If the geographic page functions and provides access to data, it should be accessible regardless of its live designation. Please also investigate whether we still need the public-facing message \"This location is Not Live.\" If it simply indicates that the editorial content is incomplete, I would remove the message and retain the designation internally if needed. For places without records, display \"No records currently available in AntWeb.\""
+- **Reason:** D-761's plain text rested on reading "not live" as "no page". Read in the code and in D-317 on 1 Jan 2027: a place that is not live is "still valid; pages open by link; uploads still load"; the mark decides only the Georegions menu, the lists of places visitors see, the small place maps, and the red notice. Its counts and lists are kept up to date.
+- **Status:** current.
+- **Applied:** `Bioregion.getChildrenListDisplay` (every place a link), `web/overview-body.jsp` (the notice for curators only; the sentence of an empty place); `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/unit/test_place_links_images_counts.py`, `tests/e2e/test_collections_and_territories.py`, `tests/e2e/test_browser.py`. Chagos Islands live: set by hand on production on 1 Jan 2027 (geolocale editor). Not yet: the lists of regions and subregions still show visitors the live places only; recorded in: chat of 2027-01-01
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
