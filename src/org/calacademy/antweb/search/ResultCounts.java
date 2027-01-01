@@ -406,6 +406,37 @@ public final class ResultCounts {
         return "The specimen records of this search as a tab-delimited file" + (cap > 0 && total < 0 ? " (up to " + n(cap) + ")" : "") + ".";
     }
 
+    /** Names of taxa without images said on the page, at most; more are counted. */
+    static final int MAX_LISTED_NAMES = 20;
+
+    /**
+     * The list of names a view of images was opened from, and what became of its taxa without images (D-746, D-747;
+     * the words of D-751): "Species list of Réunion · Curated · 59 taxa (43 species, 16 morphospecies). 2 have no images in AntWeb (red-flagged
+     * specimens left out): Ponera petila, Carebara fas01."; with images of the place only: "20 have no images from Réunion: ...". Plain text.
+     */
+    public static String listed(CompareImages compare) {
+        String choice = org.calacademy.antweb.StatusSet.choiceLabel(compare.getNamesChoice(), "species");   // the word on the switch Names
+        return listed(compare.getListedName(), choice, compare.getListedTaxaWords(), compare.getListedWithoutImages(), compare.isListedAnywhere(), compare.isListedFlaggedLeftOut());
+    }
+
+    static String listed(String place, String choice, String taxa, java.util.List<String> without, boolean anywhere, boolean flaggedLeftOut) {
+        StringBuilder b = new StringBuilder("Species list of ").append(place).append(DOT).append(choice).append(DOT)
+            .append(taxa).append(".");
+        if (without.isEmpty()) return b.toString();
+        b.append(" ").append(n(without.size())).append(without.size() == 1 ? " has" : " have").append(" no images ")
+            .append(anywhere ? "in AntWeb" : "from " + place).append(flaggedLeftOut ? " (red-flagged specimens left out)" : "");
+        for (int i = 0; i < without.size() && i < MAX_LISTED_NAMES; i++)
+            b.append(i == 0 ? ": " : ", ").append(org.calacademy.antweb.Taxon.getPrettyTaxonName(without.get(i)));
+        if (without.size() > MAX_LISTED_NAMES) b.append(" and ").append(n(without.size() - MAX_LISTED_NAMES)).append(" more");
+        return b.append(".").toString();
+    }
+
+    /** A view opened from a list of names (D-747) whose taxa have no specimen from the place: "No specimens of this taxon
+     *  from Reunion (red-flagged specimens left out)." It read "No specimens match this search." */
+    public static String noneFromPlace(String place, int taxa, boolean flaggedLeftOut) {
+        return "No specimens of " + (taxa == 1 ? "this taxon" : "these taxa") + " from " + place + (flaggedLeftOut ? " (red-flagged specimens left out)" : "") + ".";
+    }
+
     /** "None of these 4,565 specimens has images."; one: "The 1 specimen of this search has no images." */
     public static String noImages(int specimens) {
         if (specimens <= 0) return NO_SPECIMENS;
@@ -477,7 +508,11 @@ public final class ResultCounts {
      * images · 9 specimens with images". line: the count line of what is shown.
      */
     public static String viewImagesInstead(int searchSpecimens, String line) {
-        String none = noImages(searchSpecimens);
+        return viewImagesInstead(noImages(searchSpecimens), line);
+    }
+
+    /** none: the sentence that says why (noImages, noneFromPlace). */
+    static String viewImagesInstead(String none, String line) {
         return none.substring(0, none.length() - 1) + "; showing images of the same taxa from all of AntWeb." + (line == null || line.isEmpty() ? "" : " " + line);
     }
 

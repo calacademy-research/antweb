@@ -539,7 +539,7 @@ public final class CompareImages {
         // D-594: "140 species with images, from all of AntWeb · 122 with images from this search"); the tally is
         // already counted for this page: no further query
         if (viewCaste == null && onePerSpecies && fromAll && !shownInstead && total > 0 && tally != null) line = ResultCounts.viewImagesBoth(line, tally.speciesImaged);
-        if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
+        if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(noImagesLine(), line);
         return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
     }
 
@@ -897,6 +897,76 @@ public final class CompareImages {
         counts.put(org.calacademy.antweb.StatusSet.LIST_ALL, all);
         return counts;
     }
+
+    /** The numbers on the switch of a view opened from a list of names (D-747): of these imaged names (imagedByNameSql,
+     *  in every choice) those the list has in each choice. */
+    public static Map<String, Integer> listedCounts(List<String[]> rows, Map<String, java.util.Set<String>> listed) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        for (String[] r : speciesWithImages(rows)) imaged.add(low(r[4]));
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Map.Entry<String, java.util.Set<String>> choice : listed.entrySet()) {
+            int n = 0;
+            for (String name : choice.getValue()) if (imaged.contains(low(name))) ++n;
+            counts.put(choice.getKey(), n);
+        }
+        return counts;
+    }
+
+    private String inventoryPlace = null;
+    private int inventoryTaxa = 0;
+    private boolean inventoryFlaggedLeftOut = true;
+
+    /** The view was opened from the list of this place, ticked names too: its taxa in the choice shown. */
+    public void setInventory(String place, int taxa, boolean flaggedLeftOut) {
+        inventoryPlace = place;
+        inventoryTaxa = taxa;
+        inventoryFlaggedLeftOut = flaggedLeftOut;
+    }
+
+    /** What the search's own specimens lack: "None of these 12 specimens has images."; of a list's taxa without one
+     *  from the place: "No specimens of this taxon from Reunion." */
+    public String noImagesLine() {
+        return inventoryPlace != null && searchSpecimens == 0 ? ResultCounts.noneFromPlace(inventoryPlace, inventoryTaxa, inventoryFlaggedLeftOut)
+            : ResultCounts.noImages(searchSpecimens);
+    }
+
+    private String listedName = null;
+    private int listedTaxa = 0;
+    private String listedTaxaWords = "";
+    private boolean listedAnywhere = true, listedFlaggedLeftOut = true;
+    private List<String> listedWithoutImages = new ArrayList<>();
+
+    /** The list the view was opened from: its place, its taxa in the choice shown, the imaged names, and whether the
+     *  images are looked for in all of AntWeb. The names without an image are kept for the page. */
+    public void setListed(String name, java.util.Collection<String> names, String taxaWords, List<String[]> imagedRows, boolean anywhere, boolean flaggedLeftOut) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        for (String[] r : speciesWithImages(imagedRows)) imaged.add(low(r[4]));
+        listedName = name;
+        listedTaxa = names.size();
+        listedTaxaWords = taxaWords;
+        listedAnywhere = anywhere;
+        listedFlaggedLeftOut = flaggedLeftOut;
+        listedWithoutImages = new ArrayList<>();
+        for (String n : names) if (!imaged.contains(low(n))) listedWithoutImages.add(n);
+        java.util.Collections.sort(listedWithoutImages);
+    }
+
+    /** The place, museum, bioregion or project whose list the view was opened from; null for a search. */
+    public String getListedName() { return listedName; }
+
+    /** The taxa of that list in the choice shown, with an image or not. */
+    public int getListedTaxa() { return listedTaxa; }
+
+    /** The same in words, the kinds said separately: "59 taxa (43 species, 16 morphospecies)". */
+    public String getListedTaxaWords() { return listedTaxaWords; }
+
+    /** The taxon names of that list without an image, sorted: in all of AntWeb (isListedAnywhere), or from the place. */
+    public List<String> getListedWithoutImages() { return listedWithoutImages; }
+
+    public boolean isListedAnywhere() { return listedAnywhere; }
+
+    /** Images of red-flagged specimens were not looked at. */
+    public boolean isListedFlaggedLeftOut() { return listedFlaggedLeftOut; }
 
     private String namesChoice = null;
     private Map<String, Integer> namesCounts = null;

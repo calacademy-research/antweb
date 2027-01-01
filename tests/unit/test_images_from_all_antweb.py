@@ -89,7 +89,9 @@ def test_the_chooser_does_not_count_all_antweb_as_the_search():
 def test_images_are_widened_by_one_more_query_and_maps_are_not():
     src = read("src", "org", "calacademy", "antweb", "search", "AdvancedSearch.java")
     images = src[src.index("private CompareImages images("):src.index("/** Of these codes, the specimens a curator picked")]
-    assert "CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria())" in images
+    # a place among the criteria, or the list of names the view was opened from (D-747)
+    assert "boolean scoped = hasPlaceCriteria() || listed != null;" in images
+    assert "CompareImages.imagesFromAll(imagesFrom, scoped)" in images
     assert "CompareImages.widenNames(" in images and "compare.setInSearch(" in images
     # View images without One per species stays the specimens of the search
     assert "boolean widen = " in images and "(!view || one)" in images
