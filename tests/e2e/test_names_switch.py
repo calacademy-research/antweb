@@ -129,6 +129,31 @@ def test_the_field_guide_of_a_list_has_its_names(choice, label, mu01):
     text = _get("/" + hrefs[0].split("/", 3)[-1] if hrefs[0].startswith("http") else hrefs[0])
     assert '<p id="fg_names" style="margin:4px 0;">Names: %s</p>' % label in text
     assert ("plagiolepis mu01" in text.lower()) == mu01
-    if not choice:   # one entry for each taxon of the list's header (under the 200 a visitor gets)
+    if not choice:   # an entry for each taxon of the list's header (under the 200 a visitor gets); a species and its
+        # subspecies may share one (D-TAX-1)
         in_header = re.search(r"([\d,]+) tax(?:a|on)\b", re.sub(r"<[^>]+>", "", page[page.index('id="totals_and_tools'):]))
-        assert text.count('class="fg_taxon"') == int(in_header.group(1).replace(",", "")), in_header.group(0)
+        listed, entries = int(in_header.group(1).replace(",", "")), text.count('class="fg_taxon"')
+        subspecies = len(set(re.findall(r"genus=(\w+)&(?:amp;)?species=(\w+)&(?:amp;)?subspecies=(\w+)", page)))
+        assert listed - subspecies <= entries <= listed, (entries, in_header.group(0), subspecies)
+
+
+@pytest.mark.parametrize("params", ("project=kingstonants", "museumCode=BPPC"))
+def test_the_field_guide_of_a_project_and_a_museum_says_its_names(params):
+    assert re.search(r'<p id="fg_names"[^>]*>Names: \w', _get("/fieldGuide.do?" + params + "&rank=species"))
+
+
+def test_view_images_from_the_overview_of_a_place_keeps_the_taxa_of_its_list():
+    """The Overview hands on the setting its list opens with (D-747): the same taxa as from the list."""
+    lines = [re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', _get(_tool(_get(path), "place_view_images")), re.S).group(1)
+             for path in ("/country.do?name=Reunion", "/taxonomicPage.do?rank=species&countryName=Reunion")]
+    assert lines[0] == lines[1] and "Curated" in lines[0], lines
+
+
+def test_edit_search_says_that_the_list_is_left():
+    """D-SYS-1: a change from an inventory to a specimen search is explicitly identified."""
+    text = _get(_tool(_get("/taxonomicPage.do?rank=species&countryName=Reunion"), "place_view_images"))
+    edit = _html.unescape(re.search(r'<a id="edit_search" href="([^"]+)"', text).group(1))
+    form = _get(edit[edit.index("/filters.do"):])
+    note = re.sub(r"<[^>]+>", "", re.search(r'<p id="af_list_note"[^>]*>(.*?)</p>', form, re.S).group(1))
+    assert "species list of R" in _html.unescape(note) and "specimen search" in note, note
+    assert "af_list_note\"" not in _get("/filters.do")   # the form by itself says nothing of a list

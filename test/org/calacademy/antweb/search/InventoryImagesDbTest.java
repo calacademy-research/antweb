@@ -280,6 +280,11 @@ public class InventoryImagesDbTest extends TestCase {
             assertNull("only the red-flagged specimens", of("inventory", list, "country", "Reunion", "redFlagOption", "only"));
             for (String none : new String[] {"", "geolocale", "geolocale:", "geolocale:x", "geolocale:5", ":5", "elsewhere:5"}) assertNull(none, of("inventory", none, "country", "Reunion"));
             assertNull(of("country", "Reunion"));
+            // Edit search: the form names the list that is left (D-SYS-1); a value that is no list has no name
+            assertEquals("Reunion", Inventory.listName(list));
+            for (String none : new String[] {null, "", "geolocale:5", "<b>"}) assertNull(Inventory.listName(none));
+            String q = "searchMethod=advancedSearch&country=Reunion";
+            assertEquals(q + "&inventory=" + list, org.calacademy.antweb.search.SearchLinks.formQuery(q + "&inventory=" + list + "&namesView=curated&one=1"));
         } finally {
             places.set(null, before);
         }
