@@ -947,7 +947,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         final java.util.Set<String> listedAll = listed == null ? null : tickedView ? new java.util.LinkedHashSet<>(listed.ticked(name)) : listed.of(null);
         if (listed != null && tickedView) for (String[] row : distinct("sp.taxon_name", 1, searchWhere)) if (row[0] != null) listedAll.add(row[0]);
         final java.util.Set<String> listedShown = listed == null || tickedView ? listedAll : listed.of(namesChoice);
-        if (listed != null) compare.setInventory(inventory.getName(), listedShown.size(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
+        // ("(indet)" is no taxon, D-NAM-4)
+        if (listed != null) compare.setInventory(inventory.getName(), (int) listedShown.stream().filter(n -> !n.contains(" (")).count(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
         final ListedImages listedImages = listed == null ? null : new ListedImages(listedAll, listedShown);
         final String whereAll = searchWhere + (listed == null ? "" : " and sp.taxon_name in (" + CompareImages.quotedNames(listedAll) + ")");
         final List<String> curated = offersNames && listed == null ? curatedNames(whereAll) : new ArrayList<>();

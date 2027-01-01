@@ -73,13 +73,33 @@ public final class Inventory {
         "region", "subregion", "museumCode", "museumCodeSearchType", "redFlagOption", "sortBy", "sortOrder", "resultRank", "output", "one", "page",
         "ticked", "ciBack", "imagesFrom", "fourth", "imgView", "sorted", "t", "x", "y", CompareImages.NAMES_VIEW, CompareImages.VIEW_CASTE, SearchLinks.IMAGES_PAGE);
 
+    /** What a tick box or hidden field of the classic form says when it asks for nothing ("none" can be a criterion). */
+    private static final Set<String> NOTHING = Set.of("off", "false");
+
+    /** The inventory this request's page shows: View images and Compare images have one; the other views of a search do
+     *  not yet (D-747). Null: a specimen search. */
+    public static Inventory shownBy(Map<String, String[]> params) {
+        String output = first(params, "output");
+        return Output.VIEW_IMAGES.equals(output) || Output.COMPARE_IMAGES.equals(output) ? of(params) : null;
+    }
+
+    /** The sentence of a result whose address names a list while the page shows a specimen search (D-SYS-1: a change from
+     *  an inventory to a specimen search is explicitly identified); null when there is nothing to say. Plain text. */
+    public static String leftLine(Map<String, String[]> params) {
+        String value = first(params, PARAM);
+        if (value.isEmpty() || shownBy(params) != null) return null;
+        String name = listName(value);
+        return name == null ? "This is a specimen search: the list of names in this address was not found. It has the taxa of the specimens found."
+            : "This is a specimen search, not the list of names of " + name + ": it has the taxa of the specimens found.";
+    }
+
     /** The inventory of a request, or null: none in the address, or the address is a search of its own. */
     public static Inventory of(Map<String, String[]> params) {
         String[] value = params.get(PARAM);
         if (value == null || value.length == 0) return null;
         boolean ticked = "1".equals(first(params, "ticked"));
         for (String key : params.keySet()) {
-            if (first(params, key).isEmpty() || BESIDE.contains(key)) continue;
+            if (first(params, key).isEmpty() || BESIDE.contains(key) || NOTHING.contains(first(params, key)) || ("statusSet".equals(key) && "all".equals(first(params, key)))) continue;
             if (key.toLowerCase(Locale.ROOT).endsWith("searchtype") || (ticked && "name".equals(key))) continue;   // no criterion by itself; the ticked names
             return null;
         }

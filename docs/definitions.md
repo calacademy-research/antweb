@@ -90,7 +90,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search
   (today the Species list, Map and Specimens of a search ignore it: 64 taxa); a link from a search to an
-  inventory restriction (the part of the address is built: `inventory=`, `search.Inventory`; Edit search says that the list is left); "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
+  inventory restriction (the part of the address is built: `inventory=`, `search.Inventory`; a result or a form that leaves the list says so); "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
   Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
   images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory

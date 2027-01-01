@@ -3,6 +3,7 @@ names, with their numbers; the pages with such a switch hand their choice on, th
 ImagedSpeciesAgreeDbTest; the running site: tests/e2e/test_names_switch.py.
 Run: python3 tests/unit/test_names_switch.py"""
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -54,8 +55,15 @@ def test_edit_search_says_that_the_list_is_left():
     assert 'Inventory.listName(request.getParameter(org.calacademy.antweb.search.Inventory.PARAM))' in form
     note = form[form.index('<p id="af_list_note"'):]
     note = note[:note.index("</p>")]
-    assert "Html.esc(afList)" in note and "specimen search" in note and "species list of" in note, note
+    assert "Html.esc(afList)" in note and "specimen search" in note and "list of names of" in note, note
     assert "#af_kept_note, #af_list_note" in form   # Clear form takes it away
+
+
+def test_a_result_that_leaves_the_list_says_so():
+    """Second review of #572: an address with inventory= that shows a specimen search said nothing of it."""
+    summary = read("web", "search", "searchSummary.jsp")   # on every result view
+    assert "Inventory.leftLine(request.getParameterMap())" in summary
+    assert re.search(r'<p id="list_left"[^>]*><%= org\.calacademy\.antweb\.util\.Html\.esc\(ssLeft\) %></p>', summary)
 
 
 if __name__ == "__main__":
