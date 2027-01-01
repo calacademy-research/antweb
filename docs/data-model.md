@@ -339,15 +339,15 @@ walked every ant specimen per state, 4 hours). Production's indexes: `PRIMARY` (
 | Place | Condition | Index |
 |---|---|---|
 | adm1 | `country = <its parent> and adm1 = <its name>` (B26, fixed 2026-11-09; `Geolocale.adm1Criteria`) | `country_adm1_idx` |
-| country | `country = X`, then `island_country = X and not (country <=> X)` (`PlaceTaxonNotes.placeSpecimenParts`; some queries still `country = X or island_country = X`) | `country_adm1_idx`; the second part `island_country_idx` (to add) |
-| island | `island_country = X` (the same specimens as `country = X` once the stored specimens are moved, 2026-11-11) | `island_country_idx` (to add) |
+| country | `country = X`, then `island_country = X and not (country <=> X)` (`PlaceTaxonNotes.placeSpecimenParts`; some queries still `country = X or island_country = X`) | `country_adm1_idx`; the second part `island_country_idx` |
+| island | `island_country = X` (the same specimens as `country = X` once the stored specimens are moved, 2026-11-11) | `island_country_idx` |
 | museum | `museum = X` | `col_museum_idx` |
-| bioregion | `bioregion = X` | `bioregion_idx` (to add) |
+| bioregion | `bioregion = X` | `bioregion_idx` |
 | region, subregion | the specimens of their countries (`Geolocale.regionSpecimensSql`) | as countries |
 | project | the names on its list (`proj_taxon`) | `specimen_taxon_name` |
 
-`island_country_idx` and `bioregion_idx` are added online by `db/upgrade/9.3.1/2026-11-09-specimen-place-indexes.sql`
-(ALGORITHM=INPLACE, LOCK=NONE; production at a quiet time; rollback in the file). Until then those reads scan the table.
+`island_country_idx` and `bioregion_idx` were added online by `db/upgrade/9.3.1/2026-11-09-specimen-place-indexes.sql`
+(ALGORITHM=INPLACE, LOCK=NONE; rollback in the file); before, those reads scanned the table.
 Test: `home.PlaceViewTotalDbTest` (EXPLAIN on the test database: the adm1 and country queries can use `country_adm1_idx`).
 
 **The box of place names of Advanced Search** (2026-12-31, decision D-763) searches a name in four columns at once:

@@ -104,6 +104,7 @@ public class PlacesBoxIndexDbTest extends TestCase {
         String[] plan = plan();
         // not the exact shape of the plan, which is the optimizer's choice: no full read, and the new index is used
         assertFalse("a full read: " + plan[1], "ALL".equals(plan[0]));
-        assertTrue("adm1_idx in " + plan[1], plan[1].contains("adm1_idx"));
+        // by its whole name: country_adm1_idx ends in the same letters (the keys of an index merge are joined by commas)
+        assertTrue("adm1_idx in " + plan[1], java.util.Arrays.asList(plan[1].split(",")).contains("adm1_idx"));
     }
 }

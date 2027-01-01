@@ -126,8 +126,8 @@ count of normal length (2026-11-15). A line with "FAILED for N places" now also 
   ALTER TABLE timed out waiting for one that morning).
 - Since 2026-11-09 (Brian Fisher): an adm1 by its country and name (B26 fixed; index `country_adm1_idx`), a country
   by `specimen.country`, then `island_country` apart (`PlaceTaxonNotes.placeSpecimenParts`, each part its own index;
-  `island_country_idx` and `bioregion_idx` come with `db/upgrade/9.3.1/2026-11-09-specimen-place-indexes.sql`, until
-  then those parts scan); only the places whose data changed are counted again: a fingerprint per place
+  `island_country_idx` and `bioregion_idx` came with `db/upgrade/9.3.1/2026-11-09-specimen-place-indexes.sql`, before
+  that those parts scanned); only the places whose data changed are counted again: a fingerprint per place
   (`place_view_total_state`: its list rows with their taxon rows, tonight's stored specimen names with their
   specimens, its disputes, the curated morphospecies among its names (until 2026-11-10: all of AntWeb's), the rules
   `PlaceViewTotalDb.RULES`). Specimen dates are no
