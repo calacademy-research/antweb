@@ -358,7 +358,6 @@ paths = [
 ]
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
-  "test_collections_and_territories.py",  # Research Collections; a bioregion's countries and territories (2026-12-31, D-760, D-761)
   "test_specimen_upload_roundtrip.py",
   "test_upload_line_columns.py",       # the upload line of another group's specimen: AntWeb's columns only (2026-12-24)
   "test_taxonworks_type_label.py",
@@ -550,6 +549,7 @@ paths = [
   "web/reports/bioregionCountryList*",
 ]
 tests = [
+  "test_collections_and_territories.py",  # Research Collections; a bioregion's countries and territories (2026-12-31, D-760, D-761)
   "test_inventory_identity.py",      # a place's lists and its search name the same taxa (2026-12-30, D-746)
   "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)

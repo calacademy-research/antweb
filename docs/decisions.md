@@ -6803,7 +6803,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Research Collections. Use this consistently. We already have Projects as a separate concept in AntWeb. I would simplify the Museums introduction to "AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records.""
 - **Reason:** museums.do said "Project Collections" in its introduction and "Research Collections" in its definitions; the old introduction tried to define a museum so that it covered private persons too.
 - **Status:** current.
-- **Applied:** `web/overviews-body.jsp` (museums.do); `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
+- **Applied:** `web/overviews-body.jsp` (museums.do); `junit:BioregionPlacesTest`, `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-761 · 2026-12-31 12:53 · places
 
@@ -6811,7 +6811,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Countries and territories. Include Chagos Islands. All valid geographic units should be included in both the list and the chart, regardless of whether their individual pages are live. Where a page is unavailable, display the name without a link. Apply this principle across all bioregions."; "Whether a page has been published is an administrative decision. It should have no bearing on the geographic composition of a bioregion or its biodiversity statistics."; "Geographic membership and data availability are independent."
 - **Reason:** the "Countries:" line took live countries only (`BioregionDb.getCountryNames`, is_live = 1) and the chart every valid one, so one page gave two memberships.
 - **Status:** current. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
-- **Applied:** `BioregionDb.getCountryNames` (every valid country, live or not) and `getCountryNamesWithoutPage`, `Bioregion.getChildrenListDisplay` (the heading; no link for a place without a page); the chart and the counts already took every valid place. Not yet: the lists of regions and subregions, which show visitors the live places only, and other "Countries" headings; `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
+- **Applied:** `BioregionDb.fillCountries` (every valid country, live or not, and which have no page; one query), `Bioregion.getChildrenListDisplay` (the heading; no link for a place without a page); the chart and the counts already took every valid place. Not yet: the lists of regions and subregions, which show visitors the live places only, and other "Countries" headings; `junit:BioregionPlacesTest`, `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-762 · 2026-12-31 12:53 · how we work
 

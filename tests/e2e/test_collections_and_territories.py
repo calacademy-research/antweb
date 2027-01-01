@@ -49,12 +49,14 @@ def test_a_bioregion_lists_every_valid_country_and_territory():
     assert "Madagascar" in linked, linked
 
 
-def test_a_place_without_a_published_page_is_named_without_a_link():
+def test_no_place_is_both_plain_and_linked():
+    """Which place has no page changes when a curator publishes one, so the running site cannot pin a name here; the
+    rule itself (plain text without a page, a link with one) is pinned by junit:BioregionPlacesTest."""
     r = fetch(MALAGASY)
     assert_ok(r, MALAGASY)
     line = _places_line(r.text) or ""
     plain = [_html.unescape(n) for n in re.findall(r'<span class="place-without-page">([^<]+)</span>', line)]
     linked = [_html.unescape(n) for n in re.findall(r"<a [^>]*>([^<]+)</a>", line)]
     assert not set(plain) & set(linked), (plain, linked)
-    # Chagos Islands is the case it was found on: plain while its page is not live, linked once it is
     assert "Chagos Islands" in plain or "Chagos Islands" in linked, (plain, linked)
+    assert len(plain) + len(linked) == len(_text(line).split(",")), (plain, linked, line)
