@@ -511,6 +511,22 @@ names; projects; the row for specimens identified only to family) ([decisions.md
   labels: no shared rule yet: copies at `web/search/filters-body.jsp` and `web/specimen-body.jsp`.
 - **Test:** `junit:TypeOfSearchTest`.
 
+### D-NAM-11 A name that replaced a homonym
+
+- **Definition:** the page of a valid species or subspecies that replaced a homonym shows, under the taxonomic history
+  and without opening it, "For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851),
+  see AntCat" ("this subspecies" on the page of a subspecies), linked to the homonym in AntCat; one sentence for each
+  such homonym. Only for a homonym that was in use as a name: its own history in AntCat has a line that says more than
+  "homonym of" and "Replacement name", namely one with "Status as species", "Status as subspecies", "Subspecies of",
+  "Senior synonym of" or "Material referred" (these five give AntCat's own list of homonyms with citations, 255 on 30
+  Dec 2026). The link to the current name is given only when AntWeb has its page. A homonym that AntWeb has no page for answers "X (author)
+  is a homonym, replaced by Y. Its history is in AntCat." in place of "AntWeb has no taxon named X".
+- **Settled:** 2026-12-30 (D-756).
+- **Shown:** species and subspecies pages (`description.do`); the not-found answer of the taxon pages (`description.do`,
+  `browse.do`, `images.do`). Not yet: the search box and the field guide, which still answer "AntWeb has no taxon named X".
+- **Shared rule:** `ReplacedHomonyms.hasStatusHistory` (`src/org/calacademy/antweb/upload/ReplacedHomonyms.java:60`).
+- **Test:** `junit:ReplacedHomonymsTest`.
+
 ## 4. Species and valid species
 
 ### D-TAX-1 Taxon, taxa (the words of the counts)

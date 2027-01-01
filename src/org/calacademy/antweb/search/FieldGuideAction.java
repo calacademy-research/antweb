@@ -93,6 +93,12 @@ public final class FieldGuideAction extends AntwebAction {
             rank = "genus";
           } else rank = "subfamily";
 		}
+
+		// The same check as the list page (TaxaPageAction), before the rank is used for anything (2026-12-31).
+		if (!Rank.isFieldGuideRank(rank)) {
+			request.setAttribute("message", "invalid rank:" + Html.esc(rank));
+			return mapping.findForward("message");
+		}
 	
 		String caste = fieldGuideForm.getCaste();
 		if (AntwebProps.isDevMode() && Caste.DEFAULT.equals(caste)) {
