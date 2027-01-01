@@ -216,6 +216,11 @@
   boolean rtTools = !(ciEmpty && request.getAttribute("resultBusy") == null && Integer.valueOf(0).equals(request.getAttribute("resultSpecimenTotal")));
 %>
 <%@ include file="/search/resultTop.jsp" %>
+<%-- Opened from the list of names of a place, museum, bioregion or project (Brian Fisher, 30 Dec 2026, D-747): which
+     list, its taxa in the choice shown, and those of them without images (search.ResultCounts.listed); text only. --%>
+<% if (request.getAttribute("listedLine") instanceof String) { %>
+<p id="listed_line" style="clear:both; margin:6px 0;"><%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("listedLine")) %></p>
+<% } %>
 <% if (ciEmpty) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
 <div style="clear:both; margin:8px 0;"><%@ include file="/search/namesSwitch.jsp" %></div>

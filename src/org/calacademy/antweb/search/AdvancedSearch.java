@@ -781,6 +781,28 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         namesView = CompareImages.namesChoice(param);
     }
 
+    // View images and Compare images opened from a list of names (D-747): their taxa are the list's, not the search's
+    private Inventory inventory = null;
+
+    public void setInventory(Inventory inventory) {
+        this.inventory = inventory;
+    }
+
+    // Of the taxa of an inventory, those with an image of the ant somewhere in AntWeb: read from all of AntWeb whether
+    // or not a specimen of theirs is among the search's. "(indet)" is no taxon to look for elsewhere.
+    private List<String> listedImagedAnywhere(Statement stmt, java.util.Collection<String> listed) throws SQLException {
+        List<String> names = new ArrayList<>();
+        if (listed.isEmpty()) return names;
+        String query = "select t.taxon_name from taxon t where t.taxon_name in (" + CompareImages.quotedNames(listed) + ") and coalesce(t.species, '') != ''"
+            + " and t.species not like '(%' and exists (select 1" + imagedAnywhere() + ")";
+        Date startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.listedImagedAnywhere", startTime, "listed:" + listed.size());
+            while (r.next()) names.add(r.getString(1));
+        }
+        return names;
+    }
+
     /** The marks of the map of this search (MapMarks, D-718): its red-flagged specimens, whatever its red flag option,
      *  and its possible outliers. */
     public List<org.calacademy.antweb.MapMarks.Mark> mapMarks() throws SearchException {
@@ -837,6 +859,59 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         compare.setNames(choice, CompareImages.namesCounts(CompareImages.ofCaste(rows, caste), curated, fossilNames(whereAll)));
     }
 
+    // The images of the names of a list, each query run once a page: the rows are read for every name of the list, for the
+    // numbers of the switch Names, and those of the choice shown are taken from them.
+    private final class ListedImages {
+        private final java.util.Set<String> all, shown;
+        private List<String> anywhereAll = null;
+        private final java.util.Map<Boolean, List<String[]>> rows = new HashMap<>();
+
+        ListedImages(java.util.Set<String> all, java.util.Set<String> shown) {
+            this.all = all;
+            this.shown = new java.util.HashSet<>();
+            for (String name : shown) this.shown.add(name.toLowerCase(java.util.Locale.ROOT));
+        }
+
+        private boolean isShown(String name) {
+            return name != null && shown.contains(name.toLowerCase(java.util.Locale.ROOT));
+        }
+
+        private List<String> anywhereAll(Statement stmt) throws SQLException {
+            if (anywhereAll == null) anywhereAll = listedImagedAnywhere(stmt, all);
+            return anywhereAll;
+        }
+
+        /** The names shown with an image of the ant somewhere in AntWeb. */
+        List<String> anywhere(Statement stmt) throws SQLException {
+            List<String> names = new ArrayList<>();
+            for (String name : anywhereAll(stmt)) if (isShown(name)) names.add(name);
+            return names;
+        }
+
+        /** One row a name and caste, of every name of the list (imagedByNameAndCaste). */
+        List<String[]> all(Statement stmt, String whereAll, boolean anywhere) throws SQLException {
+            if (!rows.containsKey(anywhere)) rows.put(anywhere, imagedByNameAndCaste(stmt, whereAll, anywhere ? anywhereAll(stmt) : null));
+            return rows.get(anywhere);
+        }
+
+        /** Those of the names shown. */
+        List<String[]> shown(Statement stmt, String whereAll, boolean anywhere) throws SQLException {
+            List<String[]> out = new ArrayList<>();
+            for (String[] row : all(stmt, whereAll, anywhere)) if (isShown(row[4])) out.add(row);
+            return out;
+        }
+    }
+
+    // The switch Names of a view opened from a list, each choice's number of the names the list has in it, and the line
+    // that names the list and its taxa without images. A view of ticked names has neither.
+    private void listedNames(CompareImages compare, Statement stmt, String whereAll, String choice, Inventory.Names listed, ListedImages images,
+                             boolean anywhere, String caste) throws SQLException {
+        if (tickedView) return;
+        List<String[]> rows = images.all(stmt, whereAll, anywhere);
+        compare.setNames(choice, CompareImages.listedCounts(CompareImages.ofCaste(rows, caste), listed.byChoice));
+        compare.setListed(inventory.getName(), listed.taxaOf(choice), listed.taxaWords(choice), CompareImages.ofCaste(rows, null), anywhere, SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
+    }
+
     // imagedByName with one row a name and caste (CompareImages.ofCaste, casteCounts): one query for the rows of the
     // caste shown and for the numbers on the caste buttons.
     private List<String[]> imagedByNameAndCaste(Statement stmt, String where, List<String> names) throws SQLException {
@@ -851,7 +926,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     }
 
     private CompareImages images(boolean view, int page, String oneParam, String imagesFrom) throws SearchException, SQLException {
-        final String whereAll = getPagedWhere();
+        final String searchWhere = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
         // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
@@ -864,8 +939,21 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // and a view of ticked names show what was asked for
         final boolean offersNames = !listMode && !tickedView;
         final String namesChoice = offersNames ? namesView : null;
-        final List<String> curated = offersNames ? curatedNames(whereAll) : new ArrayList<>();
-        final String where = whereAll + CompareImages.namesSql(namesChoice, curated);
+        // opened from a list of names (D-747): the taxa are the list's in each choice, those without a specimen in the
+        // search included; the search's own names that are not on the list are no part of it
+        // (names ticked on the list or in the chooser: those of them it has, whatever the choice)
+        final Inventory.Names listed = inventory != null && !listMode ? inventory.names(connection) : null;
+        // (a ticked name that is not on the list, such as one shown by "show them" of the red-flagged, is found by the search)
+        final java.util.Set<String> listedAll = listed == null ? null : tickedView ? new java.util.LinkedHashSet<>(listed.ticked(name)) : listed.of(null);
+        if (listed != null && tickedView) for (String[] row : distinct("sp.taxon_name", 1, searchWhere)) if (row[0] != null) listedAll.add(row[0]);
+        final java.util.Set<String> listedShown = listed == null || tickedView ? listedAll : listed.of(namesChoice);
+        // (the names that count as taxa, as in the line that names the list; of a ticked name not on the list, all but "(indet)")
+        if (listed != null) compare.setInventory(inventory.getName(), (int) listedShown.stream().filter(n -> listed.taxa.contains(n) || (!listed.of(null).contains(n) && !n.contains(" ("))).count(), SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed()));
+        final ListedImages listedImages = listed == null ? null : new ListedImages(listedAll, listedShown);
+        final String whereAll = searchWhere + (listed == null ? "" : " and sp.taxon_name in (" + CompareImages.quotedNames(listedAll) + ")");
+        final List<String> curated = offersNames && listed == null ? curatedNames(whereAll) : new ArrayList<>();
+        final String where = listed == null ? whereAll + CompareImages.namesSql(namesChoice, curated)
+            : searchWhere + " and sp.taxon_name in (" + CompareImages.quotedNames(listedShown) + ")";
         List<String[]> byCaste = null;   // the imaged specimens of the view, by name and caste
         if (listMode) compare.setSpecimenOrder(codeList);
         // a pasted list: all its specimens unless the address says one=1 (one per species among them, 23 Dec 2026)
@@ -879,8 +967,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // all (widenAll, settled where its specimens are counted), for at most CompareImages.MAX_WIDEN_NAMES names.
         // View images: one per species unless the address says all (one=0); settled below, once the names are known
         boolean one = view && !listMode && !CompareImages.isAll(oneParam);
-        boolean offersFrom = hasPlaceCriteria() && !listMode;
-        boolean widen = CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria()) && !listMode && (!view || one);
+        final boolean scoped = hasPlaceCriteria() || listed != null;   // a museum's or project's list has its scope too (D-747)
+        boolean offersFrom = scoped && !listMode;
+        boolean widen = CompareImages.imagesFromAll(imagesFrom, scoped) && !listMode && (!view || one);
         boolean widenAll = false;   // View images, all specimens, from all of AntWeb
         boolean namesAnywhere = false;   // names holds the search's names with an image anywhere in AntWeb
         List<String> widenNames = null;
@@ -914,8 +1003,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 // The names View images of all specimens, the chooser and the Species list count, by their query
                 // and rule (imagedByName, CompareImages.speciesWithImages): a name not identified to species,
                 // "(indet)", is never a row here and is in none of the three numbers (settled; 23 Dec 2026).
-                if (widen) anywhere = namesImagedAnywhere(stmt, where);
-                byCaste = imagedByNameAndCaste(stmt, where, widen ? anywhere : null);
+                if (widen) anywhere = listed != null ? listedImages.anywhere(stmt) : namesImagedAnywhere(stmt, where);
+                byCaste = listed != null ? listedImages.shown(stmt, whereAll, widen) : imagedByNameAndCaste(stmt, where, widen ? anywhere : null);
                 List<String[]> shown = CompareImages.speciesWithImages(CompareImages.ofCaste(byCaste, caste));
                 // by name; "(indet)" after the named species of its genus, as in the lists
                 shown.sort(java.util.Comparator.comparing((String[] r) -> String.valueOf(r[0])).thenComparing(r -> String.valueOf(r[1]).startsWith("(") ? 1 : 0)
@@ -1029,7 +1118,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     if (pass == 1 && !wantAll) break;
                     if (wantAll) {
                         if (!namesAnywhere) {   // the search's names with an image of the ant anywhere in AntWeb
-                            anywhere = namesImagedAnywhere(stmt, where);
+                            anywhere = listed != null ? listedImages.anywhere(stmt) : namesImagedAnywhere(stmt, where);
                             namesAnywhere = true;
                         }
                         if (anywhere.size() > CompareImages.MAX_WIDEN_NAMES) compare.setFromCapped(chosenAll);   // the page says so
@@ -1043,7 +1132,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     // of the chooser of Compare images (CompareImages.imagedByNameSql, speciesWithImages; 23 Dec
                     // 2026: this page counted specimens with any image, a label alone too, and said "20" where the
                     // chooser said "19"). The specimens are the sum (a specimen has one name).
-                    List<String[]> foundByCaste = imagedByNameAndCaste(stmt, where, widenAll ? anywhere : null);
+                    List<String[]> foundByCaste = listed != null ? listedImages.shown(stmt, whereAll, widenAll) : imagedByNameAndCaste(stmt, where, widenAll ? anywhere : null);
                     List<String[]> foundNames = CompareImages.ofCaste(foundByCaste, caste);
                     int found = CompareImages.imagedSpecimens(foundNames);
                     everyCaste = caste == null ? found : CompareImages.imagedSpecimens(CompareImages.ofCaste(foundByCaste, null));
@@ -1079,8 +1168,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 // (CompareImages.imagedByNameSql; 23 Dec 2026, staging: this counted the imaged specimens of EVERY
                 // name of the search in all of AntWeb, so "Mystrium (indet)", imaged only outside Madagascar, was a
                 // 14th species here and not on the rows page, which reads "(indet)" from the search alone).
-                List<String[]> species = imagedByName(stmt, where, namesImagedAnywhere(stmt, where));
-                if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, true, null, species);
+                List<String[]> species = listed != null ? CompareImages.ofCaste(listedImages.shown(stmt, whereAll, true), null)
+                    : imagedByName(stmt, where, namesImagedAnywhere(stmt, where));
+                if (listed != null) listedNames(compare, stmt, whereAll, namesChoice, listed, listedImages, true, null);
+                else if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, true, null, species);
                 if (CompareImages.imagedSpecies(species) > CompareImages.MAX_SPECIES) {
                     compare.setChooser(species);
                     compare.setViewAllSpecimens(CompareImages.imagedSpecimens(species));
@@ -1094,7 +1185,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
                 int found = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
-                if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, false, null, null);
+                if (listed != null) listedNames(compare, stmt, whereAll, namesChoice, listed, listedImages, false, null);
+                else if (offersNames) names(compare, stmt, whereAll, namesChoice, curated, false, null, null);
                 if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
                     // by taxon name, as View images counts its species (CompareImages.speciesWithImages)
                     List<String[]> species = imagedByName(stmt, where, null);
@@ -1105,7 +1197,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     return compare;
                 }
             }
-            if (view && offersNames) names(compare, stmt, whereAll, namesChoice, curated, one ? widen : widenAll, caste, byCaste);
+            if (view && listed != null) listedNames(compare, stmt, whereAll, namesChoice, listed, listedImages, one ? widen : widenAll, caste);
+            else if (view && offersNames) names(compare, stmt, whereAll, namesChoice, curated, one ? widen : widenAll, caste, byCaste);
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date, sp.status, sp.family"
                 + rowsFrom + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
