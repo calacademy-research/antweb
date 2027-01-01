@@ -128,6 +128,13 @@ public class LoginMgr extends Manager {
             s_log.error("startPasswordConversion() place_view_total tables not created e:" + e);
           }
           try {
+            // geolocale_taxon_kept (a curator's entry kept beside a specimen's or AntCat's row, 2026-12-31, D-754):
+            // created here, not inside the daily update's transaction
+            org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(conn);
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() geolocale_taxon_kept not created e:" + e);
+          }
+          try {
             // list_removal_log and the dispute tables' reason column (Brian Fisher, 2026-11-03: transparency)
             org.calacademy.antweb.home.ListRemovalLog.ensureSchema(conn);
           } catch (SQLException e) {
@@ -144,6 +151,13 @@ public class LoginMgr extends Manager {
             org.calacademy.antweb.home.GroupCountDb.ensureTable(conn);
           } catch (SQLException e) {
             s_log.error("startPasswordConversion() group_count not created e:" + e);
+          }
+          try {
+            // replaced_homonym (names that replaced a homonym, 2026-12-30): created here, not inside the transaction of the
+            // import of AntCat's names, which a CREATE TABLE would commit half way
+            org.calacademy.antweb.upload.ReplacedHomonyms.ensureSchema(conn);
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() replaced_homonym not created e:" + e);
           }
           try {
             // daily_update_step (the Daily update page, 2026-11-07), on this connection of its own
