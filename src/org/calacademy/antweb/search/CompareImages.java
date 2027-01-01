@@ -932,16 +932,18 @@ public final class CompareImages {
 
     private String listedName = null;
     private int listedTaxa = 0;
+    private String listedTaxaWords = "";
     private boolean listedAnywhere = true, listedFlaggedLeftOut = true;
     private List<String> listedWithoutImages = new ArrayList<>();
 
     /** The list the view was opened from: its place, its taxa in the choice shown, the imaged names, and whether the
      *  images are looked for in all of AntWeb. The names without an image are kept for the page. */
-    public void setListed(String name, java.util.Collection<String> names, List<String[]> imagedRows, boolean anywhere, boolean flaggedLeftOut) {
+    public void setListed(String name, java.util.Collection<String> names, String taxaWords, List<String[]> imagedRows, boolean anywhere, boolean flaggedLeftOut) {
         java.util.Set<String> imaged = new java.util.HashSet<>();
         for (String[] r : speciesWithImages(imagedRows)) imaged.add(low(r[4]));
         listedName = name;
         listedTaxa = names.size();
+        listedTaxaWords = taxaWords;
         listedAnywhere = anywhere;
         listedFlaggedLeftOut = flaggedLeftOut;
         listedWithoutImages = new ArrayList<>();
@@ -954,6 +956,9 @@ public final class CompareImages {
 
     /** The taxa of that list in the choice shown, with an image or not. */
     public int getListedTaxa() { return listedTaxa; }
+
+    /** The same in words, the kinds said separately: "59 taxa (43 species, 16 morphospecies)". */
+    public String getListedTaxaWords() { return listedTaxaWords; }
 
     /** The taxon names of that list without an image, sorted: in all of AntWeb (isListedAnywhere), or from the place. */
     public List<String> getListedWithoutImages() { return listedWithoutImages; }
