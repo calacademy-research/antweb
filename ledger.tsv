@@ -323,3 +323,5 @@
 2027-01-01T01:16:34Z	53067884738	audit	0.3785	counts-check-1 batch msgbatch_01XVQkVEqe8pSt232xjoh4qY
 2027-01-01T02:19:58Z	53074987439	audit	0.4801	search-1 batch msgbatch_01MHK2jPWGe4QtdwshkM7JRa
 2027-01-01T02:19:58Z	53074987439	audit	0.5157	search-2 batch msgbatch_01MHK2jPWGe4QtdwshkM7JRa
+2027-01-01T04:17:48Z	53087383271	audit	0.1979	search-3 batch msgbatch_01Fb9rn7S3h6QFFRVqdju1jG
+2027-01-01T04:17:48Z	53087383271	audit	0.5029	curate-1 batch msgbatch_01Fb9rn7S3h6QFFRVqdju1jG
