@@ -133,7 +133,7 @@
 
         <h2>Specimens</h2>
             <br>        
-         	<b>Function:</b> Query for a specific supset of specimens.
+         	<b>Function:</b> Query for a specific subset of specimens.
             <p><b>Parameters:</b>
 
         <table class="arguments">
@@ -265,7 +265,7 @@
             </tr>
         </table>
             <p><b>Examples:</b>
-        <p class="link">A query for the specimen with a specien code of casent0922626:
+        <p class="link">A query for the specimen with a specimen code of casent0922626:
         <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?specimenCode=casent0922626</code></p>
            
         <p class="link">A query for all specimen of the genus Tetramorium that were identified in the 1970's:
