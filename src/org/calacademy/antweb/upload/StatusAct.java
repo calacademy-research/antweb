@@ -11,7 +11,7 @@ import java.util.Map;
 import org.calacademy.antweb.util.HtmlSanitizer;
 
 /**
- * The published treatment that supports a name's current taxonomic status (D-764; Brian Fisher, 30 Dec 2026; a visitor could not find who made Iridomyrmex bicknelli
+ * The published treatment that supports a name's current taxonomic status (D-766; Brian Fisher, 30 Dec 2026; a visitor could not find who made Iridomyrmex bicknelli
  * formosae a synonym of I. anceps: the paper stood only inside the collapsed history). AntCat's export says it in one
  * finished phrase, its column "status act html", with links to the reference and to the PDF:
  *

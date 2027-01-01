@@ -1,4 +1,4 @@
-"""The published treatment that supports an old name's current status (Brian Fisher, 30 Dec 2026, D-764), on the running site. A visitor could not
+"""The published treatment that supports an old name's current status (Brian Fisher, 30 Dec 2026, D-766), on the running site. A visitor could not
 find who made Iridomyrmex bicknelli formosae a synonym of I. anceps: the paper stood only inside the collapsed history.
 AntCat's phrase now stands in the note at the top of the page, and under the type status of a type specimen. Anonymous
 and read-only. Needs one import of AntCat's names by this code (the table status_act is filled by the daily update)."""

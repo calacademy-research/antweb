@@ -81,7 +81,8 @@ def test_images_from_is_shown_whenever_the_search_has_a_place():
     assert images.index("CompareImages.showsOne(") < images.index("compare.setImagesFrom(")
     # 22 Dec 2026 (a tester: one ticked species in Mayotte, no From and "0 specimens with images"): a search that
     # opens with all specimens has the switch too; before, only One per species had it
-    assert "boolean offersFrom = hasPlaceCriteria() && !listMode;" in images
+    assert "boolean scoped = hasPlaceCriteria() || listed != null;" in images   # or a list of names (D-747)
+    assert "boolean offersFrom = scoped && !listMode;" in images
     # all specimens stay those of the search by default; All of AntWeb when chosen there or when the search has no
     # imaged specimen, for a number of names one query can list (ViewImagesFromAllTest)
     assert "widen = widen && one;" in images and "CompareImages.MAX_WIDEN_NAMES" in images

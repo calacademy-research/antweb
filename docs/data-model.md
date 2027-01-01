@@ -449,7 +449,7 @@ site starts (`LoginMgr`, `ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/202
 
 ### `status_act`
 
-**Purpose.** The published treatment that supports a name's current taxonomic status, AntCat's phrase (D-764, 2026-12-30): "Synonym of Iridomyrmex anceps
+**Purpose.** The published treatment that supports a name's current taxonomic status, AntCat's phrase (D-766, 2026-12-30): "Synonym of Iridomyrmex anceps
 (Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF", with links to the reference and the PDF. Shown in the note at the
 top of the page of an old name, and under the type status of a type specimen of that name.
 

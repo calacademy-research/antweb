@@ -257,7 +257,9 @@ def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
     assert '"None of these " + n(specimens) + " specimens has images."' in java
     assert '"None of these " + n(specimens) + " specimens has coordinates."' in java
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
-    assert 'request.setAttribute("resultEmptyLine"' in action and "ResultCounts.noImages(compare.getSearchSpecimens())" in action
+    assert 'request.setAttribute("resultEmptyLine"' in action and "compare.noImagesLine()" in action
+    images = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
+    assert ": ResultCounts.noImages(searchSpecimens);" in images   # a view opened from a list says its place instead (D-747)
     # a search without results has the heading and the Searched line, no tools, nothing below
     for view in (SPECIMENS, BY_TAXON):
         page = code(read(*view))

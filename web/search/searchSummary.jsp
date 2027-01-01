@@ -21,5 +21,9 @@
      and form are blocks. On a view narrowed by ticks the line still shows the whole search
      (AdvancedSearchAction.getSearchLineOfAll); the notice under it names the ticked names. --%>
 <div id="search_summary" style="clear:both; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:6px 0 8px; font-size:14px; color:#333;"><span id="search_summary_line" style="flex:1 1 auto; min-width:0; overflow-wrap:anywhere;"><% if (ssImagesPage != null) { %><a id="back_to_images_page" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/" + ssImagesPage) %>">&lt; Back to the Images page</a> &nbsp; <% } %><% if (!ssText.isEmpty()) { %><span id="search_summary_label" style="color:#666">Searched:</span> <span id="search_summary_text"><%= ssHtml instanceof String ? (String) ssHtml : org.calacademy.antweb.util.Html.esc(ssText) %></span> &nbsp; <% } %><a id="edit_search" href="<%= org.calacademy.antweb.util.Html.escAttr(ssEdit) %>" title="Open the search form with these criteria filled in">Edit search</a></span><span id="search_feedback" style="margin-left:auto;"><%@ include file="/common/feedbackButton.jsp" %></span></div>
-<%  }
+<%      // the address names a list of names (D-747) and this view is a specimen search: said on every view (D-SYS-1)
+        String ssLeft = org.calacademy.antweb.search.Inventory.leftLine(request.getParameterMap());
+        if (ssLeft != null) { %><p id="list_left" style="clear:both; margin:0 0 8px; font-size:14px;"><%= org.calacademy.antweb.util.Html.esc(ssLeft) %></p>
+<%      }
+    }
   } %>

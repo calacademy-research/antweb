@@ -115,14 +115,26 @@ def test_no_leaked_sentence_about_tonights_update():
 def test_a_place_that_is_not_live_and_has_no_data_gets_a_short_page():
     """adm1.do?name=Abkhazia&country=Georgia ("Not Live", nothing recorded) showed a table of zeros and definitions."""
     src = read("web/overview-body.jsp")
-    assert "boolean emptyNotLive = isGeolocale && !geolocale.getIsLive() && overview.getSpecimenCount() == 0" in src
-    assert '<p id="place-empty">No specimens in AntWeb are recorded from <%= Html.esc(overview.getName()) %>.</p>' in src
+    # Brian Fisher, 1 Jan 2027 (D-765): every place without records says so, live or not, in his words
+    assert "boolean emptyNotLive = isGeolocale && overview.getSpecimenCount() == 0" in src
+    assert '<p id="place-empty">No records currently available in AntWeb.</p>' in src
+    assert "No specimens in AntWeb are recorded from" not in src
     i = src.index('<p id="place-empty">')
     j = src.index('<div id="place-stats"')
     k = src.index('<%@ include file="/chart/placeCharts.jsp" %>')
     assert i < j < k
-    assert "<% } else { // a place with data, or live %>" in src[i:j]
+    assert "<% } else { // a place with records %>" in src[i:j]
     assert "<% } // emptyNotLive %>" in src[k:k + 200]
+
+
+def test_a_visitor_is_not_told_that_a_place_is_not_live():
+    """Brian Fisher, 1 Jan 2027 (D-765): "Not Live" is an internal mark; the page of such a place works and gives its
+    data, so the red line "This location is Not Live." is for curators only. "Invalid" stays for everyone."""
+    src = read("web/overview-body.jsp")
+    assert "boolean sayNotLive = !geolocale.getIsLive() && LoginMgr.isCurator(request);" in src
+    assert "if (!geolocale.getIsValid() || sayNotLive) {" in src
+    assert "if (sayNotLive) {" in src
+    assert "if (!geolocale.getIsLive()) {" not in src
 
 
 def test_list_headings_reverse_and_show_the_sort():

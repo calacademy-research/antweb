@@ -73,7 +73,8 @@ public final class OtherFamilies {
         List<String> kept = new ArrayList<>();
         if (queryString != null) for (String part : queryString.split("&")) {
             String name = part.contains("=") ? part.substring(0, part.indexOf('=')) : part;
-            if (part.isEmpty() || name.equals("family") || name.equals("familySearchType") || name.equals("page")) continue;
+            if (part.isEmpty() || name.equals("family") || name.equals("familySearchType") || name.equals("page")
+                || name.equals(Inventory.PARAM)) continue;   // a list of names is of ants
             kept.add(part);
         }
         kept.add("family=");
@@ -108,6 +109,8 @@ public final class OtherFamilies {
         if (!(o instanceof SearchParameters)) return "";
         SearchParameters p = (SearchParameters) o;
         if (!antsOnly(p.getFamily(), p.getFamilySearchType())) return "";
+        // opened from a list of names (D-747): empty because the list's taxa have nothing here, not because no ant matches
+        if (Inventory.shownBy(request.getParameterMap()) != null) return "";
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("OtherFamilies.html()");
         try {

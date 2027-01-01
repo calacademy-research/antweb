@@ -538,6 +538,7 @@ public final class SearchAction extends DispatchAction {
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             search.setNamesView(request.getParameter(CompareImages.NAMES_VIEW));   // the switch Names (D-715)
+            search.setInventory(Inventory.of(request.getParameterMap()));   // opened from a list of names (D-747)
             if (view) search.setViewCaste(request.getParameter(CompareImages.VIEW_CASTE));   // one caste (D-699)
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
@@ -594,13 +595,14 @@ public final class SearchAction extends DispatchAction {
             request.setAttribute("otherFamiliesLine", ResultCounts.otherFamilies(tally.otherFamilySpecimens(), tally.otherFamilyImaged(), tally.otherFamilyCount()));
         if (request.getAttribute("resultEmptyShowAll") == null && request.getAttribute("resultEmptyAllCastes") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
-                : ResultCounts.noImages(compare.getSearchSpecimens()));
+                : compare.noImagesLine());
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
             // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
             // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)
-            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && (compare.getSearchSpecimens() > 0 || compare.getListedName() != null)) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
         }
         request.setAttribute("compareImagesTitle", title);
+        if (compare.getListedName() != null) request.setAttribute("listedLine", ResultCounts.listed(compare));   // which list, and what it has without images
         if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);

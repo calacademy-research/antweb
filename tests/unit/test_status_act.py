@@ -1,4 +1,4 @@
-"""The published treatment that supports an old name's current status (D-764, 30 Dec 2026): the lookup runs while the page still has its database
+"""The published treatment that supports an old name's current status (D-766, 30 Dec 2026): the lookup runs while the page still has its database
 connection. On the specimen page it first stood after the connection was closed: StatusAct.of then answers "" (never an
 error page), so the line would have been missing without a word."""
 import os
