@@ -32,12 +32,17 @@ def test_a_page_with_the_switch_hands_its_choice_on():
     tools = read("web", "common", "pageToolLinks.jsp")
     assert tools.count("+ tqNames") == 3 and 'tqTarget.contains("/images.do") || tqTarget.contains("/browse.do")' in tools
     heading = read("web", "common", "overviewHeading.jsp")
-    assert heading.count("+ ohNames") == 2 and 'ohTarget.contains("taxonomicPage.do")' in heading
+    # since D-747 an Overview hands on the choice its list opens with, and the list itself goes along
+    assert heading.count("+ ohNames") == 2 and "namesParam(StatusSet.getStatusSet(request, overview))" in heading
+    assert "Inventory.param(overview)" in heading and "from there it stays a search" in heading
 
 
 def test_it_is_no_criterion_of_the_search_form():
     links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
-    assert "CompareImages.NAMES_VIEW" in links and "namesView: 1" in read("web", "search", "filters-body.jsp")
+    form = read("web", "search", "filters-body.jsp")
+    assert "CompareImages.NAMES_VIEW" in links and "namesView: 1" in form
+    # the list a view was opened from (D-747): a search changed on the form is a search again
+    assert "Inventory.PARAM" in links and "inventory: 1" in form
 
 
 if __name__ == "__main__":
