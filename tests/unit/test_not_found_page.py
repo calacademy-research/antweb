@@ -53,7 +53,7 @@ def test_a_taxon_not_found_is_one_sentence_on_every_path():
     assert "static String withSuggestions(" in nf and "DidYouMean.html(" in nf
     browse = code_only(read("src/org/calacademy/antweb/BrowseAction.java"))
     assert "NotFound.name(" not in browse, "the taxon page adds a second sentence to the first"
-    assert browse.count("NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon)") == 3, "a not-found path of the taxon pages has its own text"
+    assert browse.count("NotFound.withSuggestions(NotFound.taxon(typedTaxon, connection), typedTaxon)") == 3, "a not-found path of the taxon pages has its own text"
     guide = code_only(read("src/org/calacademy/antweb/search/FieldGuideAction.java"))
     assert "NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon)" in guide
     smart = code_only(read("src/org/calacademy/antweb/search/SmartSearch.java"))
