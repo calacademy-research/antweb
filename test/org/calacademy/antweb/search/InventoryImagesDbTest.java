@@ -148,7 +148,7 @@ public class InventoryImagesDbTest extends TestCase {
         assertEquals(set("alpha", "beta", "mu01"), species(compare));
         assertEquals("with images or not", 4, compare.getListedTaxa());
         assertEquals(Arrays.asList(name("gamma")), compare.getListedWithoutImages());
-        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 1 has no images in AntWeb (red-flagged specimens left out): Plagiolepis gamma.", ResultCounts.listed(compare));
+        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa (3 species, 1 morphospecies). 1 has no images in AntWeb (red-flagged specimens left out): Plagiolepis gamma.", ResultCounts.listed(compare));
         assertEquals("{valid=2, curated=3, all=4}", String.valueOf(compare.getNamesCounts()));
     }
 
@@ -163,7 +163,7 @@ public class InventoryImagesDbTest extends TestCase {
         CompareImages compare = search(true, "curated").viewImages(1, "1", "search");
         assertEquals(set("alpha"), species(compare));
         assertEquals(4, compare.getListedTaxa());
-        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa. 3 have no images from Reunion (red-flagged specimens left out): Plagiolepis beta, Plagiolepis gamma, Plagiolepis mu01.",
+        assertEquals("Species list of Reunion \u00b7 Curated \u00b7 4 taxa (3 species, 1 morphospecies). 3 have no images from Reunion (red-flagged specimens left out): Plagiolepis beta, Plagiolepis gamma, Plagiolepis mu01.",
             ResultCounts.listed(compare));
     }
 

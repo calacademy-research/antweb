@@ -98,7 +98,7 @@ def test_view_images_of_a_list_keeps_the_taxa_of_the_list(place):
     assert "inventory=geolocale" in href and "namesView=curated" in href, href
     text = _get(href)
     line = _html.unescape(re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', text, re.S).group(1))
-    listed = int(re.search(r"Curated \S ([\d,]+) tax(?:a|on)\.", line).group(1).replace(",", ""))
+    listed = int(re.search(r"Curated \S ([\d,]+) tax(?:a|on) \([^)]*species\)\.", line).group(1).replace(",", ""))
     in_header = re.search(r"([\d,]+) tax(?:a|on)\b", re.sub(r"<[^>]+>", "", page[page.index('id="totals_and_tools'):]))
     assert listed == int(in_header.group(1).replace(",", "")), (line, in_header.group(0))
     without = re.search(r"([\d,]+) (?:has|have) no images in AntWeb", line)
