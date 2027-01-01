@@ -255,7 +255,10 @@
       </details>
     </div>
 
-    <p id="af_kept_note" class="af_quiet" hidden></p>
+<%-- Edit search of a view opened from a list of names (D-747): the form finds specimens, so the list is left; said here (D-SYS-1) --%><%
+    String afList = org.calacademy.antweb.search.Inventory.listName(request.getParameter(org.calacademy.antweb.search.Inventory.PARAM));
+    if (afList != null) { %>    <p id="af_list_note" class="af_quiet">You came from the species list of <%= org.calacademy.antweb.util.Html.esc(afList) %>. A search from this form is a specimen search, not that list: it finds specimens that match, and a taxon of the list without a matching specimen is left out.</p>
+<%  } %>    <p id="af_kept_note" class="af_quiet" hidden></p>
     <div id="af_views" role="radiogroup" aria-label="Open the result as">
       <strong>Open the result as</strong>
       <label><input type="radio" name="output" value="list" checked> Specimens</label>
@@ -291,7 +294,7 @@ function afClear(form) {
     [].forEach.call(form.querySelectorAll("select"), function (el) { el.selectedIndex = 0; el.dispatchEvent(new Event("change")); });
     [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
     [].forEach.call(form.querySelectorAll(".af_filled"), function (el) { el.classList.remove("af_filled"); });
-    [].forEach.call(form.querySelectorAll(".af_msg, #af_kept_note"), function (el) { el.hidden = true; });
+    [].forEach.call(form.querySelectorAll(".af_msg, #af_kept_note, #af_list_note"), function (el) { el.hidden = true; });
     // a field with a default of its own (Family: "Formicidae (ants)") goes back to it
     [].forEach.call(form.querySelectorAll("input[data-default]"), function (el) { el.value = el.getAttribute("data-default"); });
     var list = form.querySelector("input[name='output'][value='list']");

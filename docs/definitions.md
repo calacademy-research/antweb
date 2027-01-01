@@ -89,13 +89,13 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search
-  (today the Species list, Map and Specimens of a search ignore it: 64 taxa); the inventory restriction as its own part of the
-  address; "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
+  (today the Species list, Map and Specimens of a search ignore it: 64 taxa); a link from a search to an
+  inventory restriction (the part of the address is built: `inventory=`, `search.Inventory`; Edit search says that the list is left); "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
   Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
   images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
   view and every search view reads (D-746).
-- **Test:** no test yet; the first release of D-746 adds the comparison of taxon identities between an inventory and its views.
+- **Test:** `InventoryImagesDbTest` and `tests/e2e/test_names_switch.py` compare the taxa of an inventory with those of View images, Compare images and the Field guide; Map and Download have none yet.
 
 ## 1. Numbers in general
 
@@ -1078,7 +1078,7 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 > Label, changed by D-SYS-1 (D-751), not yet built: on an inventory (the list of a place, museum, bioregion, project or taxon) the view named "All specimen names" here will be labelled "All names"; in a search the label stays "All specimen names". Until built, this definition describes the pages.
 
-> Changed by D-SYS-1 (D-747, D-748), not yet built: tools opened from an inventory will stay in the inventory, and a search will carry its Names setting and any inventory restriction as separate parts of its address instead of "the choice of the page they were opened from". Until built, this definition describes the pages.
+> Changed by D-SYS-1 (D-747, D-748). Built: View images, Compare images and Field guide opened from an inventory stay in it, and the inventory is a part of the address of its own (`inventory=`). Not yet built: the same for Map and Download, and the Names setting on every view of a search. For those this definition describes the pages as they are.
 
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
   map, download). Compare images takes up to 10 species, 10 included; above 10 it offers the chooser (decision

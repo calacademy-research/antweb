@@ -131,6 +131,13 @@ public final class Inventory {
         return isList(list) ? new Inventory(list) : null;
     }
 
+    /** The name of the list of a parameter's value, for the search form (filters-body.jsp): Edit search of a view opened
+     *  from a list leads to a specimen search, and the form says so (D-SYS-1). Null: no such list. */
+    public static String listName(String param) {
+        Inventory inventory = of(param);
+        return inventory == null ? null : inventory.getName();
+    }
+
     /** The place, museum, bioregion or project as its page names it. */
     public String getName() {
         return list.getDisplayName();

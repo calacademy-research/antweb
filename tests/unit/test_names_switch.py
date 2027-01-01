@@ -33,7 +33,7 @@ def test_a_page_with_the_switch_hands_its_choice_on():
     assert tools.count("+ tqNames") == 3 and 'tqTarget.contains("/images.do") || tqTarget.contains("/browse.do")' in tools
     heading = read("web", "common", "overviewHeading.jsp")
     # since D-747 an Overview hands on the choice its list opens with, and the list itself goes along
-    assert heading.count("+ ohNames") == 2 and "namesParam(StatusSet.getStatusSet(request, overview))" in heading
+    assert heading.count("+ ohNames") == 2 and "String ohChoice = StatusSet.getStatusSet(request, overview);" in heading and "namesParam(ohChoice)" in heading
     assert "Inventory.param(overview)" in heading and "from there it stays a search" in heading
 
 
@@ -41,8 +41,21 @@ def test_it_is_no_criterion_of_the_search_form():
     links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
     form = read("web", "search", "filters-body.jsp")
     assert "CompareImages.NAMES_VIEW" in links and "namesView: 1" in form
-    # the list a view was opened from (D-747): a search changed on the form is a search again
-    assert "Inventory.PARAM" in links and "inventory: 1" in form
+
+
+def test_edit_search_says_that_the_list_is_left():
+    """Review of #572, 1 Jan 2027: Edit search of View images opened from Reunion's list, then Search, gave 58 taxa for
+    59 and said nothing. D-SYS-1: a change from an inventory to a specimen search is explicitly identified."""
+    links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
+    form = read("web", "search", "filters-body.jsp")
+    dropped = links[links.index("NOT_FOR_THE_FORM = Set.of("):]
+    assert "Inventory.PARAM" not in dropped[:dropped.index(";")], "the form is not told of the list"
+    assert "inventory: 1" in form   # the form sends no inventory on: its result is a specimen search
+    assert 'Inventory.listName(request.getParameter(org.calacademy.antweb.search.Inventory.PARAM))' in form
+    note = form[form.index('<p id="af_list_note"'):]
+    note = note[:note.index("</p>")]
+    assert "Html.esc(afList)" in note and "specimen search" in note and "species list of" in note, note
+    assert "#af_kept_note, #af_list_note" in form   # Clear form takes it away
 
 
 if __name__ == "__main__":
