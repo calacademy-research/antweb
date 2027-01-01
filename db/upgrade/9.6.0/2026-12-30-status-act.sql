@@ -1,4 +1,4 @@
--- The published treatment that supports a name's current status (Brian Fisher, 2026-12-30, decision D-764): AntCat's phrase, shown in the note at the
+-- The published treatment that supports a name's current status (Brian Fisher, 2026-12-30, decision D-766): AntCat's phrase, shown in the note at the
 -- top of the page of an old name and under the type status of a type specimen of that name.
 --
 --   status_act     key antcat_id

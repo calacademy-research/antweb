@@ -33,3 +33,12 @@ if __name__ == "__main__":
     test_the_lookup_runs_before_the_connection_is_closed()
     test_every_page_with_the_type_badge_has_the_line_under_it()
     print("status act wiring OK")
+
+
+def test_a_type_of_a_valid_name_gets_no_line():
+    """D-NAM-12: "nothing when that name is valid". The pages ask with the id of a name that is not valid only."""
+    for name in ("SpecimenAction.java", "BigMapAction.java"):
+        assert "StatusAct.of(connection, specimen.getOldTypeNameAntcatId())" in read(*SRC, name), name
+    specimen = read(*SRC, "Specimen.java")
+    at = specimen.index("public int getOldTypeNameAntcatId()")
+    assert "Status.VALID.equals(named.getStatus()) ? 0 :" in specimen[at:at + 300]

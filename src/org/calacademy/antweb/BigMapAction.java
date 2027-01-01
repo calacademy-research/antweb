@@ -127,7 +127,7 @@ public final class BigMapAction extends AntwebAction {
               }          
               // The specimen of this request, not the session's (another tab may have changed it): for the page's
               // title, tabs and type status (dynamicMap.jsp).
-              if (specimen.getIsType()) specimen.setStatusActHtml(org.calacademy.antweb.upload.StatusAct.of(connection, specimen.getTypeNameAntcatId()));
+              if (specimen.getIsType()) specimen.setStatusActHtml(org.calacademy.antweb.upload.StatusAct.of(connection, specimen.getOldTypeNameAntcatId()));
               request.setAttribute("mapSpecimen", specimen);
           }
               

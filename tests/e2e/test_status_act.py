@@ -74,7 +74,8 @@ def test_a_type_specimen_says_it_under_its_type_status():
     line = re.search(r'<p id="type_status_act"[^>]*>(.*?)</p>', r.text, re.S)
     assert line, "nothing under the type status of FOCOL0176"
     assert "Synonym of Iridomyrmex anceps" in _text(line.group(1)), _text(line.group(1))
-    assert r.text.index('id="type_badge"') < line.start()
+    badge = r.text.find('id="type_badge"')
+    assert 0 <= badge < line.start(), "the line does not stand under the type status"
 
 
 def test_an_interrupted_synonymy_names_two_papers():
