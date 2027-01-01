@@ -2226,7 +2226,8 @@ jobs:
           # only, or C (requires review), never counted; the steps for them change the group of no other value.
           # TypeStatusDbTest (2026-12-24, review of #532): the SQL form of the type status groups gives every example value
           # of TypeStatusTest the same group as the Java form, and so do the conditions built on it.
-          docker run --rm --network tzcheck --entrypoint sh -v "$PWD/test:/t:ro" -v "$PWD/etc:/e:ro" \
+          # /r/db: the db/upgrade records a test runs (search.PlacesBoxIndexDbTest reads its record under ANTWEB_ROOT)
+          docker run --rm --network tzcheck --entrypoint sh -v "$PWD/test:/t:ro" -v "$PWD/etc:/e:ro" -v "$PWD/db:/r/db:ro" -e ANTWEB_ROOT=/r \
             -v "$PWD/docker/antweb/platform.properties:/p/platform.properties:ro" antweb/antweb:dev -c '
             set -e
             C=/usr/local/antweb/WEB-INF/classes
