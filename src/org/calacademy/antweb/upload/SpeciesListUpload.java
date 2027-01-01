@@ -339,6 +339,10 @@ public class SpeciesListUpload extends AntwebUpload {
             ArrayList<String> headers = new ArrayList<>(Arrays.asList(components));
             int headCount = 0;
             int homonymCount = 0;
+            // The names that replaced a homonym (2026-12-30): gathered from the rows of status homonym, stored after the loop.
+            ReplacedHomonyms.Collector replacedHomonyms = new ReplacedHomonyms.Collector();
+            // The published treatment that supports a name's current status (AntCat's column "status act html", 2026-12-30): of every row, stored after the loop.
+            StatusAct.Collector statusActs = new StatusAct.Collector();
             
             int countryHeader = -1;
 
@@ -714,6 +718,10 @@ public class SpeciesListUpload extends AntwebUpload {
                     
                     boolean ignoreTaxon = false;
                     if (isWorldants) {
+                        // Also of a name AntWeb has no page for: a type specimen can carry it.
+                        Object statusAct = description.get(StatusAct.COLUMN);
+                        if (statusAct != null) statusActs.add(antcatId, statusAct.toString());
+
                         if (! (
                             Rank.FAMILY.equals(currentValidRank)
                          || Rank.SUBFAMILY.equals(currentValidRank)
@@ -731,6 +739,15 @@ public class SpeciesListUpload extends AntwebUpload {
                             ++homonymCount;
                             //A.log("importSpeciesList() inserting homonym:" + taxonName + " homonymCount:" + homonymCount);
                             
+                            Object replacedBy = description.get(ReplacedHomonyms.COLUMN);
+                            if (replacedBy != null) {
+                                Object authorDate = taxonHash.get("author_date");
+                                Object history = description.get("taxonomichistory");
+                                replacedHomonyms.add(antcatId, (String) taxonHash.get("genus"), thisSpecies, thisSubspecies,
+                                    authorDate == null ? null : authorDate.toString(), replacedBy.toString(),
+                                    history == null ? null : history.toString());
+                            }
+
                             setHigherTaxonomicHierarchy(taxonHash);
 
                             saveHomonym(taxonHash);
@@ -888,6 +905,23 @@ public class SpeciesListUpload extends AntwebUpload {
                 }                              
             } // end while loop through lines
             in.close();
+            if (isWorldants) {
+                // Never stops the import: the line on the page of the current name is an extra.
+                try {
+                    String stored = replacedHomonyms.store(getConnection());
+                    s_log.warn("importSpeciesList() " + stored);
+                    LogMgr.appendLog("compute.log", "  AntCat import: " + stored, true);
+                } catch (Exception e) {
+                    s_log.error("importSpeciesList() replaced homonyms not stored e:" + e);
+                }
+                try {
+                    String stored = statusActs.store(getConnection(), descriptionList.contains(StatusAct.COLUMN));
+                    s_log.warn("importSpeciesList() " + stored);
+                    LogMgr.appendLog("compute.log", "  AntCat import: " + stored, true);
+                } catch (Exception e) {
+                    s_log.error("importSpeciesList() status acts not stored e:" + e);
+                }
+            }
 
             returnStr = "success";
         } catch (FileNotFoundException e) {

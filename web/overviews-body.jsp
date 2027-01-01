@@ -16,7 +16,9 @@
 <%@ page import="java.util.*" %>
 
 
-<div class=left>
+<%-- Not floated: a float is as wide as its widest content, so on a phone the whole page was 990 px wide and the table was
+     never put in its own scroll box (responsive.js). Look: "Lists of places" in common/antweb.css. --%>
+<div id="place_list" class="aw-say-scroll">
 <%
     //String domainApp = AntwebProps.getDomainApp();
     ArrayList<Overview> overviews = (ArrayList<Overview>) request.getAttribute("overviews"); 
@@ -40,9 +42,10 @@ else heading = heading + "s";
 <br>
 
 <% if (overviews.get(0) instanceof Museum) { %>
-<br><b>Museum</b> refers to any institution or organization that owns and manages scientific collections. This includes <b>Institutional Collections, Personal Collections, Project Collections</b>.  Specimens associated with a museum are grouped by the information in the "owned by" field in specimen records.  
+<%-- Brian Fisher, 31 Dec 2026 (D-760): "Research Collections" throughout (Projects are another thing in AntWeb); the shorter introduction --%>
+<br><span id="museums-intro">AntWeb includes specimens from institutional, personal and research collections. Specimens are associated with a collection through the 'Owned by' field in their specimen records.</span>
 <br><br><br>
-<h3><u>Kinds of Collections AntWeb</u></h3>
+<h3><u>Kinds of Collections</u></h3>
 <ul>
 <li><b>&nbsp;&nbsp;&nbsp;Institutional Collections</b> are those that have been formally accessioned into an institution and are curated and cared for by the institution.  Example: BMNH
 </li>
@@ -50,7 +53,7 @@ else heading = heading + "s";
 <li><b>&nbsp;&nbsp;&nbsp;Personal Collections</b> are under the control of an individual researcher and are not formally associated with or accessioned into an institution. They may be the personal property of a private collector.  We hope all private collectors have a plan to eventually donate their collection to an institution which will provide long-term care for the specimens. Example: PSWC, Ward
 </li>
 <br>
-<li><b>&nbsp;&nbsp;&nbsp;Research Collections</b> are those collected by a researcher or research team that may not be formally accessioned into its collections. Project Collections may eventually become part of the Institutional Collections or remain under the management and control of the individual researchers. Example: EcoFoG, Kourou
+<li><b>&nbsp;&nbsp;&nbsp;Research Collections</b> are those collected by a researcher or research team that may not be formally accessioned into its collections. Research Collections may eventually become part of the Institutional Collections or remain under the management and control of the individual researchers. Example: EcoFoG, Kourou
 </li>
 </ul>
 <br><br><br>

@@ -228,6 +228,7 @@
         <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
         <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
+        <%= specimen.getIsType() ? org.calacademy.antweb.upload.StatusAct.typeLineHtml(specimen.getStatusActHtml()) : "" %>
 <%
     String specimenPrettyName = specimen.getPrettyName();
     if (specimenPrettyName == null || "".equals(specimenPrettyName)) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName:" + specimenPrettyName + " requestInfo:" + HttpUtil.getRequestInfo(request));

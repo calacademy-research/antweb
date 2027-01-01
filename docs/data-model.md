@@ -194,6 +194,8 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `specimen` | [3](#specimen) | in use |
 | `taxon` | [3](#taxon) | in use |
 | `homonym` | [3](#homonym) | in use |
+| `replaced_homonym` | [3](#replaced_homonym) | in use (2026-12-30) |
+| `status_act` | [3](#status_act) | in use (2026-12-30) |
 | `taxon_prop` | [3](#taxon_prop) | in use |
 | `geolocale` | [4](#geolocale) | in use |
 | `project` | [4](#project) | in use |
@@ -205,6 +207,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `museum_taxon` | [5](#museum_taxon) | in use |
 | `bioregion_taxon` | [5](#bioregion_taxon) | in use |
 | `geolocale_taxon_dispute` | [5](#geolocale_taxon_dispute) | in use |
+| `geolocale_taxon_kept` | [5](#geolocale_taxon_kept) | in use (2026-12-31) |
 | `proj_taxon_dispute` | [5](#proj_taxon_dispute) | in use |
 | `geolocale_taxon_log`, `geolocale_taxon_log_detail` | [5](#geolocale_taxon_log) | in use |
 | `proj_taxon_log`, `proj_taxon_log_detail` | [5](#proj_taxon_log) | in use |
@@ -331,7 +334,8 @@ use an index (production 2026-11-09: an adm1 read by `adm1 = X` alone used none,
 walked every ant specimen per state, 4 hours). Production's indexes: `PRIMARY` (`code`), `code_type` (`code`,
 `type_status`), `col_code_idx` (`collectioncode`), `col_museum_idx` (`museum`), `country_adm1_idx` (`country`, `adm1`),
 `county_idx` (`adm2`), `created`, `genus_species_idx` (`genus`, `species`), `loc_code_idx` (`localitycode`),
-`specimen_taxon_name` (`taxon_name`), `subfamily`.
+`specimen_taxon_name` (`taxon_name`), `subfamily`. Since then: `island_country_idx` (`island_country`) and `bioregion_idx`
+(`bioregion`), both on production by 2026-12-31, and `adm1_idx` (`adm1`, 2026-12-31).
 
 | Place | Condition | Index |
 |---|---|---|
@@ -346,6 +350,16 @@ walked every ant specimen per state, 4 hours). Production's indexes: `PRIMARY` (
 `island_country_idx` and `bioregion_idx` are added online by `db/upgrade/9.3.1/2026-11-09-specimen-place-indexes.sql`
 (ALGORITHM=INPLACE, LOCK=NONE; production at a quiet time; rollback in the file). Until then those reads scan the table.
 Test: `home.PlaceViewTotalDbTest` (EXPLAIN on the test database: the adm1 and country queries can use `country_adm1_idx`).
+
+**The box of place names of Advanced Search** (2026-12-31, decision D-763) searches a name in four columns at once:
+`country`, `island_country`, `adm1`, `adm2` (`AdvancedSearch.placesCondition`). MySQL answers that from indexes only
+when each column starts an index; `adm1` did not (it is the second column of `country_adm1_idx`), so every query of
+such a search read the whole table (1.7 s each on production, 29 s for one View images page). `adm1_idx` (`adm1`)
+was added online on staging and production on 2026-12-31; record and rollback:
+`db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql`. Test: `search.PlacesBoxIndexDbTest` (without the index the
+plan is a full read, with it an index merge of the four indexes). A new condition that joins several place columns
+with OR needs an index that starts with each of them. Nothing checks that a server still has these indexes: the
+test makes its own, and the schema check compares columns only.
 
 **Status.** In use.
 
@@ -414,6 +428,40 @@ inserts them), `WorldantsUploadDb.deleteHomonymsWithoutTaxa`, `TaxonDb.fixHtmlAu
 **Numbers.** None directly.
 
 **Status.** In use.
+
+### `replaced_homonym`
+
+**Purpose.** The homonyms of AntCat that another name replaced, with that name (D-756, 2026-12-30): the page of the
+current name says where the history under the replaced name is ("For the history of this species under the replaced
+name Anoplolepis longipes (Jerdon, 1851), see AntCat"), and a homonym AntWeb has no page for answers "X is a homonym,
+replaced by Y". Unlike `homonym`, it holds every such homonym, also one whose spelling no name in `taxon` shares.
+
+**Key columns.** `antcat_id` (key; of the homonym), `name`, `author_date`, `current_taxon_name` (`taxon.taxon_name` of
+the replacing name), `current_name`, `has_history` (1: the homonym was in use as a name; only then the line is shown).
+
+**Written by.** Set 1 AntCat import (`upload.ReplacedHomonyms.Collector.store`, called by `SpeciesListUpload`): rewritten
+whole when the export's rows of status homonym were read; left as it is otherwise. Created when the
+site starts (`LoginMgr`, `ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-replaced-homonym.sql` records it.
+
+**Read by.** `home.TaxonDb` (the line of a valid species or subspecies page), `util.NotFound.taxon(name, connection)`.
+
+**Status.** In use (2026-12-30).
+
+### `status_act`
+
+**Purpose.** The published treatment that supports a name's current taxonomic status, AntCat's phrase (D-766, 2026-12-30): "Synonym of Iridomyrmex anceps
+(Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF", with links to the reference and the PDF. Shown in the note at the
+top of the page of an old name, and under the type status of a type specimen of that name.
+
+**Key columns.** `antcat_id` (key; of the name), `act_html` (safe HTML). A name without a clear act has no row.
+
+**Written by.** Set 1 AntCat import (`upload.StatusAct.Collector.store`, called by `SpeciesListUpload`), from the export's
+column `status act html`: rewritten whole when filled cells were read, emptied when the export has no such column.
+Created when the site starts (`LoginMgr`, `StatusAct.ensureSchema`); `db/upgrade/9.6.0/2026-12-30-status-act.sql` records it.
+
+**Read by.** `StatusAct.of`: `home.TaxonDb.getFullTaxon`, `SpecimenAction`, `BigMapAction`.
+
+**Status.** In use (2026-12-30).
 
 ### `taxon_prop`
 
@@ -689,6 +737,33 @@ removed names collected in the place, marked "removed from the list by <curator>
 **Numbers.** Indirectly #20 to #26 (rows it removes are not counted).
 
 **Status.** In use.
+
+### `geolocale_taxon_kept`
+
+A curator's entry on the list of a place, kept when a specimen's or AntCat's row replaces its source (decision D-759;
+class `home.CuratorEntryKept`). `geolocale_taxon` has one row for a name on a place's list, with one source, and the
+rows from specimens are deleted and rebuilt by every daily update; without this table a curator's entry of a valid
+species went with its specimen.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `geolocale_id` | int | the place (key, with `taxon_name`) |
+| `taxon_name` | varchar(128), as in `taxon` | the name |
+| `source` | varchar(30) | the curator's source the row had: `curator`, `speciesList`, `speciesListTool`, `speciesListUpload` |
+| `created` | timestamp | when it was kept |
+
+Written by `GeolocaleTaxonDb` where it replaces a source (`insertItem`, `setTaxonSet`); a row goes when a curator
+removes the name from the place's list (`delete`). The daily rebuild of the place lists puts back every kept entry
+whose row is gone (`restoreKeptCuratorEntries`), before it adds the rows from specimens, for a name AntWeb still has
+that is not in dispute at the place. Created when the site starts (`LoginMgr`), never inside the daily update's
+transaction; record: `db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql`. No page reads it.
+
+In `geolocale_taxon`, `insert_method = 'stateEntryUp'` marks the rows that a curator's entry for a province added on
+its country and above (decision D-758), species rows and the genus and subfamily rows made with them. The daily
+rebuild takes those out that still have a passed-up curator source, makes them again from the province entries that
+are there, puts back the ones something else stands for (the name on a place below; for a genus or subfamily, a row
+under it), and records the rest in `list_removal_log` (job "daily update: the province entry behind this row was
+removed").
 
 ### `proj_taxon_dispute`
 

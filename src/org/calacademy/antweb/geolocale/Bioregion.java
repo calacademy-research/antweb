@@ -202,6 +202,15 @@ public class Bioregion extends LocalityOverview implements Countable {
     public void setCountries(ArrayList<String> countries) {
       this.countries = countries;
     }     
+
+    /** Of getCountries, the places that are not live: kept for curators' tools; the page links every place (D-765). */
+    private Set<String> countriesWithoutPage = new HashSet<>();
+    public Set<String> getCountriesWithoutPage() {
+      return countriesWithoutPage;
+    }
+    public void setCountriesWithoutPage(Set<String> names) {
+      this.countriesWithoutPage = names == null ? new HashSet<>() : names;
+    }
     
     public Hashtable<String, String> getDescription() {
         if (description == null) description = new Hashtable<>();
@@ -415,13 +424,18 @@ public class Bioregion extends LocalityOverview implements Countable {
         return changeViewOptions;
     }
 
+    /** The heading of a bioregion's list of places (Brian Fisher, 31 Dec 2026, D-761). */
+    public static final String COUNTRIES_HEADING = "Countries and territories";
+
     public String getChildrenListDisplay(String validOrLive, String overviewOrList, String rank) {
       String display = "";
       int i = 0;
       for (String country : getCountries()) {
         ++i;
-        if (i == 1) display = "<br><b>Countries:</b> ";
+        if (i == 1) display = "<br><b>" + COUNTRIES_HEADING + ":</b> ";
         if (i > 1) display += ", ";
+        // Every valid country and territory of the bioregion is a link, live or not: its page opens and gives its
+        // data (Brian Fisher, 1 Jan 2027, D-765, which takes back the plain text of D-761).
           display += "<a href='" + Html.escAttr(AntwebProps.getDomainApp() + "/country.do?name=" + HttpUtil.encode(country)) + "'>" + Html.esc(country) + "</a>";
       }
       //display += "</b>";

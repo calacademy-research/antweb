@@ -93,6 +93,12 @@ public final class FieldGuideAction extends AntwebAction {
             rank = "genus";
           } else rank = "subfamily";
 		}
+
+		// The same check as the list page (TaxaPageAction), before the rank is used for anything (2026-12-31).
+		if (!Rank.isFieldGuideRank(rank)) {
+			request.setAttribute("message", "invalid rank:" + Html.esc(rank));
+			return mapping.findForward("message");
+		}
 	
 		String caste = fieldGuideForm.getCaste();
 		if (AntwebProps.isDevMode() && Caste.DEFAULT.equals(caste)) {
@@ -221,8 +227,12 @@ public final class FieldGuideAction extends AntwebAction {
 
 				boolean withImages = true;     // Mark.  Temp.  True creates performance problems;
 				if (Project.ALLANTWEBANTS.equals(overview)) withImages = false;
-                StatusSet statusSet = new StatusSet(StatusSet.ALL_DETERMINED);
-				String successMsg = taxaPage.fetchChildren(connection, overview, rank, false, true, false, false, caste, statusSet);
+                // the taxa of the place's list in its Names setting (D-747, 30 Dec 2026), by the list page's own query: the
+                // setting of the address, which the link of the list writes, or the one the list opens with. It read
+                // "all determined" whatever the list showed, so a guide opened from Curated had morphospecies nobody curated.
+                String namesChoice = StatusSet.getStatusSet(request, overview);
+				String successMsg = fetchListed(taxaPage, connection, overview, rank, caste, namesChoice);
+				request.setAttribute("fieldGuideNames", StatusSet.choiceLabel(namesChoice, rank, overview.getName()));
                 if (successMsg != null) {
                     request.setAttribute("message", successMsg);
                     return mapping.findForward("message");
@@ -300,5 +310,18 @@ public final class FieldGuideAction extends AntwebAction {
         
 		return mapping.findForward("fieldGuideByTaxon");
 	}
-	
+
+    /** The rows of a place's list of this rank in a Names setting, as its page shows them: the steps of TaxaPageAction.execute, to change together with it. */
+    public static String fetchListed(TaxaPage taxaPage, Connection connection, Overview overview, String rank, String caste, String namesChoice) throws SQLException {
+        if ((Rank.GENUS.equals(rank) && ListView.readsPlaceSpecimens(overview)) || (Rank.SPECIES.equals(rank) && ListView.addsSpecimenNames(overview)))
+            taxaPage.loadCollected(connection, overview, rank);
+        String message = taxaPage.fetchChildren(connection, overview, rank, false, true, false, true, caste, StatusSet.listStatusSet(namesChoice, overview.getName()));
+        if (message != null) return message;
+        // the rows the page leaves out: in Valid and Curated a genus known there only from specimens identified to genus
+        if (Rank.GENUS.equals(rank)) taxaPage.findGenusRows(connection, overview, namesChoice);
+        // and in All specimen names the rows of specimens identified only to genus or higher, which have links of their own (D-725, D-728)
+        if (ListView.countsWhatIsHeld(overview, namesChoice) && taxaPage.getChildren() != null)
+            taxaPage.getChildren().removeIf(t -> Rank.SPECIES.equals(rank) ? PlaceNameGroups.isUnidentified(t) : PlaceNameGroups.isPlaceholderRow(t));
+        return null;
+    }
 }

@@ -2546,6 +2546,22 @@ table.aw-sortable th[tabindex] { cursor:pointer; }
 table.aw-sortable th[aria-sort="ascending"]::after { content:" \25B2"; font-size:10px; }
 table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-size:10px; }
 .aw-list-tools { margin:6px 0; }
+
+/* Lists of places (countries.do, museums.do, projects.do ...; overviews-body.jsp): room between the columns, the three
+   columns of numbers aligned right under their headings, the names of the bars in full (review of 30 Dec 2026). */
+#place_list { clear:both; }
+#place_list table { border-collapse:collapse; }
+#place_list th, #place_list td { text-align:left; vertical-align:top; padding:2px 24px 2px 0; }
+#place_list th:nth-last-child(-n+3), #place_list td:nth-last-child(-n+3) { text-align:right; white-space:nowrap; }
+#place_list th:last-child, #place_list td:last-child { padding-right:0; }
+#place_list .pc_label { white-space:normal; overflow-wrap:anywhere; }
+/* On a phone the headings of the numbers wrap and the columns stand closer, so all of them fit the screen. */
+@media (max-width:760px) {
+    #place_list th, #place_list td, #place_list .aw-table-scroll th + th, #place_list .aw-table-scroll td + td { padding:3px 8px 3px 0; }
+    #place_list th:nth-last-child(-n+3) { white-space:normal; }
+    #place_list { font-size:14px; }
+}
+/* end of lists of places */
 .aw-list-tools input[type=search] { width:220px; max-width:60%; margin-right:10px; }
 .aw-list-tools a { margin-left:10px; font-weight:bold; }
 
