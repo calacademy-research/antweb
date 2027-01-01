@@ -729,9 +729,6 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
 
         deleteTotal = deleteGeolocaleTaxaFromSpecimens();
         deleteMorphoStr += deleteUncuratedMorphosWithoutSpecimen();
-        // A curator's entry of a morphospecies needs a specimen from the place (D-767, Brian Fisher, 1 Jan 2027); valid
-        // names keep a curator's entry without one. Before the states' entries go up again, so nothing removed comes back.
-        deleteMorphoStr += MorphoLocalSpecimen.remove(getConnection());
         // Before the rows from specimens come back: a curator's entry that had become a specimen's row is a curator's
         // again, whether or not the specimen is still there (D-754); and a curator's entry for a state is on its
         // country's list (D-749). The rows from specimens then take their places over them as before.
@@ -748,6 +745,11 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
         int[] supported = restoreSupportedPassedUpRows(passedUpBefore);
         deleteMorphoStr += "curatorEntriesRestored:" + restored + " stateEntriesPassedUp:" + passedUp + " (rows before:" + passedUpBefore.size()
             + ", kept for another source:" + supported[0] + ", gone:" + supported[1] + ") ";
+
+        // A curator's entry of a morphospecies needs a specimen from the place (D-767, Brian Fisher, 1 Jan 2027); valid
+        // names keep a curator's entry without one. After the rows from specimens and the kept entries are back, so the
+        // genus row is judged by the list as it stands today.
+        deleteMorphoStr += MorphoLocalSpecimen.remove(getConnection());
 
         new UtilDb(getConnection()).deleteFrom("geolocale_taxon", "where (geolocale_id, taxon_name) in (select geolocale_id, taxon_name from geolocale_taxon_dispute)");
 

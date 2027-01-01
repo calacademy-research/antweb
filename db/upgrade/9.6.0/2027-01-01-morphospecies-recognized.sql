@@ -11,6 +11,8 @@
 --
 -- Written by home.MorphoLocalSpecimen; never emptied. The application creates the table when it starts (LoginMgr);
 -- this file records it and can be run by hand (safe to run twice).
+-- By hand: give the table the character set and collation of taxon.taxon_name (show full columns from taxon like
+-- 'taxon_name'), as the application does; with another collation the Curated views cannot compare the names.
 -- Undo: drop table morphospecies_recognized;   (names recognized only here are then uncurated again; the removed list
 -- rows are in list_removal_log and are not put back by dropping this table)
 

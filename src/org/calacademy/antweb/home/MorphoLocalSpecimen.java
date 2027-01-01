@@ -41,6 +41,14 @@ public class MorphoLocalSpecimen {
 
     private static final Logger s_log = LogManager.getLogger(MorphoLocalSpecimen.class);
 
+    /**
+     * Places the rule leaves alone: each is a "country" in AntWeb that is an island or a region, whose specimens are
+     * recorded under the political countries (production, 1 Jan 2027: Borneo's under Malaysia, Indonesia and Brunei;
+     * the names on Micronesia's list under Palau; none tied to Barrow Island or Macaronesia). Until AntWeb can tell
+     * which specimens belong to them, their curators' lists stand (D-767).
+     */
+    public static final Set<String> PLACES_LEFT_ALONE = Set.of("Borneo", "Micronesia", "Barrow Island", "Macaronesia");
+
     public static final String TABLE = "morphospecies_recognized";
     public static final String JOB = "daily update: morphospecies with no specimen from this place";
     public static final String REASON = "a morphospecies stays on a place's list only while an AntWeb specimen from the place has the name (D-767)";
@@ -51,6 +59,13 @@ public class MorphoLocalSpecimen {
         for (String source : CuratorTaxonSetDb.CURATOR_SOURCES) {
             b.append(b.length() == 1 ? "" : ", ").append("'").append(source).append("', 'proxy").append(source).append("'");
         }
+        return b.append(")").toString();
+    }
+
+    /** The sources of a row a curator's entry made above or beside it (the genus row, the rows of places above). */
+    static String proxyCuratorSources() {
+        StringBuilder b = new StringBuilder("(");
+        for (String source : CuratorTaxonSetDb.CURATOR_SOURCES) b.append(b.length() == 1 ? "" : ", ").append("'proxy").append(source).append("'");
         return b.append(")").toString();
     }
 
@@ -118,6 +133,7 @@ public class MorphoLocalSpecimen {
         Map<String, Set<String>> byPlace = new HashMap<>();
         List<String[]> rows = new ArrayList<>();
         for (String[] c : candidates) {
+            if (PLACES_LEFT_ALONE.contains(c[3]) || ("adm1".equals(c[4]) && PLACES_LEFT_ALONE.contains(c[5]))) continue;
             if (!byPlace.containsKey(c[0])) byPlace.put(c[0], namesOfSpecimensFrom(connection, c[4], c[3], c[5]));
             Set<String> names = byPlace.get(c[0]);
             if (names == null) continue;             // AntWeb has no specimen from this place at all: the rule cannot tell
@@ -126,7 +142,7 @@ public class MorphoLocalSpecimen {
         return rows;
     }
 
-    /** Rows of morphospecies on subregions (then regions) that no place below has any more: {geolocale_id, taxon_name, source, place, georank}. */
+    /** Rows of morphospecies on subregions (then regions) that no valid place below has any more (a region's places: its subregions and countries): {geolocale_id, taxon_name, source, place, georank}. */
     static List<String[]> aboveWithoutSupport(Connection connection, String georank, String below) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         try (Statement stmt = connection.createStatement();
@@ -134,8 +150,8 @@ public class MorphoLocalSpecimen {
                  + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "'"
                  + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
                  + " where gt.source in " + curatorAndProxySources()
-                 + " and not exists (select 1 from geolocale_taxon c join geolocale cg on cg.id = c.geolocale_id and cg.georank = '" + below + "'"
-                 + " and cg.parent = g.name where c.taxon_name = gt.taxon_name)"
+                 + " and not exists (select 1 from geolocale_taxon c join geolocale cg on cg.id = c.geolocale_id and cg.georank in " + below
+                 + " and cg.is_valid = 1 and cg.parent = g.name where c.taxon_name = gt.taxon_name)"
                  + " order by gt.geolocale_id, gt.taxon_name")) {
             while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5)});
         }
@@ -178,7 +194,7 @@ public class MorphoLocalSpecimen {
         }
         if (genus == null || genus.isBlank()) return 0;
         String genusSql = org.calacademy.antweb.util.DBUtil.sqlLiteral(genus);
-        String where = "l.geolocale_id = " + geolocaleId + " and l.taxon_name = " + genusSql + " and l.source like 'proxy%'"
+        String where = "l.geolocale_id = " + geolocaleId + " and l.taxon_name = " + genusSql + " and l.source in " + proxyCuratorSources()
             + " and not exists (select 1 from (select gs.geolocale_id, ts.parent_taxon_name from geolocale_taxon gs join taxon ts on ts.taxon_name = gs.taxon_name"
             + " where gs.geolocale_id = " + geolocaleId + " and ts.parent_taxon_name = " + genusSql + ") left_species)";
         if (ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, where, JOB, REASON) == 0) return 0;
@@ -190,8 +206,8 @@ public class MorphoLocalSpecimen {
     /** The daily step. Returns a line for the log. */
     public static String remove(Connection connection) throws SQLException {
         int places = take(connection, withoutLocalSpecimen(connection));
-        int subregions = take(connection, aboveWithoutSupport(connection, "subregion", "country"));
-        int regions = take(connection, aboveWithoutSupport(connection, "region", "subregion"));
+        int subregions = take(connection, aboveWithoutSupport(connection, "subregion", "('country')"));
+        int regions = take(connection, aboveWithoutSupport(connection, "region", "('subregion', 'country')"));
         String line = "morphospeciesWithoutLocalSpecimen: " + places + " on countries and states, " + subregions + " on subregions, " + regions + " on regions ";
         if (places + subregions + regions > 0) s_log.info("remove() " + line);
         return line;

@@ -77,8 +77,9 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   morphospecies: an eligible AntWeb specimen collected there, and nothing else (D-767, Brian Fisher, 1 Jan 2027: "a valid species can be
   added based on a source outside of a speicmen (antcat, another publiation, another museum) but a morphospecies requires a
   speicmen"); a curator's entry of a morphospecies leaves the list of a country, state, subregion or region at the daily update
-  when no such specimen is there, its removal is recorded, and the morphospecies stays curated (recognized). A place AntWeb
-  can give no specimen at all (Borneo, whose specimens are recorded under Malaysia, Indonesia and Brunei) keeps its curator's list. Inventories add up upward
+  when no such specimen is there, its removal is recorded, and the morphospecies stays curated (recognized). Borneo, Micronesia,
+  Barrow Island and Macaronesia (islands and regions whose specimens are recorded under the political countries) and any place
+  AntWeb has no specimen from keep their curators' lists. Inventories add up upward
   (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
   other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
   Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and

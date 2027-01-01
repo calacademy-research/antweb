@@ -152,6 +152,25 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
         assertTrue(onList(NOLAND, GONE));
     }
 
+    public void testTheNamedIslandAndRegionPlacesAreLeftAlone() throws Exception {
+        // Borneo has a few specimens of its own, yet most of its fauna is recorded under Malaysia, Indonesia and Brunei
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9927, 'Borneo', 'country', 'Testsub', 1, 1)");
+        specimen("ml9", HERE, "Borneo", null, null);
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (9927, '" + GONE + "', 'speciesListTool')");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue(onList(9927, GONE));
+        assertEquals(0, count("select count(*) from list_removal_log"));
+    }
+
+    public void testARegionIsHeldByACountryDirectlyUnderIt() throws Exception {
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9928, 'Directland', 'country', 'Testreg', 1, 1)");
+        specimen("ml8", ELSE, "Directland", null, null);
+        entry(9928, ELSE, "curator");
+        entry(REG, ELSE, "proxycurator");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue("a country whose parent is the region holds the region's row", onList(REG, ELSE));
+    }
+
     public void testTheRowsAboveGoWhenNoPlaceBelowHasTheName() throws Exception {
         entry(LAND, GONE, "curator");
         entry(SUB, GONE, "proxycurator");
