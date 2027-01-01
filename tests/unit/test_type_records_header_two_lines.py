@@ -15,7 +15,7 @@ def test_the_header_keeps_its_words_and_may_wrap():
     assert head, "the header lost its words"
     assert "tt_two" in head.group(1).split()
     rule = re.search(r"table\.tt th\.tt_two \{([^}]*)\}", page)
-    assert rule and "white-space: normal" in rule.group(1) and "width: 6.5em" in rule.group(1)
+    assert rule and "white-space: normal" in rule.group(1) and "width: 7.5em" in rule.group(1)
     # the other headers stay on one line
     assert re.search(r"table\.tt th \{[^}]*white-space: nowrap", page)
 

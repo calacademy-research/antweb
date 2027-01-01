@@ -314,7 +314,7 @@ table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2
 table.tt th.tt_n, table.tt td.tt_n { text-align: right; }
 /* A long header stands on two lines so its column is no wider than its numbers need (Brian Fisher, 1 Jan 2027:
    "we need to shorten the column width: maybe two rows of texts for the header"). The words stay: D-TYP-3. */
-table.tt th.tt_two { white-space: normal; width: 6.5em; min-width: 6.5em; line-height: 1.2; vertical-align: bottom; }
+table.tt th.tt_two { white-space: normal; width: 7.5em; min-width: 7.5em; line-height: 1.2; vertical-align: bottom; }
 table.tt th { vertical-align: bottom; }
 table.tt td { padding: 2px 10px 2px 4px; border-bottom: 1px solid #e6eaec; vertical-align: middle; white-space: nowrap; }
 table.tt tbody tr:nth-child(even) td { background: #f7f9fa; }
