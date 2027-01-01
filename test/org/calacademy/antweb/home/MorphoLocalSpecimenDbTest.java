@@ -152,6 +152,37 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
         assertTrue(onList(NOLAND, GONE));
     }
 
+    public void testAStateLeftAloneHoldsItsCountrysRowDayAfterDay() throws Exception {
+        // Emptystate has no specimen at all, so its curator's entry stands; the row it puts on the country stands with it
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9929, 'Emptystate', 'adm1', 'Testland', 1, 1)");
+        entry(9929, GONE, "curator");
+        entry(LAND, GONE, "proxycurator");
+        entry(LAND, PHEIDOLE, "proxycurator");
+        for (int day = 1; day <= 2; day++) {
+            MorphoLocalSpecimen.remove(connection);
+            assertTrue("state, day " + day, onList(9929, GONE));
+            assertTrue("country, day " + day, onList(LAND, GONE));
+            assertEquals("nothing recorded, day " + day, 0, count("select count(*) from list_removal_log"));
+        }
+    }
+
+    public void testAGenusRowGoesOnTheSecondDayToo() throws Exception {
+        String genus = "myrmicinaemlgenus", only = "myrmicinaemlgenus ml01";
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus) values ('" + genus
+            + "', 'genus', 'valid', '" + MYRM + "', 'formicidae', '" + MYRM + "', 'mlgenus')");
+        exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily, genus, species) values ('" + only
+            + "', 'species', 'morphotaxon', '" + genus + "', 'formicidae', '" + MYRM + "', 'mlgenus', 'ml01')");
+        for (int day = 1; day <= 2; day++) {   // the same entry made again, as a curator could
+            entry(LAND, only, "curator");
+            entry(LAND, genus, "proxycurator");
+            MorphoLocalSpecimen.remove(connection);
+            assertFalse("species, day " + day, onList(LAND, only));
+            assertFalse("genus, day " + day, onList(LAND, genus));
+        }
+        // the morphogenus stays curated through its recognized morphospecies
+        assertEquals(1, count("select count(*) from taxon a where a.taxon_name = '" + genus + "' and " + ListView.vettedCondition("a")));
+    }
+
     public void testTheNamedIslandAndRegionPlacesAreLeftAlone() throws Exception {
         // Borneo has a few specimens of its own, yet most of its fauna is recorded under Malaysia, Indonesia and Brunei
         exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9927, 'Borneo', 'country', 'Testsub', 1, 1)");

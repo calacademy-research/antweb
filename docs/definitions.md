@@ -92,7 +92,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
 - **Settled:** 2026-12-30 (D-746 to D-753; D-750 withdrawn the same day). D-SP-4 is kept: checked on production, Tapinoma mg04
   is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
-  a specimen, a curator's entry or a literature record there; inventories add up upward (checked: Madagascar to Malagasy);
+  a specimen there (since D-767, 1 Jan 2027; before: also a curator's entry or a literature record there); inventories add up upward (checked: Madagascar to Malagasy);
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search
@@ -623,17 +623,20 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 ### D-SP-4 Curated morphospecies
 
 > Kept and clarified by D-SYS-1 (D-749, 30 Dec 2026): recognition is global; "where its specimens were collected" is the evidence of occurrence in that place, not a second act of curation.
+> Changed by D-767 (1 Jan 2027). Settled text: "a morphospecies is curated when it is on any list entry a curator wrote". Now also: a morphospecies stays curated after the daily update took its curator's entry off a list for want of a specimen from that place (its name is kept in the table morphospecies_recognized), and a morphogenus stays curated through such a morphospecies. Reason, Brian Fisher: "a morphospecies requires a speicmen"; curation recognizes the code, specimens give its distribution. A morphospecies whose specimens are later moved to another name (a new genus) is a new name: it is curated when a curator enters it.
 
 - **Definition:** a morphospecies is curated when it is on any list entry a curator wrote (sources curator,
   speciesList, speciesListTool, speciesListUpload). Once curated it is in the Curated view of every place where it
   is on the list or where its specimens were collected. A curator who removes it from one place's list takes it off
-  that place only; un-curating it everywhere is an admin action. Any curator may curate and may edit any place's
+  that place only; un-curating it everywhere is an admin action (its curators' entries removed and its row deleted from
+  morphospecies_recognized; there is no page for it). Any curator may curate and may edit any place's
   list; every change is recorded with the curator and the date.
 - **Settled:** 2026-11-02; list design rules "Curated morphospecies"; numbers.md "Views of lists".
 - **Shown:** the Curated view of every list; the row "Taxa: species, subspecies and morphospecies" of place pages (D-732).
 - **Shared rule:** `ListView.vettedCondition` (`src/org/calacademy/antweb/ListView.java:104`) with
-  `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`).
-- **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`.
+  `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`) and
+  `MorphoLocalSpecimen.recognizedCondition` (`src/org/calacademy/antweb/home/MorphoLocalSpecimen.java`).
+- **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`; `junit:MorphoLocalSpecimenDbTest`.
 
 ### D-SP-5 Valid living ant species (home page)
 

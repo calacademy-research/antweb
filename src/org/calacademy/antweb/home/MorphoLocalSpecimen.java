@@ -35,7 +35,10 @@ import org.apache.logging.log4j.Logger;
  *  - Recognition is not withdrawn. A morphospecies is "curated" through a curator's entry somewhere (ListView
  *    .vettedCondition); before an entry goes, the name is written to morphospecies_recognized, which that condition
  *    also reads. So the name stays curated wherever its specimens are.
- * Every removal is recorded first in list_removal_log (a record that cannot be written stops the removal of that row).
+ * A name leaves the table only by an administrator's hand (delete from morphospecies_recognized where taxon_name = ...):
+ * that, with the removal of its curators' entries, is the un-curating of D-SP-4; there is no page for it.
+ * Every removal is recorded first in list_removal_log. A record that cannot be written stops the step with its error:
+ * the row and those after it stay, and the daily update reports the failure.
  */
 public class MorphoLocalSpecimen {
 
@@ -87,6 +90,15 @@ public class MorphoLocalSpecimen {
         }
     }
 
+    /**
+     * SQL: a morphospecies of the genus of the row (alias a, a genus row) is recognized that way. A morphogenus is
+     * curated through its curated morphospecies (ListView.vettedCondition); that must outlive the entry too.
+     */
+    public static String recognizedSpeciesOfGenusCondition(String alias) {
+        return "exists (select 1 from " + TABLE + " vmg join taxon vmt on vmt.taxon_name = vmg.taxon_name where vmt.genus = " + alias + ".genus"
+            + " and vmt.subfamily = " + alias + ".subfamily and vmt.status = 'morphotaxon' and vmt.taxarank in ('species', 'subspecies'))";
+    }
+
     /** SQL: the name (alias a) was recognized by a curator's entry that the rule has since taken off a list. */
     public static String recognizedCondition(String alias) {
         return "exists (select 1 from " + TABLE + " vmr where vmr.taxon_name = " + alias + ".taxon_name)";
@@ -122,12 +134,26 @@ public class MorphoLocalSpecimen {
 
     /** The rows the rule takes off the lists of countries and states today: {geolocale_id, taxon_name, source, place, georank}. */
     public static List<String[]> withoutLocalSpecimen(Connection connection) throws SQLException {
+        List<String[]> rows = withoutLocalSpecimen(connection, "adm1");
+        rows.addAll(withoutLocalSpecimen(connection, "country"));
+        return rows;
+    }
+
+    /**
+     * The same for one rank. A country's row stays while a state of it still has the name on its list: lists add up
+     * upward (D-749), so a state the rule leaves alone (no specimen at all from it) holds its country's row, and the
+     * daily update does not take out each day what the state's entry puts back. The states are done first (remove).
+     */
+    static List<String[]> withoutLocalSpecimen(Connection connection, String georank) throws SQLException {
         List<String[]> candidates = new ArrayList<>();
         try (Statement stmt = connection.createStatement();
              ResultSet r = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, g.name, g.georank, g.parent from geolocale_taxon gt"
-                 + " join geolocale g on g.id = gt.geolocale_id and g.georank in ('country', 'adm1')"
+                 + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "'"
                  + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
-                 + " where gt.source in " + curatorAndProxySources() + " order by gt.geolocale_id, gt.taxon_name")) {
+                 + " where gt.source in " + curatorAndProxySources()
+                 + ("country".equals(georank) ? " and not exists (select 1 from geolocale_taxon st join geolocale sg on sg.id = st.geolocale_id"
+                     + " and sg.georank = 'adm1' and sg.is_valid = 1 and sg.parent = g.name where st.taxon_name = gt.taxon_name)" : "")
+                 + " order by gt.geolocale_id, gt.taxon_name")) {
             while (r.next()) candidates.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
         }
         Map<String, Set<String>> byPlace = new HashMap<>();
@@ -197,7 +223,9 @@ public class MorphoLocalSpecimen {
         String where = "l.geolocale_id = " + geolocaleId + " and l.taxon_name = " + genusSql + " and l.source in " + proxyCuratorSources()
             + " and not exists (select 1 from (select gs.geolocale_id, ts.parent_taxon_name from geolocale_taxon gs join taxon ts on ts.taxon_name = gs.taxon_name"
             + " where gs.geolocale_id = " + geolocaleId + " and ts.parent_taxon_name = " + genusSql + ") left_species)";
-        if (ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, where, JOB, REASON) == 0) return 0;
+        // recorded first, as the species row (an exception stops the step: the row stays); a removal already the
+        // newest record of this row is not written twice, and the row goes all the same
+        ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, where, JOB, REASON);
         try (Statement stmt = connection.createStatement()) {
             return stmt.executeUpdate("delete l from geolocale_taxon l where " + where);
         }
@@ -205,7 +233,8 @@ public class MorphoLocalSpecimen {
 
     /** The daily step. Returns a line for the log. */
     public static String remove(Connection connection) throws SQLException {
-        int places = take(connection, withoutLocalSpecimen(connection));
+        int places = take(connection, withoutLocalSpecimen(connection, "adm1"));
+        places += take(connection, withoutLocalSpecimen(connection, "country"));
         int subregions = take(connection, aboveWithoutSupport(connection, "subregion", "('country')"));
         int regions = take(connection, aboveWithoutSupport(connection, "region", "('subregion', 'country')"));
         String line = "morphospeciesWithoutLocalSpecimen: " + places + " on countries and states, " + subregions + " on subregions, " + regions + " on regions ";
