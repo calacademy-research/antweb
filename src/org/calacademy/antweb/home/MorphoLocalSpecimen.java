@@ -77,23 +77,32 @@ public class MorphoLocalSpecimen {
         return "exists (select 1 from " + TABLE + " vmr where vmr.taxon_name = " + alias + ".taxon_name)";
     }
 
-    /** The names eligible specimens from the place carry; null when AntWeb has no specimen from the place at all. */
+    /**
+     * The names eligible specimens from the place carry; null when AntWeb has no specimen from the place at all.
+     * One indexed condition for each query (docs/data-model.md, "Indexes and the place queries"): a country by
+     * country and again by island_country, a state by its country and name.
+     */
     static Set<String> namesOfSpecimensFrom(Connection connection, String georank, String name, String parent) throws SQLException {
-        String place = "adm1".equals(georank) ? "s.adm1 = ? and s.country = ?" : "(s.country = ? or s.island_country = ?)";
-        String second = "adm1".equals(georank) ? parent : name;
+        boolean state = "adm1".equals(georank);
+        String[] places = state ? new String[] {"s.country = ? and s.adm1 = ?"} : new String[] {"s.country = ?", "s.island_country = ?"};
         Set<String> names = new HashSet<>();
-        try (PreparedStatement stmt = connection.prepareStatement("select distinct s.taxon_name from specimen s where " + place
-                + " and " + SpecimenDb.getAntSpecimenCriteria("s") + " and " + SpecimenDb.notRedFlagged("s"))) {
-            stmt.setString(1, name);
-            stmt.setString(2, second);
-            try (ResultSet r = stmt.executeQuery()) { while (r.next()) if (r.getString(1) != null) names.add(r.getString(1)); }
+        for (String place : places) {
+            try (PreparedStatement stmt = connection.prepareStatement("select distinct s.taxon_name from specimen s where " + place
+                    + " and " + SpecimenDb.getAntSpecimenCriteria("s") + " and " + SpecimenDb.notRedFlagged("s"))) {
+                stmt.setString(1, state ? parent : name);
+                if (state) stmt.setString(2, name);
+                try (ResultSet r = stmt.executeQuery()) { while (r.next()) if (r.getString(1) != null) names.add(r.getString(1)); }
+            }
         }
         if (!names.isEmpty()) return names;
-        try (PreparedStatement stmt = connection.prepareStatement("select 1 from specimen s where " + place + " limit 1")) {
-            stmt.setString(1, name);
-            stmt.setString(2, second);
-            try (ResultSet r = stmt.executeQuery()) { return r.next() ? names : null; }
+        for (String place : places) {
+            try (PreparedStatement stmt = connection.prepareStatement("select 1 from specimen s where " + place + " limit 1")) {
+                stmt.setString(1, state ? parent : name);
+                if (state) stmt.setString(2, name);
+                try (ResultSet r = stmt.executeQuery()) { if (r.next()) return names; }
+            }
         }
+        return null;
     }
 
     /** The rows the rule takes off the lists of countries and states today: {geolocale_id, taxon_name, source, place, georank}. */
