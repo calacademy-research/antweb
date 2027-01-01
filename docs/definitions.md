@@ -527,6 +527,21 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 - **Shared rule:** `ReplacedHomonyms.hasStatusHistory` (`src/org/calacademy/antweb/upload/ReplacedHomonyms.java:60`).
 - **Test:** `junit:ReplacedHomonymsTest`.
 
+### D-NAM-12 The published treatment behind an old name's current status
+
+- **Definition:** the note at the top of the page of a name that is not valid gives AntCat's phrase for the published
+  treatment that supports its current taxonomic status, at most two papers with page and links ("Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick &
+  Shattuck, 2011: 40 PDF"), then the current valid name with author and year. Where the phrase itself names the current
+  valid name, that name in the phrase is the link to its page and it is not said again. Without such a phrase (AntCat has no clear
+  act) the note keeps AntWeb's sentence, with the author and year of the current name ("Phacota is a synonym of
+  Monomorium Mayr, 1855."). The phrase is shown as AntCat gives it; the limit of two papers is AntCat's. A type specimen (its type status counts as a type)
+  shows the phrase of the name in its type status under that status; nothing when that name is valid or has no phrase.
+- **Settled:** 2026-12-30, 2026-12-31 and 2027-01-01 (D-766, D-762).
+- **Shown:** the Overview, list and Images views of a taxon; the Overview, Images and Map views of a specimen. Not on a
+  specimen's own note about its present name, and not in the hints of a search.
+- **Shared rule:** `StatusAct.clean` (`src/org/calacademy/antweb/upload/StatusAct.java:36`).
+- **Test:** `junit:StatusActTest`.
+
 ## 4. Species and valid species
 
 ### D-TAX-1 Taxon, taxa (the words of the counts)
@@ -891,9 +906,10 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   If the definitions cannot be followed as they are, the work stops and the definitions are worked on; cases are not
   asked one by one.
   A bioregion's page lists every valid country and territory of the bioregion under "Countries and territories",
-  whether or not the place's own page is live; a place without a published page is named without a link.
+  whether or not the place is live, and every one of them is a link (the page of a place that is not live opens
+  and gives its data).
 - **Settled:** 2026-11-02 (the scheme), 2026-11-10 (applied as it is); list design rules "AntWeb's bioregion
-  scheme"; flows/places.md. 2026-12-31 (the list of places on a bioregion's page). Decisions: D-761.
+  scheme"; flows/places.md. 2026-12-31 (the list of places on a bioregion's page); 2027-01-01 (every place a link). Decisions: D-761, D-765.
 - **Shown:** `bioregion.do`, `bioregionCountryList.do`, search, the header search box.
 - **Shared rule:** no shared rule yet: copies at `BioregionDb` (`src/org/calacademy/antweb/home/BioregionDb.java:1`)
   and the Bioregion Map Manager's data.

@@ -432,6 +432,28 @@ def test_phone_page_fits_screen(phone, name):
         page.close()
 
 
+# 990 px wide on a 390 px screen until 31 Dec 2026, the numbers off the screen (review of 30 Dec 2026).
+@pytest.mark.parametrize("path", ["/countries.do", "/museums.do"])
+def test_phone_list_of_places_fits_screen(phone, path):
+    page = _open_settled(phone, path)
+    try:
+        _assert_fits(page, path, "at 390 px")
+        assert page.locator("#place_list table").count() == 1
+        # Brian Fisher, 1 Jan 2027 (D-764): a table wider than the screen scrolls in its own box, the page does not
+        # grow: every table that is wider than the screen has an ancestor that scrolls sideways and fits the screen.
+        loose = page.evaluate("""() => { const w = document.documentElement.clientWidth;
+            return [...document.querySelectorAll('#place_list table')].filter(t => t.scrollWidth > w + 1).filter(t => {
+                for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) {
+                    const o = getComputedStyle(p).overflowX;
+                    if ((o === 'auto' || o === 'scroll') && p.getBoundingClientRect().right <= w + 1) return false;
+                }
+                return true; }).length; }""")
+        assert loose == 0, f"{path}: {loose} wide table(s) outside a scroll box at 390 px"
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("name", list(PHONE_PAGES))
 def test_phone_header_search_and_menu(phone, name):
     path = PHONE_PAGES[name]
@@ -2707,7 +2729,8 @@ def test_place_that_is_not_live_and_empty_has_a_short_page(desktop):
         assert "tonight" not in page.inner_text("body")
         if page.locator("#place-empty").count() == 0:
             pytest.skip("Abkhazia is live or has records on this server")
-        assert "No specimens in AntWeb are recorded from Abkhazia." in page.inner_text("#place-empty")
+        assert "No records currently available in AntWeb." in page.inner_text("#place-empty")
+        assert "Not Live" not in page.inner_text("body")       # an internal mark: a visitor is not told (D-765)
         assert page.locator("#place-stats").count() == 0 and page.locator("#place_charts").count() == 0
     finally:
         page.close()
@@ -2917,8 +2940,8 @@ def test_old_name_page_says_so_and_links_the_current_name(desktop):
         note = page.locator("#name_note")
         assert note.count() == 1, "no note at the top of the page"
         text = note.inner_text()
-        assert re.search(r"Iridomyrmex humilis is (a|an|the) [a-z ]+ of Linepithema humile\.", text), text
-        assert "Linepithema humile" in note.locator("a").first.inner_text()
+        assert re.search(r"Iridomyrmex humilis( is (a|an|the) [a-z ]+ of|: .+ The current valid name is|: [^.]*) Linepithema humile( \(?[^.]*\d{4}\)?)?[. ]", text), text
+        assert note.locator("a", has_text="Linepithema humile").count() == 1   # not the first link when AntCat names the paper (D-764)
         assert "antcat.org/catalog/" in (note.locator("#name_note_antcat").get_attribute("href") or ""), "no link to AntCat"
         assert "Not a Valid Taxon Name" not in page.inner_text("body")
         assert _unexpected(page.errors) == [], page.errors

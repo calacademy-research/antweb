@@ -405,6 +405,10 @@ public class TaxonDb extends AntwebDb {
                 org.calacademy.antweb.upload.ReplacedHomonyms.replacedBy(getConnection(), taxon.getTaxonName()),
                 Rank.SUBSPECIES.equals(taxon.getRank())));
         }
+        // An old name: the published treatment that supports its current status, for the note at the top of the page (2026-12-30).
+        if (!Status.VALID.equals(taxon.getStatus())) {
+            taxon.setStatusActHtml(org.calacademy.antweb.upload.StatusAct.of(getConnection(), taxon.getAntcatId()));
+        }
 
         return taxon;
     }

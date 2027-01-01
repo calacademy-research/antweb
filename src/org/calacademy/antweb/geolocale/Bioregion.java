@@ -203,7 +203,7 @@ public class Bioregion extends LocalityOverview implements Countable {
       this.countries = countries;
     }     
 
-    /** Of getCountries, the places whose own page is not live (D-761): shown as plain text, without a link. */
+    /** Of getCountries, the places that are not live: kept for curators' tools; the page links every place (D-765). */
     private Set<String> countriesWithoutPage = new HashSet<>();
     public Set<String> getCountriesWithoutPage() {
       return countriesWithoutPage;
@@ -434,9 +434,8 @@ public class Bioregion extends LocalityOverview implements Countable {
         ++i;
         if (i == 1) display = "<br><b>" + COUNTRIES_HEADING + ":</b> ";
         if (i > 1) display += ", ";
-        // every valid country and territory of the bioregion; one without a published page is named without a link (D-761)
-        if (getCountriesWithoutPage().contains(country)) display += "<span class=\"place-without-page\">" + Html.esc(country) + "</span>";
-        else
+        // Every valid country and territory of the bioregion is a link, live or not: its page opens and gives its
+        // data (Brian Fisher, 1 Jan 2027, D-765, which takes back the plain text of D-761).
           display += "<a href='" + Html.escAttr(AntwebProps.getDomainApp() + "/country.do?name=" + HttpUtil.encode(country)) + "'>" + Html.esc(country) + "</a>";
       }
       //display += "</b>";

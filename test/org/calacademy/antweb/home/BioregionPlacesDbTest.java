@@ -55,15 +55,15 @@ public class BioregionPlacesDbTest extends TestCase {
         assertEquals(Arrays.asList("Alpha No Page", "Mid Null Page", "Zed Live"), b.getCountries());   // by name
     }
 
-    public void testThePlacesWithoutAPublishedPageAreMarkedAndShownWithoutALink() throws Exception {
+    public void testThePlacesThatAreNotLiveAreKnownAndStillLinked() throws Exception {
         Bioregion b = filled(REGION);
         assertEquals(2, b.getCountriesWithoutPage().size());
         assertTrue(b.getCountriesWithoutPage().contains("Alpha No Page"));
         assertTrue(b.getCountriesWithoutPage().contains("Mid Null Page"));    // no value stored: not published
         String line = b.getChildrenListDisplay("live", "overview", "country");
-        assertTrue(line, line.contains("<span class=\"place-without-page\">Alpha No Page</span>"));
+        assertFalse(line, line.contains("place-without-page"));            // D-765: every valid place is a link
         assertTrue(line, line.contains("country.do?name=Zed"));
-        assertFalse(line, line.contains("country.do?name=Alpha"));
+        assertTrue(line, line.contains("country.do?name=Alpha"));
         assertFalse(line, line.contains("Not Valid") || line.contains("A State") || line.contains("Elsewhere"));
     }
 

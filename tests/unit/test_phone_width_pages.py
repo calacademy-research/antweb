@@ -81,5 +81,25 @@ def test_names_of_two_lines_and_columns_of_numbers_on_a_phone():
     assert ".aw-table-scroll td + td" in css
 
 
+def test_lists_of_places_take_the_width_of_the_screen():
+    """Review of 30 Dec 2026: countries.do and museums.do were 990 px wide on a 390 px screen, their numbers off the
+    screen without a word about it, and the numbers of neighbouring columns nearly touched ("Sao Paulo1,117"). The body
+    of these pages was one floated box, as wide as its widest content, so no table was ever wider than its box."""
+    page = read("web/overviews-body.jsp")
+    assert '<div class=left>' not in page
+    assert '<div id="place_list" class="aw-say-scroll">' in page
+    css = read("web/common/antweb.css")
+    rule = css[css.index("/* Lists of places"):css.index("/* end of lists of places */")]
+    assert "float" not in rule
+    assert "#place_list td:nth-last-child(-n+3)" in rule and "text-align:right" in rule
+
+
+def test_the_heading_of_the_kinds_of_collections():
+    """Brian Fisher, 1 Jan 2027 (D-764): "Kinds of Collections", not "Kinds of Collections AntWeb"."""
+    page = read("web/overviews-body.jsp")
+    assert "<h3><u>Kinds of Collections</u></h3>" in page
+    assert "Kinds of Collections AntWeb" not in page
+
+
 if __name__ == "__main__":
     unittest.main()

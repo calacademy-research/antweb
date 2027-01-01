@@ -8,7 +8,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SRC = ("src", "org", "calacademy", "antweb")
 
 # class -> the column of AntCat's export it reads
-TABLES = {"ReplacedHomonyms": "homonym replaced by"}
+TABLES = {"ReplacedHomonyms": "homonym replaced by", "StatusAct": "status act html"}
 
 
 def read(*path):

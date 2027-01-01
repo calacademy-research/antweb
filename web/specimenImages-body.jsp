@@ -51,6 +51,7 @@
         </div>
         <div class="clear"></div>
         <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
+        <%= specimen.getIsType() ? org.calacademy.antweb.upload.StatusAct.typeLineHtml(specimen.getStatusActHtml()) : "" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
     <%-- Debug comment with the specimen's raw fields removed (2026-10-29): uploaded text must not reach the page unescaped. --%>

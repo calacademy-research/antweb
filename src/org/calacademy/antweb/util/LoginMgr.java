@@ -153,6 +153,11 @@ public class LoginMgr extends Manager {
             s_log.error("startPasswordConversion() replaced_homonym not created e:" + e);
           }
           try {
+            org.calacademy.antweb.upload.StatusAct.ensureSchema(conn);   // status_act (the treatment that supports a name's status): as above
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() status_act not created e:" + e);
+          }
+          try {
             // daily_update_step (the Daily update page, 2026-11-07), on this connection of its own
             DailyUpdateDb.ensureSchema(conn);
           } catch (SQLException e) {

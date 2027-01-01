@@ -151,8 +151,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (30)
+### names (31)
 
+- D-766 · 2026-12-30 · current · The page of an old name gives the published treatment that supports its current taxonomic status (AntCat's phrase, with paper, page and links) in place of AntWeb's own sentence; the same line under the type status of a type specimen.
 - D-756 · 2026-12-30 · current · The page of a name that replaced a homonym says where the history under the replaced name is ("For the history of this species under the replaced name Anoplolepis longipes (Jerdon, 1851), see AntCat"); a homonym without a page answers "X is a homonym, replaced by Y".
 - D-730 · 2026-12-27 · current · Museum entry for Dresden (SMTD).
 - D-731 · 2026-12-27 · current · A museum says "valid extant species and subspecies"; four more stored counts for each museum.
@@ -184,7 +185,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 - D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
-### places (124)
+### places (125)
 
 - D-749 · 2026-12-30 · current · A curated morphospecies is recognized for all of AntWeb (D-SP-4 kept); its place on a list needs evidence there; inventories add up upward...
 - D-737 · 2026-12-28 · current · The countries page lists valid countries only; the daily update sets the counts of country rows that are not valid to 0.
@@ -308,6 +309,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-686 · 2026-12-24 · current · Myrmica assimilis comes off the curated lists of Brazil and South America provisionally: no specimen supports...
 - D-758 · 2026-12-31 · current · A curator's entry for a province reaches the country's list and the lists above it (applies D-749)...
 - D-761 · 2026-12-31 · current · A bioregion's countries, chart and counts take every valid country and territory, live page or not; a place without a page is plain text; heading "Countries and territories"...
+- D-765 · 2027-01-01 · current · Every valid place is a link on bioregion pages (list and chart); "Not Live" is not said to visitors; a place without records says "No records currently available in AntWeb."; Chagos Islands is made live...
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
@@ -646,7 +648,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (102)
+### design (103)
 
 - D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
 - D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
@@ -748,6 +750,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-760 · 2026-12-31 · current · "Research Collections" throughout, never "Project Collections"; a shorter introduction of the Museums page...
+- D-764 · 2027-01-01 · current · The lists of places fit a phone: a wide table scrolls in its own box, the page is never wider than the screen; the Museums heading is "Kinds of Collections"...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 - D-468 · 2026-12-17 · replaced by D-743 · No separate "Report this record" link: the "See something amiss" link is enough, but its text carries the...
 
@@ -6811,7 +6814,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The membership of a bioregion follows the accepted geographic hierarchy: its list of countries, its chart and its summary counts take every valid country and territory, whether or not that place's own page is live. A place without a published page is shown as plain text, without a link. The heading is "Countries and territories" wherever it fits. For all bioregions (found on Malagasy: Chagos Islands was in the chart and not in the "Countries:" line).
 - **Brian's words:** "Countries and territories. Include Chagos Islands. All valid geographic units should be included in both the list and the chart, regardless of whether their individual pages are live. Where a page is unavailable, display the name without a link. Apply this principle across all bioregions."; "Whether a page has been published is an administrative decision. It should have no bearing on the geographic composition of a bioregion or its biodiversity statistics."; "Geographic membership and data availability are independent."
 - **Reason:** the "Countries:" line took live countries only (`BioregionDb.getCountryNames`, is_live = 1) and the chart every valid one, so one page gave two memberships.
-- **Status:** current. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
+- **Status:** current. One part is taken back by D-765 (1 Jan 2027): a place that is not live is a link again, not plain text. Whether Chagos Islands' own page is made live is a separate question (Brian, the same message: "maybe we should make chagos live?"; on 31 Dec 2026 it has 1 specimen, of 1 valid species).
 - **Applied:** `BioregionDb.fillCountries` (every valid country, live or not, and which have no page; one query), `Bioregion.getChildrenListDisplay` (the heading; no link for a place without a page); the chart and the counts already took every valid place. Not yet: the lists of regions and subregions, which show visitors the live places only, and other "Countries" headings; and the three countries whose adm1s lie in two bioregions (D-PL-4: China, Mexico, Indonesia), each of which stands on one bioregion's line only, the one of its country row (seen on production 2026-12-31: China under Palearctic, Mexico under Neotropical, Indonesia under Indomalaya), as before this change; `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/e2e/test_collections_and_territories.py`; recorded in: chat of 2026-12-31
 
 ### D-762 · 2026-12-31 12:53 · how we work
@@ -6829,6 +6832,32 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** measured on production 31 Dec 2026: the condition of the box read all 883,873 specimens for every query of a search (1.7 s for one count of Mayotte), because adm1 started no index; View images of Comoros and Mayotte took 29 s, the specimen list of Mayotte 5.7 s against 0.16 s with the Country field. After the index: 5.4 s and 0.3 s. What made it slower than Brian remembers was not found: the full read is as old as the box (11 Dec 2026); View images runs about 15 queries for a page.
 - **Status:** current.
 - **Applied:** staging 31 Dec 2026 16:23 PT, production 16:30 PT (by Brian, with a block); record and rollback `db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql`; `search.PlacesBoxIndexDbTest`; docs/data-model.md; recorded in: chat of 2026-12-31
+
+### D-764 · 2027-01-01 05:04 · design
+
+- **Decision:** The lists of places (museums.do, countries.do and the other lists of the same page) fit the screen of a phone. A table that is wider than the screen scrolls sideways in its own box; the page itself is never wider than the screen. On the Museums page the heading "Kinds of Collections AntWeb" becomes "Kinds of Collections".
+- **Brian's words:** (05:04) "yes: May I merge the phone-width fix for the Museums, Countries and other place-list pages once its tests pass on staging?"; (05:42) "Yes, proceed with the mobile layout fix once the browser tests pass. Please make sure wide tables can be scrolled independently without making the entire page wider than the phone screen."; "On Museums, please change \"Kinds of Collections AntWeb\" to only \"Kinds of Collections.\""
+- **Reason:** museums.do and countries.do were 990 px wide on a 390 px screen, their numbers off the screen (reviews of 30 Dec 2026 and 1 Jan 2027, which call it a fault that stops a visitor in the first minute): the body of the page was one floated box, as wide as its widest content, so its table was never put into a scroll box.
+- **Status:** current.
+- **Applied:** `web/overviews-body.jsp`, `web/common/antweb.css` ("Lists of places"); `tests/unit/test_phone_width_pages.py`, `tests/e2e/test_browser.py` (test_phone_list_of_places_fits_screen); recorded in: chat of 2027-01-01
+
+### D-765 · 2027-01-01 05:51 · places
+
+- **Decision:** A place's page works and gives its data whether or not the place is marked live, so it is reached like any other: on a bioregion's page every valid country and territory is a link, in the line of places and in the chart. "Live" stays an internal mark (menus, lists of places, the small maps of the daily update); the red line "This location is Not Live." is no longer shown to visitors, curators still see it. A place without records says "No records currently available in AntWeb." Chagos Islands is made live. This takes back one part of D-761 (plain text for a place that is not live).
+- **Brian's words:** (05:42) "go ahead and make chagos LIve since we have information that should be shared"; "My preference is that every valid geographic unit with publishable biodiversity data have an accessible page, even if nobody has written an introduction. Please investigate the purpose of the live designation across AntWeb before making the chart labels plain text. I would prefer to retain useful links wherever possible."; (05:51) "link every valid place in both the list and the chart across all bioregions. If the geographic page functions and provides access to data, it should be accessible regardless of its live designation. Please also investigate whether we still need the public-facing message \"This location is Not Live.\" If it simply indicates that the editorial content is incomplete, I would remove the message and retain the designation internally if needed. For places without records, display \"No records currently available in AntWeb.\""
+- **Reason:** D-761's plain text rested on reading "not live" as "no page". Read in the code and in D-317 on 1 Jan 2027: a place that is not live is "still valid; pages open by link; uploads still load"; the mark decides only the Georegions menu, the lists of places visitors see, the small place maps, and the red notice. Its counts and lists are kept up to date.
+- **Status:** current.
+- **Applied:** `Bioregion.getChildrenListDisplay` (every place a link), `web/overview-body.jsp` (the notice for curators only; the sentence of an empty place); `junit:BioregionPlacesTest`, `junit:BioregionPlacesDbTest`, `tests/unit/test_collections_and_territories.py`, `tests/unit/test_place_links_images_counts.py`, `tests/e2e/test_collections_and_territories.py`, `tests/e2e/test_browser.py`. Chagos Islands live: set by hand on production on 1 Jan 2027 (geolocale editor). Not yet: the lists of regions and subregions still show visitors the live places only; recorded in: chat of 2027-01-01
+
+### D-766 · 2026-12-30 09:07 · names
+
+- **Decision:** Where AntCat names the published treatment that supports the current taxonomic status of a name, its phrase stands in the note at the top of the name's page in place of AntWeb's own sentence, so the status is not said twice: "Iridomyrmex bicknelli formosae: Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF." The current valid name follows with its link, author and year; where the phrase already names the current valid name, that name in the phrase is the link to its AntWeb page and no sentence repeats it (1 Jan 2027), while a phrase that does not name it ("Treated as a species in ...") keeps the sentence. The same line stands under the type status of a type specimen of that name. Where AntCat has no clear act the page keeps its present sentence; AntWeb never works the act out from the history text. "Show full taxonomic history" stays below. At most two papers; the wording is AntCat's (its decision D-20261230-5). From the column "status act html" of AntCat's export, with the daily import.
+- **Brian's words:** given in the chat AntCat: Bradley and types and reported on the coordination board, not quoted there: his go of 30 Dec 09:07 for both steps (the export's column and its display on AntWeb); 12:10, specimen pages: "YES"; 12:16, the wording and the rule. His principle, as the board gives it: whenever a name has changed in status, the taxonomic action, author, year, page and link to the publication are immediately visible alongside its current status.
+  (31 Dec 2026 12:53, what the line is) "What we agreed to display is the published treatment supporting the current taxonomic status, using the neutral TaxonWorks convention." (D-762)
+  (1 Jan 2027 08:23, after the five examples on staging) "Where the synonym statement already gives the current valid name, please remove the subsequent sentence repeating that name. Link the valid name directly to its AntWeb page and retain the AntCat link. Where the current valid name provides additional information, as in azureus, retain it."; "The absence of a reference is preferable to an incorrect attribution"; "For type specimens, continue to keep the original type designation clearly separated from the subsequent taxonomic treatment."; "No further approval is needed for #573."
+- **Reason:** a visitor (30 Dec 2026) could not find who made Iridomyrmex bicknelli formosae a synonym of I. anceps. The paper was there, but inside the collapsed history; pages of old combinations have no history at all.
+- **Status:** current; first written as D-757 and then D-764 on its branch, numbers taken by other decisions. For later: a link to the exact page of the PDF.
+- **Applied:** `src/org/calacademy/antweb/upload/StatusAct.java` (table status_act), `SpeciesListUpload` (the import), `TaxonDb`, `TaxonPages.nameNoteHtml`, `web/common/nameNote.jsp`, the three pages of a specimen; tests `StatusActTest`, `tests/e2e/test_status_act.py`; recorded in: coordination board, 2026-12-30
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

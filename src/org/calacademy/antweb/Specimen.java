@@ -1736,26 +1736,41 @@ For a locality name without code (this name has special characters):
      * first, then every subfamily (a genus that is a synonym today).
      */
     public int getTypeNameAntcatId() {
+        Taxon named = getTypeNameTaxon();
+        return named == null ? 0 : named.getAntcatId();
+    }
+
+    /**
+     * As getTypeNameAntcatId, but 0 when the name the type status names is valid today: only a name that is not valid
+     * has a line about the treatment behind its status (D-NAM-12: "nothing when that name is valid").
+     */
+    public int getOldTypeNameAntcatId() {
+        Taxon named = getTypeNameTaxon();
+        return named == null || Status.VALID.equals(named.getStatus()) ? 0 : named.getAntcatId();
+    }
+
+    /** AntWeb's taxon, with an AntCat id, of the name the type status names; null when there is none. */
+    private Taxon getTypeNameTaxon() {
         String name = getTypeStatusName();
-        if (name == null) return 0;
+        if (name == null) return null;
         String lower = name.toLowerCase(java.util.Locale.ROOT);
         try {
             Genus typeGenus = TaxonMgr.getGenusFromName(lower.split(" ")[0]);
             if (typeGenus != null && typeGenus.getSubfamily() != null) {
                 Taxon named = TaxonMgr.getTaxon(typeGenus.getSubfamily() + lower);
-                if (named != null && named.getAntcatId() > 0) return named.getAntcatId();
+                if (named != null && named.getAntcatId() > 0) return named;
             }
             java.util.List<Taxon> subfamilies = TaxonMgr.getSubfamilies();
             if (subfamilies != null) {
                 for (Taxon subfamily : subfamilies) {
                     Taxon named = subfamily == null ? null : TaxonMgr.getTaxon(subfamily.getName() + lower);
-                    if (named != null && named.getAntcatId() > 0) return named.getAntcatId();
+                    if (named != null && named.getAntcatId() > 0) return named;
                 }
             }
         } catch (RuntimeException e) {
-            s_log.warn("getTypeNameAntcatId() name:" + name + " e:" + e);
+            s_log.warn("getTypeNameTaxon() name:" + name + " e:" + e);
         }
-        return 0;
+        return null;
     }
     
 }

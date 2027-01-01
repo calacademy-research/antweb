@@ -100,6 +100,7 @@ tests = [
 # fails with "logs in but is listed in [parallel]" (antweb.post_login): remove it from the list.
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-766)
   "test_collections_and_territories.py",  # Research Collections; a bioregion's countries and territories (2026-12-31, D-760, D-761)
   "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # collections pages, adm1 reports and downloads, API doc, old recent edits address (2026-11-03)
@@ -358,6 +359,7 @@ paths = [
 ]
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-766)
   "test_specimen_upload_roundtrip.py",
   "test_upload_line_columns.py",       # the upload line of another group's specimen: AntWeb's columns only (2026-12-24)
   "test_taxonworks_type_label.py",
@@ -830,6 +832,7 @@ paths = [
 ]
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-766)
   "test_collections_and_territories.py",  # Research Collections; a bioregion's countries and territories (2026-12-31, D-760, D-761)
   "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)

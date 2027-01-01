@@ -109,12 +109,15 @@
   Geolocale geolocale = null;
   if (overview instanceof Geolocale) {
     geolocale = (Geolocale) overview;
-    if (!geolocale.getIsValid() || !geolocale.getIsLive()) {
+    // "Not Live" is an internal mark (menus, lists of places, small maps): a visitor is not told (Brian Fisher,
+    // 1 Jan 2027, D-765); curators still see it. "Invalid" is said to everyone.
+    boolean sayNotLive = !geolocale.getIsLive() && LoginMgr.isCurator(request);
+    if (!geolocale.getIsValid() || sayNotLive) {
         String invalidStr = "<font color=red>This location is ";
 		if (!geolocale.getIsValid()) {
 		 invalidStr += "Invalid";
 	    }
-		if (!geolocale.getIsLive()) {
+		if (sayNotLive) {
 		  if (!geolocale.getIsValid()) invalidStr += ", not live.";
 		  else invalidStr += "Not Live.";
 	    }
@@ -331,12 +334,13 @@
   }
   // 2026-12-21 (reviews; adm1.do?name=Abkhazia&country=Georgia): a place that is not live and has nothing recorded
   // gets one sentence, not a table of zeros with their definitions and empty charts.
-  boolean emptyNotLive = isGeolocale && !geolocale.getIsLive() && overview.getSpecimenCount() == 0
+  // 2027-01-01 (Brian Fisher, D-765): every place without records says so in one sentence, live or not.
+  boolean emptyNotLive = isGeolocale && overview.getSpecimenCount() == 0
       && speciesShown <= 0 && generaShown <= 0 && imagesShown <= 0;
 %>
 <% if (emptyNotLive) { %>
-<p id="place-empty">No specimens in AntWeb are recorded from <%= Html.esc(overview.getName()) %>.</p>
-<% } else { // a place with data, or live %>
+<p id="place-empty">No records currently available in AntWeb.</p>
+<% } else { // a place with records %>
 <div id="place-stats" data-view-counted="<%= viewTotals != null && viewTotals[0] >= 0 %>"<% if (placeImages != null && !isSpeciesListOnly) { %> data-images="<%= placeImages.allImages %>" data-ant="<%= placeImages.antImages %>" data-labels="<%= placeImages.labelImages() %>" data-imaged="<%= placeImages.imagedSpecimens %>" data-label-only="<%= placeImages.labelOnlySpecimens %>"<% } %>>
 <p id="place-stats-intro"><%= statsIntro %> Select a number to view the corresponding list.</p>
 <table class="place_stats">

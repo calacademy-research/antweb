@@ -69,6 +69,7 @@
         <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
         <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
+        <%= specimen.getIsType() ? org.calacademy.antweb.upload.StatusAct.typeLineHtml(specimen.getStatusActHtml()) : "" %>
 </div>
 <%@ include file="/common/editToggle.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
