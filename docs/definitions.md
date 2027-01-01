@@ -892,10 +892,12 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   asked one by one.
 - **Settled:** 2026-11-02 (the scheme), 2026-11-10 (applied as it is); list design rules "AntWeb's bioregion
   scheme"; flows/places.md.
+  A bioregion's page lists every valid country and territory of the bioregion under "Countries and territories",
+  whether or not the place's own page is live; a place without a published page is named without a link (D-761).
 - **Shown:** `bioregion.do`, `bioregionCountryList.do`, search, the header search box.
 - **Shared rule:** no shared rule yet: copies at `BioregionDb` (`src/org/calacademy/antweb/home/BioregionDb.java:1`)
   and the Bioregion Map Manager's data.
-- **Test:** `e2e:test_geography_names_page.py`.
+- **Test:** `e2e:test_geography_names_page.py`, `e2e:test_collections_and_territories.py`.
 
 ### D-PL-5 Region and subregion
 

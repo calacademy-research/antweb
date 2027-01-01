@@ -112,6 +112,7 @@ public class BioregionDb extends AntwebDb {
                   bioregion.setProjects(projects);
                   
                   bioregion.setCountries(getCountryNames(bioregion.getName()));
+                  bioregion.setCountriesWithoutPage(getCountryNamesWithoutPage(bioregion.getName()));
                 }
 
 		 	    bioregion.setSubfamilyCount(rset.getInt("subfamily_count"));
@@ -168,14 +169,28 @@ public class BioregionDb extends AntwebDb {
         return bioregionNames;
     }
 
+    /** The valid countries and territories of the bioregion whose own page is not live: named without a link (D-761). */
+    public HashSet<String> getCountryNamesWithoutPage(String bioregionName) throws SQLException {
+        HashSet<String> names = new HashSet<>();
+        try (Statement stmt = getConnection().createStatement();
+             ResultSet rset = stmt.executeQuery("select name from geolocale where georank = 'country' and is_valid = 1"
+                 + " and (is_live is null or is_live <> 1) and bioregion = " + DBUtil.sqlLiteral(bioregionName))) {
+            while (rset.next()) names.add(rset.getString(1));
+        }
+        return names;
+    }
+
     public ArrayList<String> getCountryNames(String bioregionName) throws SQLException {
         ArrayList<String> countryNames = new ArrayList<>();
         Statement stmt = null;
         ResultSet rset = null;
         try {
+            // Every valid country and territory of the bioregion, whether or not its own page is live (Brian Fisher,
+            // 31 Dec 2026, D-761: "Whether a page has been published is an administrative decision. It should have no
+            // bearing on the geographic composition of a bioregion"). The chart and the counts take the same places.
             String theQuery = "select name from geolocale" 
-              + " where georank = 'country' and is_valid = 1 and is_live = 1"
-              + " and bioregion = '" + bioregionName + "' order by name";
+              + " where georank = 'country' and is_valid = 1"
+              + " and bioregion = " + DBUtil.sqlLiteral(bioregionName) + " order by name";
 
             stmt = DBUtil.getStatement(getConnection(), "BioregionDb.getCountryNames()");
             rset = stmt.executeQuery(theQuery);
