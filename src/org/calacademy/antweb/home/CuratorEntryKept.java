@@ -109,6 +109,11 @@ public final class CuratorEntryKept {
         }
     }
 
+    /** Not written yet: the test fails first. */
+    public static int followNames(Connection connection) throws SQLException {
+        return 0;
+    }
+
     /** One kept entry whose row is gone from the place's list. */
     public static final class Entry {
         public final int geolocaleId;

@@ -352,6 +352,72 @@ public class UpwardListsDbTest extends TestCase {
         assertNull("removed by the curator", source(MADAGASCAR, STATE));
     }
 
+    /**
+     * D-759: the kept entry of a name that becomes a synonym goes on under the valid name, as the row of the list does
+     * (updateTaxonNames). The old name's specimen is gone, so without this the curator's entry would be lost.
+     */
+    public void testAKeptEntryFollowsANameThatBecomesASynonym() throws Exception {
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), STATE, "speciesListTool");
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("kept beside the specimen", "specimen", source(MADAGASCAR, STATE));
+        assertEquals(STATE, kept(MADAGASCAR));
+        exec("delete from specimen where code = 'upstate1'");
+        exec("update taxon set status = 'synonym', current_valid_name = '" + MORPHO + "' where taxon_name = '" + STATE + "'");
+        org.calacademy.antweb.home.TaxonSetDb.updateTaxonSetTaxonNames(connection);
+        assertEquals("one kept entry, under the valid name", MORPHO, kept(MADAGASCAR));
+        db.generateGeolocaleTaxaFromSpecimens();
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("the curator's entry stands under the valid name", "speciesListTool", source(MADAGASCAR, MORPHO));
+        assertNull("not under the old name", source(MADAGASCAR, STATE));
+    }
+
+    /** A valid name with a kept entry of its own keeps that one; a valid name AntWeb does not have moves nothing. */
+    public void testAKeptEntryMovesOnlyToANameThatExistsAndOverwritesNone() throws Exception {
+        exec("insert into geolocale_taxon_kept (geolocale_id, taxon_name, source) values (" + MADAGASCAR + ", '" + STATE + "', 'curator'), ("
+            + MADAGASCAR + ", '" + MORPHO + "', 'speciesListTool'), (" + ATSINANANA + ", '" + STATE + "', 'curator')");
+        exec("update taxon set status = 'synonym', current_valid_name = 'myrmicinaepheidole nowhere' where taxon_name = '" + STATE + "'");
+        assertEquals("the valid name is not in AntWeb", 0, org.calacademy.antweb.home.CuratorEntryKept.followNames(connection));
+        assertEquals(STATE, kept(ATSINANANA));
+        exec("update taxon set current_valid_name = '" + MORPHO + "' where taxon_name = '" + STATE + "'");
+        assertEquals(2, org.calacademy.antweb.home.CuratorEntryKept.followNames(connection));
+        assertEquals(MORPHO, kept(MADAGASCAR));
+        assertEquals(MORPHO, kept(ATSINANANA));
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select source from geolocale_taxon_kept where geolocale_id = " + MADAGASCAR)) {
+            assertTrue(r.next());
+            assertEquals("its own entry stays as it was", "speciesListTool", r.getString(1));
+        }
+        assertEquals("nothing more to move", 0, org.calacademy.antweb.home.CuratorEntryKept.followNames(connection));
+    }
+
+    /** The names kept for a place, comma separated. */
+    private String kept(int place) throws Exception {
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select group_concat(taxon_name order by taxon_name) from geolocale_taxon_kept"
+                + " where geolocale_id = " + place)) {
+            return r.next() ? r.getString(1) : null;
+        }
+    }
+
+    /**
+     * D-758: a row above a province that comes back because of something else says what that is. The province's entry
+     * is removed, AntCat gives the country: the lists above the country have the name from AntCat, not from a curator.
+     */
+    public void testARowKeptForAnotherSourceTakesThatSource() throws Exception {
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        assertEquals("proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
+        exec("update geolocale_taxon set source = 'antcat', insert_method = 'insertItem' where geolocale_id = " + MADAGASCAR + " and taxon_name = '" + MORPHO + "'");
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
+        db.generateGeolocaleTaxaFromSpecimens();
+        assertEquals("country", "antcat", source(MADAGASCAR, MORPHO));
+        assertEquals("subregion", "proxyantcat", source(INDIAN_OCEAN, MORPHO));
+        assertEquals("region", "proxyantcat", source(AFRICA, MORPHO));
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select count(*) from geolocale_taxon where insert_method = 'stateEntryUp' and taxon_name = '" + MORPHO + "'")) {
+            assertTrue(r.next());
+            assertEquals("no row still says a province's entry put it there", 0, r.getInt(1));
+        }
+    }
+
     public void testEveryNameOfABioregionIsOnTheGlobalList() throws Exception {
         exec("insert into bioregion_taxon (bioregion_name, taxon_name) values ('Malagasy', '" + STATE + "'), ('Malagasy', '" + MORPHO + "')");
         new ProjTaxonDb(connection).rebuildAllAntwebList();
