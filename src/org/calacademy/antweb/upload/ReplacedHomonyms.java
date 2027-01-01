@@ -109,7 +109,7 @@ public class ReplacedHomonyms {
     /** The author and year as plain text: the export's cell can hold markup. */
     public static String plain(String authorDate) {
         if (authorDate == null) return "";
-        return TAGS.matcher(authorDate).replaceAll("").replace("&amp;", "&").trim();
+        return TAGS.matcher(authorDate).replaceAll("").replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"").trim();
     }
 
     public static String antcatUrl(int antcatId) {
@@ -138,17 +138,20 @@ public class ReplacedHomonyms {
 
     /**
      * For a name AntWeb has no page for: "X (author) is a homonym, replaced by Y." with the link to Y (currentLink: the
-     * finished link, HTML; null when AntWeb has no page for the current name) and to the homonym in AntCat.
+     * finished link, HTML; null when AntWeb has no page for the current name: then Y is plain text) and to the homonym in AntCat.
      */
     public static String notFoundHtml(Row row, String currentLink) {
         if (row == null || row.name == null) return "";
         String html = named(row) + " is a homonym";
+        // The current name is said also when AntWeb has no page for it (D-NAM-11): then as text, without a link.
         if (currentLink != null) html += ", replaced by " + currentLink;
+        else if (row.currentName != null && !row.currentName.trim().isEmpty()) html += ", replaced by <i>" + Html.esc(row.currentName.trim()) + "</i>";
         html += ".";
         if (row.antcatId > 0) {
             html += " Its history is in <a href=\"" + antcatUrl(row.antcatId) + "\" target=\"_blank\" rel=\"noopener\">AntCat</a>.";
         }
-        return "<p class=\"replaced_homonym\">" + html + "</p>";
+        // A span, not a paragraph: the not-found page puts its sentence inside a paragraph of its own.
+        return "<span class=\"replaced_homonym\" style=\"display:block\">" + html + "</span>";
     }
 
     // ------------------------------------------------------------------------------------------------ the import
@@ -183,6 +186,10 @@ public class ReplacedHomonyms {
          */
         public String store(Connection connection) throws SQLException {
             if (rows.isEmpty()) return "replaced homonyms: none read, table left as it is";
+            boolean inTransaction = !connection.getAutoCommit();
+            // A CREATE TABLE commits the open transaction: inside the import's transaction a missing table is not
+            // created (the site creates it at its next start); the rows are stored by the import after that.
+            if (inTransaction && !tableExists(connection)) return "replaced homonyms: table " + TABLE + " is missing, nothing stored (it is created when the site starts)";
             ensureSchema(connection);
             // All or nothing: a failed insert must not leave the table empty (every page would lose its line until the
             // next import). Inside the import's transaction: a savepoint; with autocommit: a transaction of its own.
@@ -191,9 +198,9 @@ public class ReplacedHomonyms {
             if (autoCommit) connection.setAutoCommit(false); else savepoint = connection.setSavepoint("replaced_homonym");
             try {
                 int history = write(connection);
-                if (autoCommit) connection.commit();
+                if (autoCommit) connection.commit(); else connection.releaseSavepoint(savepoint);
                 return "replaced homonyms: " + rows.size() + " stored, " + history + " with a status history of their own";
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 if (autoCommit) connection.rollback(); else connection.rollback(savepoint);
                 throw e;
             } finally {
@@ -231,15 +238,19 @@ public class ReplacedHomonyms {
         return text == null ? "" : text.length() <= max ? text : text.substring(0, max);
     }
 
-    /**
-     * Creates the table only when it is missing: a CREATE commits an open transaction, and the import runs in one. So
-     * LoginMgr calls it when the site starts; the call in store is only for a start that could not create it.
-     */
-    public static void ensureSchema(Connection connection) throws SQLException {
+    static boolean tableExists(Connection connection) throws SQLException {
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {
-            if (r.next()) return;
+            return r.next();
         }
+    }
+
+    /**
+     * Creates the table only when it is missing: a CREATE commits an open transaction, and the import runs in one. So
+     * LoginMgr calls it when the site starts; store creates it only outside a transaction.
+     */
+    public static void ensureSchema(Connection connection) throws SQLException {
+        if (tableExists(connection)) return;
         try (Statement s = connection.createStatement()) {
             s.executeUpdate("create table if not exists " + TABLE + " (antcat_id int not null, name varchar(128) not null,"
                 + " author_date varchar(100) not null default '', current_taxon_name varchar(128) not null,"

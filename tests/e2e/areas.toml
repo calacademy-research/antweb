@@ -100,7 +100,8 @@ tests = [
 # fails with "logs in but is listed in [parallel]" (antweb.post_login): remove it from the list.
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
-  "test_status_act.py",               # who gave an old name its present status (2026-12-30, D-757)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-764)
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # collections pages, adm1 reports and downloads, API doc, old recent edits address (2026-11-03)
   "test_imaging_progress.py",          # anonymous, read-only (2026-11-08)
   "test_geography_names_page.py",      # anonymous, read-only (2026-11-29)
@@ -357,7 +358,7 @@ paths = [
 ]
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
-  "test_status_act.py",               # who gave an old name its present status (2026-12-30, D-757)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-764)
   "test_specimen_upload_roundtrip.py",
   "test_upload_line_columns.py",       # the upload line of another group's specimen: AntWeb's columns only (2026-12-24)
   "test_taxonworks_type_label.py",
@@ -594,6 +595,7 @@ paths = [
   "docker/antweb/tomcat/conf/server.xml",
 ]
 tests = [
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_download_guards.py",          # added by #222
   "test_downloads_need_login.py",     # every download of specimen records needs a login (2026-12-23)
   "test_search_pages.py",             # search form, results by taxon, recent images, Places box (step 2)
@@ -827,7 +829,8 @@ paths = [
 ]
 tests = [
   "test_replaced_homonyms.py",        # a name that replaced a homonym says where its earlier history is (2026-12-30, D-756)
-  "test_status_act.py",               # who gave an old name its present status (2026-12-30, D-757)
+  "test_status_act.py",               # the treatment that supports an old name's status (2026-12-30, D-764)
+  "test_field_guide_rank.py",          # the field guide checks the rank it is asked for, as the list page does (2026-12-31)
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
   "test_map_counts.py",                # the numbers over a map and what each opens (2026-12-27)

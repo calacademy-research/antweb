@@ -170,7 +170,7 @@ public final class TaxonPages {
     }
 
     /**
-     * As above; statusActHtml: AntCat's phrase on who gave the name its present status (upload.StatusAct, safe HTML with
+     * As above; statusActHtml: AntCat's phrase, the published treatment that supports the name's current status (upload.StatusAct, safe HTML with
      * its links), "" or null when AntCat has none. The phrase stands in place of AntWeb's own sentence, so the status is
      * not said twice; the current valid name follows with its link (Brian Fisher, 30 Dec 2026).
      */

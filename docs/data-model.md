@@ -207,6 +207,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `museum_taxon` | [5](#museum_taxon) | in use |
 | `bioregion_taxon` | [5](#bioregion_taxon) | in use |
 | `geolocale_taxon_dispute` | [5](#geolocale_taxon_dispute) | in use |
+| `geolocale_taxon_kept` | [5](#geolocale_taxon_kept) | in use (2026-12-31) |
 | `proj_taxon_dispute` | [5](#proj_taxon_dispute) | in use |
 | `geolocale_taxon_log`, `geolocale_taxon_log_detail` | [5](#geolocale_taxon_log) | in use |
 | `proj_taxon_log`, `proj_taxon_log_detail` | [5](#proj_taxon_log) | in use |
@@ -437,7 +438,7 @@ site starts (`LoginMgr`, `ReplacedHomonyms.ensureSchema`); `db/upgrade/9.6.0/202
 
 ### `status_act`
 
-**Purpose.** Who gave a name its present status, AntCat's phrase (D-757, 2026-12-30): "Synonym of Iridomyrmex anceps
+**Purpose.** The published treatment that supports a name's current taxonomic status, AntCat's phrase (D-764, 2026-12-30): "Synonym of Iridomyrmex anceps
 (Roger, 1863) in Heterick & Shattuck, 2011: 40 PDF", with links to the reference and the PDF. Shown in the note at the
 top of the page of an old name, and under the type status of a type specimen of that name.
 
@@ -725,6 +726,33 @@ removed names collected in the place, marked "removed from the list by <curator>
 **Numbers.** Indirectly #20 to #26 (rows it removes are not counted).
 
 **Status.** In use.
+
+### `geolocale_taxon_kept`
+
+A curator's entry on the list of a place, kept when a specimen's or AntCat's row replaces its source (decision D-759;
+class `home.CuratorEntryKept`). `geolocale_taxon` has one row for a name on a place's list, with one source, and the
+rows from specimens are deleted and rebuilt by every daily update; without this table a curator's entry of a valid
+species went with its specimen.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `geolocale_id` | int | the place (key, with `taxon_name`) |
+| `taxon_name` | varchar(128), as in `taxon` | the name |
+| `source` | varchar(30) | the curator's source the row had: `curator`, `speciesList`, `speciesListTool`, `speciesListUpload` |
+| `created` | timestamp | when it was kept |
+
+Written by `GeolocaleTaxonDb` where it replaces a source (`insertItem`, `setTaxonSet`); a row goes when a curator
+removes the name from the place's list (`delete`). The daily rebuild of the place lists puts back every kept entry
+whose row is gone (`restoreKeptCuratorEntries`), before it adds the rows from specimens, for a name AntWeb still has
+that is not in dispute at the place. Created when the site starts (`LoginMgr`), never inside the daily update's
+transaction; record: `db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql`. No page reads it.
+
+In `geolocale_taxon`, `insert_method = 'stateEntryUp'` marks the rows that a curator's entry for a province added on
+its country and above (decision D-758), species rows and the genus and subfamily rows made with them. The daily
+rebuild takes those out that still have a passed-up curator source, makes them again from the province entries that
+are there, puts back the ones something else stands for (the name on a place below; for a genus or subfamily, a row
+under it), and records the rest in `list_removal_log` (job "daily update: the province entry behind this row was
+removed").
 
 ### `proj_taxon_dispute`
 

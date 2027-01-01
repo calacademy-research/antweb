@@ -527,14 +527,14 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 - **Shared rule:** `ReplacedHomonyms.hasStatusHistory` (`src/org/calacademy/antweb/upload/ReplacedHomonyms.java:60`).
 - **Test:** `junit:ReplacedHomonymsTest`.
 
-### D-NAM-12 Who gave an old name its present status
+### D-NAM-12 The published treatment behind an old name's current status
 
-- **Definition:** the note at the top of the page of a name that is not valid gives AntCat's phrase on who gave it its
-  present status, at most two papers with page and links ("Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick &
+- **Definition:** the note at the top of the page of a name that is not valid gives AntCat's phrase for the published
+  treatment that supports its current taxonomic status, at most two papers with page and links ("Synonym of Iridomyrmex anceps (Roger, 1863) in Heterick &
   Shattuck, 2011: 40 PDF"), then the current valid name with author and year. Without such a phrase (AntCat has no clear
   act) the note keeps AntWeb's sentence ("X is a synonym of Y."). A type specimen (its type status counts as a type)
   shows the phrase of the name in its type status under that status; nothing when that name is valid or has no phrase.
-- **Settled:** 2026-12-30 (D-757).
+- **Settled:** 2026-12-30 and 2026-12-31 (D-764, D-762).
 - **Shown:** the Overview, list and Images views of a taxon; the Overview, Images and Map views of a specimen. Not on a
   specimen's own note about its present name, and not in the hints of a search.
 - **Shared rule:** `StatusAct.clean` (`src/org/calacademy/antweb/upload/StatusAct.java:36`).

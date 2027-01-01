@@ -2918,7 +2918,7 @@ def test_old_name_page_says_so_and_links_the_current_name(desktop):
         assert note.count() == 1, "no note at the top of the page"
         text = note.inner_text()
         assert re.search(r"Iridomyrmex humilis( is (a|an|the) [a-z ]+ of|: .+ The current valid name is) Linepithema humile( \(?[^.]*\d{4}\)?)?\.", text), text
-        assert note.locator("a", has_text="Linepithema humile").count() == 1   # not the first link when AntCat names the paper (D-757)
+        assert note.locator("a", has_text="Linepithema humile").count() == 1   # not the first link when AntCat names the paper (D-764)
         assert "antcat.org/catalog/" in (note.locator("#name_note_antcat").get_attribute("href") or ""), "no link to AntCat"
         assert "Not a Valid Taxon Name" not in page.inner_text("body")
         assert _unexpected(page.errors) == [], page.errors

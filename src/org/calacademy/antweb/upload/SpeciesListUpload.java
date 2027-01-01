@@ -341,7 +341,7 @@ public class SpeciesListUpload extends AntwebUpload {
             int homonymCount = 0;
             // The names that replaced a homonym (2026-12-30): gathered from the rows of status homonym, stored after the loop.
             ReplacedHomonyms.Collector replacedHomonyms = new ReplacedHomonyms.Collector();
-            // Who gave a name its present status (AntCat's column "status act html", 2026-12-30): of every row, stored after the loop.
+            // The published treatment that supports a name's current status (AntCat's column "status act html", 2026-12-30): of every row, stored after the loop.
             StatusAct.Collector statusActs = new StatusAct.Collector();
             
             int countryHeader = -1;

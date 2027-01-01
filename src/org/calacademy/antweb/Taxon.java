@@ -680,7 +680,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
     public String getReplacedHomonymsHtml() { return replacedHomonymsHtml == null ? "" : replacedHomonymsHtml; }
     public void setReplacedHomonymsHtml(String html) { this.replacedHomonymsHtml = html; }
 
-    /** Who gave this name its present status, AntCat's phrase (upload.StatusAct), HTML; "" when AntCat has none. On a
+    /** The published treatment that supports this name's current status, AntCat's phrase (upload.StatusAct), HTML; "" when AntCat has none. On a
      *  specimen: of the name in its type status. */
     private String statusActHtml = "";
     public String getStatusActHtml() { return statusActHtml == null ? "" : statusActHtml; }

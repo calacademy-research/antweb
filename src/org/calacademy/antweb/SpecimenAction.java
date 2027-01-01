@@ -133,7 +133,7 @@ public final class SpecimenAction extends DescriptionAction {
 
                     // Name History section (SpecimenNameHistory): one indexed query; "" when there is none.
                     request.setAttribute("nameHistory", org.calacademy.antweb.upload.SpecimenNameHistory.html(connection, specimen));
-                    // Under the type status: who gave the name of the type its present status (2026-12-30).
+                    // Under the type status: the published treatment that supports the current status of the type's name (2026-12-30).
                     if (specimen.getIsType()) specimen.setStatusActHtml(org.calacademy.antweb.upload.StatusAct.of(connection, specimen.getTypeNameAntcatId()));
                     
                 } else {

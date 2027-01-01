@@ -1,4 +1,4 @@
-"""Who gave an old name its present status (Brian Fisher, 30 Dec 2026, D-757), on the running site. A visitor could not
+"""The published treatment that supports an old name's current status (Brian Fisher, 30 Dec 2026, D-764), on the running site. A visitor could not
 find who made Iridomyrmex bicknelli formosae a synonym of I. anceps: the paper stood only inside the collapsed history.
 AntCat's phrase now stands in the note at the top of the page, and under the type status of a type specimen. Anonymous
 and read-only. Needs one import of AntCat's names by this code (the table status_act is filled by the daily update)."""
@@ -27,14 +27,14 @@ def _note(page):
 
 
 @pytest.mark.parametrize("name,page_number", NAMES)
-def test_an_old_name_says_who_gave_it_its_status(name, page_number):
+def test_an_old_name_gives_the_treatment_behind_its_status(name, page_number):
     path = "/description.do?genus=iridomyrmex&" + name
     r = fetch(path)
     assert_ok(r, path)
     note = _note(r.text)
     assert note, "no note at the top of " + path
     act = re.search(r'<span id="name_note_act">(.*?)</span>', note, re.S)
-    assert act, "the note does not say who: " + _text(note)
+    assert act, "the note does not name the treatment: " + _text(note)
     assert re.search(r"Heterick & Shattuck, 2011 ?: " + page_number + r"\b", _text(act.group(1))), _text(act.group(1))
     assert re.search(r'href="https?://(www\.)?antcat\.org/references/\d+', act.group(1)), "no link to the reference"
 
@@ -64,3 +64,14 @@ def test_a_type_specimen_says_it_under_its_type_status():
     assert line, "nothing under the type status of FOCOL0176"
     assert "Synonym of Iridomyrmex anceps" in _text(line.group(1)), _text(line.group(1))
     assert r.text.index('id="type_badge"') < line.start()
+
+
+def test_an_interrupted_synonymy_names_two_papers():
+    """Strumigenys eggersi cubaensis was revived and made a synonym again: the agreed two-reference rule (Brian's example, 31 Dec 2026)."""
+    path = "/description.do?genus=strumigenys&species=eggersi&subspecies=cubaensis&rank=subspecies"
+    r = fetch(path)
+    assert_ok(r, path)
+    act = re.search(r'<span id="name_note_act">(.*?)</span>', _note(r.text) or "", re.S)
+    assert act, "the note does not name the treatment: " + _text(_note(r.text) or "")
+    papers = set(re.findall(r'antcat\.org/references/(\d+)', act.group(1)))
+    assert len(papers) == 2, _text(act.group(1))

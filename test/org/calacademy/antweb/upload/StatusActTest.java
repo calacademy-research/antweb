@@ -6,7 +6,7 @@ import org.calacademy.antweb.TaxonPages;
 import org.calacademy.antweb.upload.StatusAct;
 
 /**
- * Who gave a name its present status (Brian Fisher, 30 Dec 2026): AntCat's phrase from the export, on the page of the
+ * The published treatment that supports a name's current status (Brian Fisher, 30 Dec 2026): AntCat's phrase from the export, on the page of the
  * old name and under the type status of a specimen. No database, no server settings.
  */
 public class StatusActTest extends TestCase {

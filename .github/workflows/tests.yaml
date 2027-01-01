@@ -120,6 +120,8 @@ jobs:
         run: python3 tests/unit/test_place_images_fourth_map.py
       - name: The field guide of a search has options, Names, Only species with images, Caste (tests/unit/test_field_guide_options.py)
         run: python3 tests/unit/test_field_guide_options.py
+      - name: The field guide checks the rank it is asked for, as the list page does (tests/unit/test_field_guide_rank.py)
+        run: python3 tests/unit/test_field_guide_rank.py
       - name: Compare images and View images take images from all of AntWeb or the search only (tests/unit/test_images_from_all_antweb.py)
         run: python3 tests/unit/test_images_from_all_antweb.py
       - name: View images shows one specimen per species on request, and from a place page (tests/unit/test_view_images_one_per_species.py)
@@ -1095,7 +1097,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/BrowseActionRankTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.BrowseActionRankTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (4 tests)" /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # SpecimenBatchTest (2026-12-07): the code lists of the species page queries and what a specimen makes of its image rows
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/SpecimenBatchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenBatchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -1467,11 +1469,13 @@ jobs:
             grep -q "^OK (6 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
-      - name: Who gave an old name its status, looked up while the connection is open (tests/unit/test_status_act.py)
+      - name: The treatment behind an old name's status, looked up while the connection is open (tests/unit/test_status_act.py)
         run: python3 tests/unit/test_status_act.py
 
       - name: Tables of the AntCat import are created at start-up (tests/unit/test_import_tables_at_start.py)
         run: python3 tests/unit/test_import_tables_at_start.py
+      - name: A curator's entry is kept beside a specimen; its table is created at start-up (tests/unit/test_curator_entry_kept.py)
+        run: python3 tests/unit/test_curator_entry_kept.py
 
       - name: Staging test accounts tool (tests/unit/test_staging_accounts.py)
         run: python3 tests/unit/test_staging_accounts.py
@@ -2211,6 +2215,12 @@ jobs:
           # update's code equal the numbers of AdvancedSearch for that place; a subregion counts its countries by the
           # same rule; a project only loses its red-flagged specimens; Species, Genera and Subfamilies still come from
           # the list; all places at once (the count check) give the one-place numbers.
+          # UpwardListsDbTest (2026-12-31, D-749): a specimen of a state is on the lists of its country, subregion and
+          # region; a curator's entry for a country goes up and is still there after two daily rebuilds; every name of a
+          # bioregion's list is on the AntWeb-wide list. A curator's entry for a state goes up too, and a curator's entry is kept beside a specimen (D-758, D-759).
+          # RedFlagAloneDbTest (2026-12-30, D-754): after the daily rebuild of the country lists a name with only a
+          # red-flagged specimen is not on the list, one with an eligible specimen too is, a curator's entry and an AntCat
+          # record stand beside a red-flagged specimen; the same for the statements of bioregion and museum lists.
           # ImagedSpeciesAgreeDbTest (2026-12-23, last: it adds columns to the fixture's tables): the chooser of Compare
           # images, View images of all specimens and the Species list count the same species with images and the same
           # imaged specimens of each name, with images from this search and from all of AntWeb.
@@ -2288,8 +2298,10 @@ jobs:
               /t/org/calacademy/antweb/TypeStatusTest.java \
               /t/org/calacademy/antweb/TypeStatusDbTest.java \
               /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
-              /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 MapMarksDbTest:4 TypeStatusDbTest:5 util.CountCheckTest:10 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.GroupMapsDbTest:3 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:21 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 util.FeedbackReportDbTest:6 upload.CheckedDatesDbTest:6 search.ImagedSpeciesAgreeDbTest:13 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:8 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:8 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:18; do
+              /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java \
+              /t/org/calacademy/antweb/home/RedFlagAloneDbTest.java \
+              /t/org/calacademy/antweb/home/UpwardListsDbTest.java
+            for t in upload.SpecimenNameUpdateDbTest:17 MapMarksDbTest:4 TypeStatusDbTest:5 util.CountCheckTest:10 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.GroupMapsDbTest:3 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:21 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 util.FeedbackReportDbTest:6 upload.CheckedDatesDbTest:6 search.ImagedSpeciesAgreeDbTest:13 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:8 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:8 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 home.RedFlagAloneDbTest:3 home.UpwardListsDbTest:15 upload.SpellingHistoryDbTest:18; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
