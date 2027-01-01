@@ -138,7 +138,7 @@ def test_the_field_guide_of_a_list_has_its_names(choice, label, mu01):
         assert listed - subspecies <= entries <= listed, (entries, in_header.group(0), subspecies)
 
 
-@pytest.mark.parametrize("params", ("project=madants", "museumCode=BPPC"))
+@pytest.mark.parametrize("params", ("project=introducedants", "museumCode=BPPC"))   # madants is an old name, of no project
 def test_the_field_guide_of_a_project_and_a_museum_says_its_names(params):
     assert re.search(r'<p id="fg_names"[^>]*>Names: \w', _get("/fieldGuide.do?" + params + "&rank=subfamily"))
 
