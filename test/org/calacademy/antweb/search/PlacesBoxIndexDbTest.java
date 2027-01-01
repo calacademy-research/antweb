@@ -54,6 +54,26 @@ public class PlacesBoxIndexDbTest extends TestCase {
 
     private void exec(String sql) throws Exception { NumbersTestDb.exec(connection, sql); }
 
+    /** The record of what was run on the servers (Blocks 50 and 51, 31 Dec 2026): the index comes from this file. */
+    static final String RECORD = "db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql";
+
+    /** Runs the statements of the record file on the test table, as they were run on staging and production. */
+    private void applyTheRecord() throws Exception {
+        java.nio.file.Path file = java.nio.file.Paths.get(System.getProperty("antweb.root", System.getenv().getOrDefault("ANTWEB_ROOT", ".")), RECORD);
+        assertTrue("the record file " + file.toAbsolutePath(), java.nio.file.Files.isRegularFile(file));
+        StringBuilder sql = new StringBuilder();
+        for (String line : java.nio.file.Files.readAllLines(file)) {
+            if (!line.trim().startsWith("--")) sql.append(line).append('\n');
+        }
+        int run = 0;
+        for (String statement : sql.toString().split(";")) {
+            if (statement.trim().isEmpty()) continue;
+            exec(statement.trim());
+            ++run;
+        }
+        assertTrue("the record holds the statement that adds the index", run >= 1 && sql.toString().contains("add index adm1_idx (adm1)"));
+    }
+
     private void analyze() throws Exception {   // it answers with rows
         try (java.sql.Statement s = connection.createStatement()) { s.execute("analyze table specimen"); }
     }
@@ -79,7 +99,7 @@ public class PlacesBoxIndexDbTest extends TestCase {
     }
 
     public void testWithTheIndexOnAdm1TheFourIndexesAnswer() throws Exception {
-        exec("alter table specimen add index adm1_idx (adm1)");
+        applyTheRecord();
         analyze();
         String[] plan = plan();
         // not the exact shape of the plan, which is the optimizer's choice: no full read, and the new index is used
