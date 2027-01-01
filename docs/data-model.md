@@ -348,6 +348,15 @@ walked every ant specimen per state, 4 hours). Production's indexes: `PRIMARY` (
 (ALGORITHM=INPLACE, LOCK=NONE; production at a quiet time; rollback in the file). Until then those reads scan the table.
 Test: `home.PlaceViewTotalDbTest` (EXPLAIN on the test database: the adm1 and country queries can use `country_adm1_idx`).
 
+**The box of place names of Advanced Search** (2026-12-31, decision D-763) searches a name in four columns at once:
+`country`, `island_country`, `adm1`, `adm2` (`AdvancedSearch.placesCondition`). MySQL answers that from indexes only
+when each column starts an index; `adm1` did not (it is the second column of `country_adm1_idx`), so every query of
+such a search read the whole table (1.7 s each on production, 29 s for one View images page). `adm1_idx` (`adm1`)
+was added online on staging and production on 2026-12-31; record and rollback:
+`db/upgrade/9.6.0/2026-12-31-specimen-adm1-index.sql`. Test: `search.PlacesBoxIndexDbTest` (without the index the
+plan is a full read, with it an index merge of the four indexes). A new condition that joins several place columns
+with OR needs an index that starts with each of them.
+
 **Status.** In use.
 
 ### `taxon`
