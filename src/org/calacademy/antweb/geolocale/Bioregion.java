@@ -202,15 +202,6 @@ public class Bioregion extends LocalityOverview implements Countable {
     public void setCountries(ArrayList<String> countries) {
       this.countries = countries;
     }     
-
-    /** Of getCountries, the places whose own page is not live (D-761): shown as plain text, without a link. */
-    private Set<String> countriesWithoutPage = new HashSet<>();
-    public Set<String> getCountriesWithoutPage() {
-      return countriesWithoutPage;
-    }
-    public void setCountriesWithoutPage(Set<String> names) {
-      this.countriesWithoutPage = names == null ? new HashSet<>() : names;
-    }
     
     public Hashtable<String, String> getDescription() {
         if (description == null) description = new Hashtable<>();
@@ -424,19 +415,13 @@ public class Bioregion extends LocalityOverview implements Countable {
         return changeViewOptions;
     }
 
-    /** The heading of a bioregion's list of places (Brian Fisher, 31 Dec 2026, D-761). */
-    public static final String COUNTRIES_HEADING = "Countries and territories";
-
     public String getChildrenListDisplay(String validOrLive, String overviewOrList, String rank) {
       String display = "";
       int i = 0;
       for (String country : getCountries()) {
         ++i;
-        if (i == 1) display = "<br><b>" + COUNTRIES_HEADING + ":</b> ";
+        if (i == 1) display = "<br><b>Countries:</b> ";
         if (i > 1) display += ", ";
-        // every valid country and territory of the bioregion; one without a published page is named without a link (D-761)
-        if (getCountriesWithoutPage().contains(country)) display += "<span class=\"place-without-page\">" + Html.esc(country) + "</span>";
-        else
           display += "<a href='" + Html.escAttr(AntwebProps.getDomainApp() + "/country.do?name=" + HttpUtil.encode(country)) + "'>" + Html.esc(country) + "</a>";
       }
       //display += "</b>";

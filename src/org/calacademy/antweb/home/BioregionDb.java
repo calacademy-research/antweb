@@ -111,7 +111,7 @@ public class BioregionDb extends AntwebDb {
                   ArrayList<Project> projects = projectDb.getProjects(bioregion.getProjectName());      
                   bioregion.setProjects(projects);
                   
-                  fillCountries(bioregion);
+                  bioregion.setCountries(getCountryNames(bioregion.getName()));
                 }
 
 		 	    bioregion.setSubfamilyCount(rset.getInt("subfamily_count"));
@@ -168,35 +168,30 @@ public class BioregionDb extends AntwebDb {
         return bioregionNames;
     }
 
-    /**
-     * The places of a bioregion: every valid country and territory, whether or not its own page is live (Brian Fisher,
-     * 31 Dec 2026, D-761: "Whether a page has been published is an administrative decision. It should have no bearing
-     * on the geographic composition of a bioregion"). One query fills the names and which of them have no published
-     * page (named without a link), so the two cannot disagree. The chart and the counts take the same places.
-     */
-    public void fillCountries(Bioregion bioregion) throws SQLException {
-        ArrayList<String> names = new ArrayList<>();
-        HashSet<String> withoutPage = new HashSet<>();
-        String theQuery = "select name, is_live from geolocale where georank = 'country' and is_valid = 1"
-            + " and bioregion = " + DBUtil.sqlLiteral(bioregion.getName()) + " order by name";
+    public ArrayList<String> getCountryNames(String bioregionName) throws SQLException {
+        ArrayList<String> countryNames = new ArrayList<>();
         Statement stmt = null;
         ResultSet rset = null;
         try {
-            stmt = DBUtil.getStatement(getConnection(), "BioregionDb.fillCountries()");
+            String theQuery = "select name from geolocale" 
+              + " where georank = 'country' and is_valid = 1 and is_live = 1"
+              + " and bioregion = '" + bioregionName + "' order by name";
+
+            stmt = DBUtil.getStatement(getConnection(), "BioregionDb.getCountryNames()");
             rset = stmt.executeQuery(theQuery);
+
             while (rset.next()) {
                 String name = rset.getString("name");
-                names.add(name);
-                if (rset.getInt("is_live") != 1) withoutPage.add(name);
+                //String description = rset.getString("description");
+                countryNames.add(name);
             }
         } catch (SQLException e) {
-            s_log.warn("fillCountries() e:" + e);
+            s_log.warn("getCountryNames() e:" + e);
             throw e;
         } finally {
-            DBUtil.close(stmt, rset, "BioregionDb.fillCountries()");
+            DBUtil.close(stmt, rset, "BioregionDb.getCountryNames()");        
         }
-        bioregion.setCountries(names);
-        bioregion.setCountriesWithoutPage(withoutPage);
+        return countryNames;
     }
 
     
