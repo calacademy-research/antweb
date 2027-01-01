@@ -2,6 +2,7 @@
 page of Eburopone said 17 species imaged, the two tools opened from it 32. Anonymous and read-only."""
 import html as _html
 import re
+import time
 
 import pytest
 
@@ -147,6 +148,30 @@ def test_view_images_from_the_overview_of_a_place_keeps_the_taxa_of_its_list():
     lines = [re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', _get(_tool(_get(path), "place_view_images")), re.S).group(1)
              for path in ("/country.do?name=Reunion", "/taxonomicPage.do?rank=species&countryName=Reunion")]
     assert lines[0] == lines[1] and "Curated" in lines[0], lines
+
+
+def test_a_search_that_leaves_the_list_says_so():
+    """D-SYS-1: a genus more, or a view without the list yet, is a specimen search and is called one."""
+    href = _tool(_get("/taxonomicPage.do?rank=species&countryName=Reunion"), "place_view_images")
+    left = r'<p id="list_left"[^>]*>This is a specimen search, not the list of names of '
+    assert 'id="list_left"' not in _get(href)
+    for other in (href + "&genusSearchType=equals&genus=plagiolepis", href.replace("output=viewImages", "output=list")):
+        assert re.search(left, _get(other)), other
+
+
+@pytest.mark.parametrize("params", ("museumCode=CASC", "bioregionName=Malagasy", "countryName=Madagascar"))
+def test_view_images_of_a_large_list_answers_in_time(params, record_property):
+    """Its queries hold every name of the list (D-747). Cloudflare gives up after 100 seconds."""
+    page = _get("/taxonomicPage.do?rank=genus&" + params)
+    href = _tool(page, "place_view_images")
+    assert "inventory=" in href, href
+    begin = time.time()
+    text = _get(href)
+    seconds = time.time() - begin
+    record_property("seconds", round(seconds, 1))
+    print("View images of the list, %s: %.1f s" % (params, seconds))
+    assert 'id="listed_line"' in text
+    assert seconds < 30, (params, round(seconds, 1))
 
 
 def test_edit_search_says_that_the_list_is_left():

@@ -58,6 +58,13 @@ def test_edit_search_says_that_the_list_is_left():
     assert "#af_kept_note, #af_list_note" in form   # Clear form takes it away
 
 
+def test_a_result_that_leaves_the_list_says_so():
+    """Second review of #572: an address with inventory= that shows a specimen search said nothing of it."""
+    summary = read("web", "search", "searchSummary.jsp")   # on every result view
+    assert "Inventory.leftLine(request.getParameterMap())" in summary
+    assert re.search(r'<p id="list_left"[^>]*><%= org\.calacademy\.antweb\.util\.Html\.esc\(ssLeft\) %></p>', summary)
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

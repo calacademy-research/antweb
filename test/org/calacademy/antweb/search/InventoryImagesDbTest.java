@@ -249,6 +249,12 @@ public class InventoryImagesDbTest extends TestCase {
         assertFalse(ResultCounts.listed(compare).contains("left out"));
     }
 
+    private static String left(String... keysAndValues) {
+        Map<String, String[]> params = new java.util.HashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) params.put(keysAndValues[i], new String[] {keysAndValues[i + 1]});
+        return Inventory.leftLine(params);
+    }
+
     private static Inventory of(String... keysAndValues) {
         Map<String, String[]> params = new java.util.HashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) params.put(keysAndValues[i], new String[] {keysAndValues[i + 1]});
@@ -280,6 +286,18 @@ public class InventoryImagesDbTest extends TestCase {
             assertNull("only the red-flagged specimens", of("inventory", list, "country", "Reunion", "redFlagOption", "only"));
             for (String none : new String[] {"", "geolocale", "geolocale:", "geolocale:x", "geolocale:5", ":5", "elsewhere:5"}) assertNull(none, of("inventory", none, "country", "Reunion"));
             assertNull(of("country", "Reunion"));
+            // the empty values of the classic form's fields are no criteria; "none" of coordinates and subspecies is one
+            assertNotNull(of("inventory", list, "country", "Reunion", "types", "off", "isIgnoreInsufficientCriteria", "false", "statusSet", "all"));
+            assertNull(of("inventory", list, "country", "Reunion", "coordinates", "none"));
+            // an address that names a list and shows a search says so (D-SYS-1): a criterion more, a view that has no list
+            // yet, a list that is not known or not loaded
+            assertNull(left("country", "Reunion", "output", "viewImages"));
+            for (String view : new String[] {"viewImages", "compareImages"}) assertNull(view, left("inventory", list, "country", "Reunion", "output", view));
+            String said = "This is a specimen search, not the list of names of Reunion: it has the taxa of the specimens found.";
+            assertEquals(said, left("inventory", list, "country", "Reunion", "output", "viewImages", "genus", "plagiolepis"));
+            for (String view : new String[] {"list", "mapSpecimen", "fieldGuide", ""}) assertEquals(view, said, left("inventory", list, "country", "Reunion", "output", view));
+            assertEquals("This is a specimen search: the list of names in this address was not found. It has the taxa of the specimens found.",
+                left("inventory", "geolocale:5", "country", "Reunion", "output", "viewImages"));
             // Edit search: the form names the list that is left (D-SYS-1); a value that is no list has no name
             assertEquals("Reunion", Inventory.listName(list));
             for (String none : new String[] {null, "", "geolocale:5", "<b>"}) assertNull(Inventory.listName(none));
