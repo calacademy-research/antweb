@@ -796,21 +796,27 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
      * when something else stands for it, namely the same name on the list of a place below (a country's own entry
      * under a subregion's row) or, for a genus, subfamily or family row, a row of the list under it. The others are
      * gone, and recorded in list_removal_log. Lowest rank first, so a genus finds its species, and within a rank the
-     * country before its subregion and region, so a row above finds the one below. Returns {put back, gone}.
+     * country before its subregion and region, so a row above finds the one below. A row that stands for a curator's
+     * entry (own or passed up) comes back as it was; one that stands for something else, such as AntCat, comes back
+     * with that source, as insert would have written it, so no list names a curator who is not there.
+     * Returns {put back, gone}.
      */
     public int[] restoreSupportedPassedUpRows(java.util.List<String[]> before) throws SQLException {
         int back = 0;
         java.util.List<ListRemovalLog.Entry> gone = new ArrayList<>();
         String[] order = {"subspecies", "species", "genus", "subfamily", "family"};
+        // of several rows a row can stand for, a curator's (own or passed up) before the others
+        String curatorsFirst = " order by gt.source in ('curator', 'speciesList', 'speciesListTool', 'speciesListUpload', 'proxycurator',"
+            + " 'proxyspeciesList', 'proxyspeciesListTool', 'proxyspeciesListUpload') desc, gt.source limit 1";
         try (PreparedStatement there = getConnection().prepareStatement("select 1 from geolocale_taxon where geolocale_id = ? and taxon_name = ?");
-             PreparedStatement below = getConnection().prepareStatement("select 1 from geolocale p join geolocale c on c.parent = p.name and c.is_valid = 1"
+             PreparedStatement below = getConnection().prepareStatement("select gt.source from geolocale p join geolocale c on c.parent = p.name and c.is_valid = 1"
                  + " and ((p.georank = 'country' and c.georank = 'adm1') or (p.georank = 'subregion' and c.georank = 'country')"
                  + " or (p.georank = 'region' and c.georank in ('subregion', 'country')))"
-                 + " join geolocale_taxon gt on gt.geolocale_id = c.id and gt.taxon_name = ? where p.id = ? limit 1");
-             PreparedStatement under = getConnection().prepareStatement("select 1 from geolocale_taxon gt join taxon t on t.taxon_name = gt.taxon_name"
-                 + " where gt.geolocale_id = ? and t.parent_taxon_name = ? and t.taxon_name <> ? limit 1");
+                 + " join geolocale_taxon gt on gt.geolocale_id = c.id and gt.taxon_name = ? where p.id = ?" + curatorsFirst);
+             PreparedStatement under = getConnection().prepareStatement("select gt.source from geolocale_taxon gt join taxon t on t.taxon_name = gt.taxon_name"
+                 + " where gt.geolocale_id = ? and t.parent_taxon_name = ? and t.taxon_name <> ?" + curatorsFirst);
              PreparedStatement put = getConnection().prepareStatement("insert into geolocale_taxon (geolocale_id, taxon_name, insert_method, source)"
-                 + " values (?, ?, '" + STATE_ENTRY_UP + "', ?)")) {
+                 + " values (?, ?, ?, ?)")) {
             String[] levels = {"country", "subregion", "region"};
             for (String rank : order) {
               for (String level : levels) {
@@ -824,21 +830,27 @@ String query = "select taxon_name, gt.geolocale_id id, g.name, g.bioregion biore
                     there.setString(2, row[1]);
                     try (ResultSet r = there.executeQuery()) { if (r.next()) continue; }   // made again from a state's entry
                     boolean supported = false;
+                    String standsFor = null;
                     boolean speciesRow = "species".equals(rowRank) || "subspecies".equals(rowRank);
                     if (speciesRow) {   // the same name on the list of a place below
                         below.setString(1, row[1]);
                         below.setInt(2, place);
-                        try (ResultSet r = below.executeQuery()) { supported = r.next(); }
+                        try (ResultSet r = below.executeQuery()) { if (supported = r.next()) standsFor = r.getString(1); }
                     } else {            // a genus, subfamily or family row: a row of this list under it
                         under.setInt(1, place);
                         under.setString(2, row[1]);
                         under.setString(3, row[1]);
-                        try (ResultSet r = under.executeQuery()) { supported = r.next(); }
+                        try (ResultSet r = under.executeQuery()) { if (supported = r.next()) standsFor = r.getString(1); }
                     }
                     if (supported) {
                         put.setInt(1, place);
                         put.setString(2, row[1]);
-                        put.setString(3, row[2]);
+                        // A specimen's source is not taken over: the next daily update deletes every row with it, and only a
+                        // row marked stateEntryUp is looked at again, so the name could drop out a day later.
+                        boolean asItWas = standsFor == null || standsFor.contains(Source.SPECIMEN) || CuratorEntryKept.isCuratorsOwn(standsFor)
+                            || isPassedUpCuratorSource(standsFor);
+                        put.setString(3, asItWas ? STATE_ENTRY_UP : "insertItem");
+                        put.setString(4, asItWas ? row[2] : standsFor.contains(TaxonSet.PROXY) ? standsFor : TaxonSet.PROXY + standsFor);
                         put.executeUpdate();
                         ++back;
                     } else {
@@ -1410,7 +1422,8 @@ select group_concat( distinct source) from geolocale_taxon order by source;
       } finally {
         DBUtil.close(stmt, null, "updateTaxonNames()");
       }
-      return c + " Geolocale Taxon Names updated to current valid Taxon Names.  ";
+      int kept = CuratorEntryKept.followNames(getConnection());   // the entries kept beside a specimen too (D-759)
+      return c + " Geolocale Taxon Names updated to current valid Taxon Names" + (kept > 0 ? " (kept curator's entries:" + kept + ")" : "") + ".  ";
     }
 
 // ---------------------------------------------------------------------------------------

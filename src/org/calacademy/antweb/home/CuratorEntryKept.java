@@ -24,6 +24,7 @@ import org.apache.commons.logging.LogFactory;
  * source replaced it (keep, called by GeolocaleTaxonDb where it changes a source). The daily update, after it has
  * deleted the rows from specimens and before it adds them again, puts back every kept entry whose row is gone
  * (GeolocaleTaxonDb.restoreKeptCuratorEntries). A curator who removes the name removes the kept entry too (forget).
+ * A name that becomes a synonym takes its kept entry along to the valid name (followNames).
  * What a list shows does not change while the specimen is there: the row still says "specimen".
  *
  * Only a curator's own entry is kept (curator, speciesList, speciesListTool, speciesListUpload), not a row that a
@@ -109,9 +110,27 @@ public final class CuratorEntryKept {
         }
     }
 
-    /** Not written yet: the test fails first. */
+    /**
+     * The kept entries of names that are now a synonym go on under the current valid name, as the rows of the lists do
+     * (GeolocaleTaxonDb.updateTaxonNames, which calls this; same condition). A kept entry the valid name already has in
+     * that place stays as it is. An entry whose valid name AntWeb does not have stays under the old name, so nothing is
+     * lost. Returns the number of entries moved.
+     */
     public static int followNames(Connection connection) throws SQLException {
-        return 0;
+        String renamed = " from " + TABLE + " k join taxon t on t.taxon_name = k.taxon_name"
+            + " join taxon v on v.taxon_name = t.current_valid_name"
+            + " where t.status != 'valid' and t.current_valid_name != t.taxon_name";
+        try (Statement s = connection.createStatement()) {
+            s.executeUpdate("insert ignore into " + TABLE + " (geolocale_id, taxon_name, source, created)"
+                + " select k.geolocale_id, v.taxon_name, k.source, k.created" + renamed);
+            int moved = s.executeUpdate("delete k" + renamed);
+            if (moved > 0) s_log.info("followNames() moved to the current valid name:" + moved);
+            return moved;
+        } catch (SQLException e) {
+            if (!tableMissing(e)) throw e;
+            s_log.warn("followNames() no table yet");
+            return 0;
+        }
     }
 
     /** One kept entry whose row is gone from the place's list. */

@@ -86,6 +86,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
   a specimen, a curator's entry or a literature record there; inventories add up upward (checked: Madagascar to Malagasy);
+  a province's curator entry goes up too (D-758) and a curator's entry is kept beside a specimen (D-759), both built in #569;
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (today View images and Field guide of a place open a specimen search, so a listed taxon
   without a local specimen drops out: Réunion, inventory 59 taxa, View images 58); the Names setting on every view of a search
@@ -95,7 +96,10 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
   images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
   view and every search view reads (D-746).
-- **Test:** no test yet; the first release of D-746 adds the comparison of taxon identities between an inventory and its views.
+- **Test:** lists adding up upward and the sources of an occurrence: `UpwardListsDbTest` (a specimen, a country's and a province's
+  curator entry, the kept entry, what a removal takes along) and `RedFlagAloneDbTest` (a red-flagged specimen alone), both in
+  `.github/workflows/tests.yaml`. The names of an inventory against those of its views:
+  `e2e:test_inventory_identity.py` (#565).
 
 ## 1. Numbers in general
 

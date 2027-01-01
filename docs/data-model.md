@@ -725,7 +725,8 @@ species went with its specimen.
 | `created` | timestamp | when it was kept |
 
 Written by `GeolocaleTaxonDb` where it replaces a source (`insertItem`, `setTaxonSet`); a row goes when a curator
-removes the name from the place's list (`delete`). The daily rebuild of the place lists puts back every kept entry
+removes the name from the place's list (`delete`), and moves to the valid name when its name becomes a synonym
+(`followNames`, called by `updateTaxonNames`). The daily rebuild of the place lists puts back every kept entry
 whose row is gone (`restoreKeptCuratorEntries`), before it adds the rows from specimens, for a name AntWeb still has
 that is not in dispute at the place. Created when the site starts (`LoginMgr`), never inside the daily update's
 transaction; record: `db/upgrade/9.6.0/2026-12-31-geolocale-taxon-kept.sql`. No page reads it.
