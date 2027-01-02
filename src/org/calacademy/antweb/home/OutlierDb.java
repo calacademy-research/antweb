@@ -189,8 +189,9 @@ public class OutlierDb {
     public static final String INTRODUCED_LIST = "introducedants";
 
     /** SQL: the species (alias t) is not on that list. A species on it is not judged anywhere. */
+    // a subspecies of a listed species is left out with it: the first two words of its name are the species' name
     static final String NOT_ON_THE_INTRODUCED_LIST = "not exists (select 1 from proj_taxon il where il.project_name = '" + INTRODUCED_LIST
-        + "' and il.taxon_name = t.taxon_name)";
+        + "' and il.taxon_name in (t.taxon_name, substring_index(t.taxon_name, ' ', 2)))";
 
     /** Every specimen of those names that is an ant and not red-flagged, a species after the other. */
     static final String SPECIMENS_SQL = "select s.taxon_name, s.code, s.decimal_latitude, s.decimal_longitude, s.country, s.bioregion,"

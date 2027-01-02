@@ -207,6 +207,7 @@ Select All
 <style>@media (max-width: 760px) { #tt_count_row { flex-wrap:nowrap; align-items:flex-start; } #tt_count_row .result_count_end { flex:0 0 auto; white-space:nowrap; } }</style>
 <div id="tt_count_row" class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimenCount %>"><%= Html.esc(ttCountLine) %></p>
+<%@ include file="/search/namesSwitch.jsp" %>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
 <%      if (ttLines != null && !ttLines.second().isEmpty()) {

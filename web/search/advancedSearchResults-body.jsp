@@ -237,6 +237,7 @@ if (size < 1) { %>
 <div id="search_count_row" class="result_count_row">
   <%-- the numbers of the line for scripts and tests: data-showing is the old wording ("Showing 1–200 of 463") --%>
   <p id="result_count" class="result_count" data-showing="<%= Html.escAttr(showingText) %>" data-first="<%= countFirst %>" data-last="<%= countLast %>" data-total="<%= countTotal %>" data-imaged="<%= imagedSpecimenCount %>"><%= Html.esc(countLine).replace("\u2013", "&ndash;") %></p>
+<%@ include file="/search/namesSwitch.jsp" %>
   <div class="result_count_end">
 <%@ include file="/search/searchPager.jsp" %>
   </div>

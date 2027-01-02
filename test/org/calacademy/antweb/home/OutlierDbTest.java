@@ -289,4 +289,17 @@ public class OutlierDbTest extends TestCase {
         assertEquals(OutlierRules.FAR, found.get("mexfar").reason);
         assertTrue(found.get("mexfar").nearestCode.startsWith("mex"));
     }
+    /** A subspecies of a species on the Introduced ants list is left out with it (review of #577). */
+    public void testASubspeciesOfAListedSpeciesIsNotJudged() throws Exception {
+        String sub = OCC + " borealis";
+        exec(connection, "insert into taxon (taxon_name, taxarank, status, family, subfamily, fossil, current_valid_name) values ('" + sub
+            + "', 'subspecies', 'valid', 'formicidae', 'myrmicinae', 0, '" + sub + "')");
+        specimens("sub", 4, sub, 38.5, -121.7, "United States", "Nearctic", 1);
+        specimen("subfar", sub, 25.76, -80.68, "United States", "Nearctic", 1);
+        assertNotNull("judged while its species is not on the list", byCode(new OutlierDb(connection).compute()).get("subfar"));
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('introducedants', '" + OCC + "', 'curator')");
+        List<OutlierDb.Row> rows = new OutlierDb(connection).compute();
+        assertNull("the subspecies of a listed species", byCode(rows).get("subfar"));
+        assertNotNull("another species is judged as before", byCode(rows).get("solake"));
+    }
 }

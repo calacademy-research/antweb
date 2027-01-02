@@ -17,7 +17,9 @@ def read(*path):
 def test_the_words_are_those_of_the_lists():
     switch = read("web", "search", "namesSwitch.jsp")
     # D-738: the label says what the numbers count; a field guide counts every name of its choice.
-    assert 'Boolean.TRUE.equals(request.getAttribute("namesSwitchOfFieldGuide")) ? "Names" : "Names (taxa with images)"' in switch
+    # The Species list, Map and Specimens of a search count their species with or without images: "Names" too.
+    assert ('Boolean.TRUE.equals(request.getAttribute("namesSwitchOfFieldGuide")) || Boolean.TRUE.equals(request.getAttribute("namesSwitchPlain"))'
+            ' ? "Names" : "Names (taxa with images)"') in switch
     assert "StatusSet.choiceLabel(" in switch and "ListView.choiceTitle(" in switch and "getNamesCounts()" in switch
     assert switch.count("Html.escAttr(") >= 3, "the address of the request goes escaped into the links"
 
