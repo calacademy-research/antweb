@@ -1,0 +1,349 @@
+{
+ "label": "after",
+ "sha": "4cfdfcdf562c20d007ef133b0097bb15789cb344",
+ "aliases": [
+  "27b24f61d014ad079ce1f1148ff10912abec23a3"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "",
+ "changed_base": "f8fcc9c0f132051a9541f43ad78bcdcdf6eded26",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "WEB-INF/struts-config.xml",
+  "db/upgrade/9.6.0/2026-12-30-specimen-date-checked.sql",
+  "docs/catalog/actions.csv",
+  "docs/catalog/actions.md",
+  "docs/catalog/coverage-gaps.md",
+  "docs/data-model.md",
+  "docs/decisions.md",
+  "docs/flows/specimen-upload.md",
+  "docs/guides/curate-page.md",
+  "docs/numbers.md",
+  "src/org/calacademy/antweb/curate/DatesToCheckAction.java",
+  "src/org/calacademy/antweb/upload/AntwebUpload.java",
+  "src/org/calacademy/antweb/upload/CheckedDates.java",
+  "src/org/calacademy/antweb/upload/MessageMgr.java",
+  "src/org/calacademy/antweb/upload/UploadReportPage.java",
+  "test/org/calacademy/antweb/upload/CheckedDatesDbTest.java",
+  "test/org/calacademy/antweb/upload/CheckedDatesTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/expectations.json",
+  "tests/e2e/test_dates_to_check.py",
+  "tests/e2e/test_tool_pages_style.py",
+  "tests/unit/test_curate_links_alphabetical.py",
+  "web/curate/curate-body.jsp",
+  "web/curate/datesToCheck-body.jsp",
+  "web/curate/datesToCheck.jsp"
+ ],
+ "changed_pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced"
+ ],
+ "changed_pages_cut": [
+  "daily_update",
+  "not_found"
+ ],
+ "cap": 20,
+ "why": {
+  "home": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "genus": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "species": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "specimen": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "country": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_specimens": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_species": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_images": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_map": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_compare": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "search_field_guide": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "compare_codes": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "map_four_names": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "login": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "country_small": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "indet_specimens": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "indet_species": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "indet_images": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "subfamily": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "images": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "browse": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "adm1": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "bioregion": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "genus_list": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "species_list": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "museum": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "filters": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "classic_search": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "view_images_codes": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "big_map": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "big_picture": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "statistics": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "imaging": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "about": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "api": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "cite": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "endemic": [
+   "WEB-INF/struts-config.xml (every page)"
+  ],
+  "introduced": [
+   "WEB-INF/struts-config.xml (every page)"
+  ]
+ },
+ "unmapped": [
+  [
+   "web/curate/curate-body.jsp",
+   "used by /curate.do, of which no example page is listed"
+  ],
+  [
+   "web/curate/datesToCheck-body.jsp",
+   "no page that uses it was found"
+  ],
+  [
+   "web/curate/datesToCheck.jsp",
+   "no page that uses it was found"
+  ]
+ ],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "db/upgrade/9.6.0/2026-12-30-specimen-date-checked.sql",
+  "docs/catalog/actions.csv",
+  "docs/catalog/actions.md",
+  "docs/catalog/coverage-gaps.md",
+  "docs/data-model.md",
+  "docs/decisions.md",
+  "docs/flows/specimen-upload.md",
+  "docs/guides/curate-page.md",
+  "docs/numbers.md",
+  "src/org/calacademy/antweb/curate/DatesToCheckAction.java",
+  "src/org/calacademy/antweb/upload/AntwebUpload.java",
+  "src/org/calacademy/antweb/upload/CheckedDates.java",
+  "src/org/calacademy/antweb/upload/MessageMgr.java",
+  "src/org/calacademy/antweb/upload/UploadReportPage.java",
+  "test/org/calacademy/antweb/upload/CheckedDatesDbTest.java",
+  "test/org/calacademy/antweb/upload/CheckedDatesTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/expectations.json",
+  "tests/e2e/test_dates_to_check.py",
+  "tests/e2e/test_tool_pages_style.py",
+  "tests/unit/test_curate_links_alphabetical.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-31 09:10:35",
+ "run": "52937034854",
+ "header_commit_at_start": "4cfdfcd",
+ "header_commit_at_end": "4cfdfcd",
+ "doubt": "",
+ "failed": [
+  "specimen desktop step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "big_map desktop step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "specimen phone step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "big_map phone step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)"
+ ],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282850aea4fb3c/Cm7dj-amO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282850aea4fb3c/Cm7dj-amO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282850aea4fb3c/Cm7dj-amO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d290b5c707f/Csvz7htPS: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d290b5c707f/Csvz7htPS: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d290b5c707f/Csvz7htPS: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d41fe1e707f/Cjn83c4UM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d41fe1e707f/Cjn83c4UM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282d41fe1e707f/Cjn83c4UM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282fb17de4e57a/Cn_mpQUas: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282fb17de4e57a/Cn_mpQUas: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a7282fb17de4e57a/Cn_mpQUas: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833aacda9483d/Cg_a1OIHW: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833aacda9483d/Cg_a1OIHW: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833aacda9483d/Cg_a1OIHW: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833c44bd4483d/CviuJgEf4: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833c44bd4483d/CviuJgEf4: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1227287929:1798704623:7t41Ds9NgeNJfha3jj9kqMM-W1VfF5OeeTDMHScRe_Y/a72833c44bd4483d/CviuJgEf4: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 186
+}

@@ -1,0 +1,189 @@
+{
+ "label": "after",
+ "sha": "3a0f08e998abbedf419bf1f413d28dc762ad5aba",
+ "aliases": [
+  "d396eb3e333fce27b32d833e5bf9af56d1ec5aa6"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "[\"/museums.do\",\"/bioregion.do?name=Malagasy\",\"/bioregion.do?name=Palearctic\",\"/bioregion.do?name=Afrotropical\"]",
+ "changed_base": "5d5a5a29e74eef3c6461f3138a7a56df86693af3",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "src/org/calacademy/antweb/geolocale/Bioregion.java",
+  "src/org/calacademy/antweb/home/BioregionDb.java",
+  "test/org/calacademy/antweb/geolocale/BioregionPlacesTest.java",
+  "test/org/calacademy/antweb/home/BioregionPlacesDbTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_collections_and_territories.py",
+  "tests/unit/test_collections_and_territories.py",
+  "web/overviews-body.jsp"
+ ],
+ "changed_pages": [
+  "country",
+  "country_small",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "endemic",
+  "introduced"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "country": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "adm1": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "bioregion": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "museum": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "genus_list": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "species_list": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "endemic": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "introduced": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "country_small": [
+   "web/overviews-body.jsp"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/geolocale/BioregionPlacesTest.java",
+  "test/org/calacademy/antweb/home/BioregionPlacesDbTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_collections_and_territories.py",
+  "tests/unit/test_collections_and_territories.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "endemic",
+  "introduced",
+  "extra_1",
+  "extra_2",
+  "extra_3",
+  "extra_4"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2027-01-01 08:09:32",
+ "run": "53111106556",
+ "header_commit_at_start": "3a0f08e",
+ "header_commit_at_end": "3a0f08e",
+ "doubt": "",
+ "failed": [
+  "specimen desktop step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "specimen phone step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)"
+ ],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a7300c642909d64b/Cod6jotWM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a7300c642909d64b/Cod6jotWM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a7300c642909d64b/Cod6jotWM: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73010437ff5f697/CoRiRVeH8: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73010437ff5f697/CoRiRVeH8: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73010437ff5f697/CoRiRVeH8: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a730105efa90f697/Cmrpxz_yG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a730105efa90f697/Cmrpxz_yG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a730105efa90f697/Cmrpxz_yG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73012fadd2d5f67/Cs_VK9aFC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73012fadd2d5f67/Cs_VK9aFC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73012fadd2d5f67/Cs_VK9aFC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73015e6d9d9292b/Co1lj6aeG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73015e6d9d9292b/Co1lj6aeG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73015e6d9d9292b/Co1lj6aeG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73016025d18292b/CoCS4dzD6: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73016025d18292b/CoCS4dzD6: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1186542311:1798787412:kqtWp9GHC9avjsM4HiPjzZkVc-Da9HqEGl_XJbxebA0/a73016025d18292b/CoCS4dzD6: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 168
+}

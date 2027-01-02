@@ -1,0 +1,183 @@
+{
+ "label": "after",
+ "sha": "f8fcc9c0f132051a9541f43ad78bcdcdf6eded26",
+ "aliases": [
+  "ea1a99e5f15480feb2db81a9380fd7f4466eb9ba"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "[\"/countries.do\",\"/museums.do\",\"/bigMap.do?specimen=casent0172015\"]",
+ "changed_base": "6991841458d63bed849f425b3d292214632c6cb1",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/MapCountsTest.java",
+  "tests/e2e/test_map_marks.py",
+  "tests/unit/test_review_557.py",
+  "web/dynamicMap-body.jsp"
+ ],
+ "changed_pages": [
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "view_images_codes",
+  "big_map"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "search_specimens": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_species": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_images": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_map": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_compare": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_field_guide": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "compare_codes": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "map_four_names": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_specimens": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_species": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_images": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "view_images_codes": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "big_map": [
+   "web/dynamicMap-body.jsp"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/MapCountsTest.java",
+  "tests/e2e/test_map_marks.py",
+  "tests/unit/test_review_557.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "view_images_codes",
+  "big_map",
+  "extra_1",
+  "extra_2",
+  "extra_3"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-31 05:10:19",
+ "run": "52906417784",
+ "header_commit_at_start": "f8fcc9c",
+ "header_commit_at_end": "f8fcc9c",
+ "doubt": "",
+ "failed": [
+  "specimen desktop step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "big_map desktop step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "specimen phone step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)",
+  "big_map phone step 1 (goto): MAP NOT DRAWN after 30 s (no tiles or no dots)"
+ ],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726c8903d9dabe7/CoLClj3cm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726c8903d9dabe7/CoLClj3cm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726c8903d9dabe7/CoLClj3cm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd0cff9a7f60/CiuX0JpDf: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd0cff9a7f60/CiuX0JpDf: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd0cff9a7f60/CiuX0JpDf: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd29eee17f60/CjZ9JVKCl: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd29eee17f60/CjZ9JVKCl: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cd29eee17f60/CjZ9JVKCl: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cfdc2df20581/CullYufaH: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cfdc2df20581/CullYufaH: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726cfdc2df20581/CullYufaH: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d42e39cc28bb/CsFYKhjCO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d42e39cc28bb/CsFYKhjCO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d42e39cc28bb/CsFYKhjCO: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d44b5e5d28bb/Ck8mrGUUZ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d44b5e5d28bb/Ck8mrGUUZ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/1720266488:1798690214:Dwy2s2VZKOynw14UZCP8IIV9rlmTehOqOx6v2mphqGY/a726d44b5e5d28bb/Ck8mrGUUZ: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 156
+}

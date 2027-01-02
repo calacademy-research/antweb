@@ -1,0 +1,125 @@
+{
+ "label": "after",
+ "sha": "f8fcc9c0f132051a9541f43ad78bcdcdf6eded26",
+ "aliases": [
+  "ea1a99e5f15480feb2db81a9380fd7f4466eb9ba"
+ ],
+ "scope": "all",
+ "only": "images,big_picture,statistics,imaging,genus_list,species_list,subfamily,museum,adm1,bioregion,browse",
+ "extra": "[[{\"do\":\"goto\",\"path\":\"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen&redFlagOption=exclude&method=MaxiWinkler&methodSearchType=contains&output=list\"},{\"do\":\"click\",\"sel\":\"#red_flags_show\",\"name\":\"shown\",\"see\":\"the red-flagged specimens are shown, with a way to hide them\"},{\"do\":\"click\",\"sel\":\"#red_flags_hide\",\"name\":\"hidden\",\"see\":\"back to the search without them\"}]]",
+ "changed_base": "6991841458d63bed849f425b3d292214632c6cb1",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/MapCountsTest.java",
+  "tests/e2e/test_map_marks.py",
+  "tests/unit/test_review_557.py",
+  "web/dynamicMap-body.jsp"
+ ],
+ "changed_pages": [
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "view_images_codes",
+  "big_map"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "search_specimens": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_species": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_images": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_map": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_compare": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "search_field_guide": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "compare_codes": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "map_four_names": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_specimens": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_species": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "indet_images": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "view_images_codes": [
+   "web/dynamicMap-body.jsp"
+  ],
+  "big_map": [
+   "web/dynamicMap-body.jsp"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/MapCountsTest.java",
+  "tests/e2e/test_map_marks.py",
+  "tests/unit/test_review_557.py"
+ ],
+ "pages": [
+  "images",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "genus_list",
+  "species_list",
+  "subfamily",
+  "museum",
+  "adm1",
+  "bioregion",
+  "browse"
+ ],
+ "tasks": [
+  "extra_1"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-31 05:22:55",
+ "run": "52907961897",
+ "header_commit_at_start": "f8fcc9c",
+ "header_commit_at_end": "f8fcc9c",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [],
+ "stopped_requests": [],
+ "unanswered_requests": [],
+ "pictures": 28
+}

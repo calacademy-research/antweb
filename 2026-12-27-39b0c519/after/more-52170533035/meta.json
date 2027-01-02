@@ -1,0 +1,446 @@
+{
+ "label": "after",
+ "sha": "39b0c51998e962416d28fc90af02555ecef29c7e",
+ "aliases": [
+  "36adcb6f68b768e00d62d2885b1a70b6f544d958"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "[\"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&genusSearchType=equals&genus=eburopone&output=mapSpecimen\", \"/bigMap.do?taxonName=dorylinaeeburopone&project=allantwebants\", \"/specimen.do?code=sam-hym-c027036\", \"/browse.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants\", \"/images.do?subfamily=dolichoderinae&genus=dolichoderus&rank=genus&project=allantwebants&statusSet=all\", \"/images.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants&statusSet=all\", \"/taxonomicPage.do?countryName=Comoros&rank=species&images=true\", \"/advancedSearch.do\", \"/recentSearchResults.do\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&genusSearchType=equals&genus=eburopone&output=fieldGuide\"]",
+ "changed_base": "76dcf7757cf2d34dda39bd3df72efe88a44afc42",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "src/org/calacademy/antweb/Taxon.java",
+  "src/org/calacademy/antweb/home/PlaceNameGroups.java",
+  "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+  "src/org/calacademy/antweb/search/SearchAction.java",
+  "src/org/calacademy/antweb/util/PostOnly.java",
+  "src/org/calacademy/antweb/util/UtilDataAction.java",
+  "test/org/calacademy/antweb/home/ImageUploadRefusedDbTest.java",
+  "test/org/calacademy/antweb/home/PlaceNameGroupsTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsTest.java",
+  "test/org/calacademy/antweb/search/FieldGuideOptionsTest.java",
+  "test/org/calacademy/antweb/search/ResultViewsTest.java",
+  "test/org/calacademy/antweb/security/InactiveAccountsTest.java",
+  "test/org/calacademy/antweb/util/PostOnlyTest.java",
+  "tests/e2e/expectations.json",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_names_switch.py",
+  "tests/e2e/test_numbers_images.py",
+  "tests/e2e/test_search_pages.py",
+  "tests/unit/test_definitions_batch.py",
+  "tests/unit/test_map_marks.py",
+  "tests/unit/test_phone_width_pages.py",
+  "web/bigPicture-body.jsp",
+  "web/common/flagInclude.jsp",
+  "web/common/responsive.css",
+  "web/maps/sdk/drawMap.js",
+  "web/taxonChildImages.jsp",
+  "web/taxonomicPageImages-body.jsp",
+  "web/unImagedTaxa.jsp"
+ ],
+ "changed_pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced"
+ ],
+ "changed_pages_cut": [
+  "daily_update",
+  "not_found"
+ ],
+ "cap": 20,
+ "why": {
+  "genus": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/flagInclude.jsp",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "species": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/flagInclude.jsp",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "subfamily": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/flagInclude.jsp",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "images": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/taxonChildImages.jsp",
+   "web/unImagedTaxa.jsp"
+  ],
+  "browse": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/flagInclude.jsp",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "genus_list": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/taxonomicPageImages-body.jsp",
+   "web/unImagedTaxa.jsp"
+  ],
+  "species_list": [
+   "src/org/calacademy/antweb/Taxon.java",
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/taxonomicPageImages-body.jsp",
+   "web/unImagedTaxa.jsp"
+  ],
+  "home": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "specimen": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/flagInclude.jsp",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "country": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_specimens": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_species": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_images": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_map": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_compare": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_field_guide": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "compare_codes": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "map_four_names": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "login": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "country_small": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "indet_specimens": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "indet_species": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "indet_images": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "adm1": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "bioregion": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "museum": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "filters": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "web/common/responsive.css"
+  ],
+  "classic_search": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "web/common/responsive.css"
+  ],
+  "view_images_codes": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "big_map": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "big_picture": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/bigPicture-body.jsp",
+   "web/common/responsive.css"
+  ],
+  "statistics": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "imaging": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "about": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "api": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)"
+  ],
+  "cite": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "endemic": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ],
+  "introduced": [
+   "src/org/calacademy/antweb/home/PlaceNameGroups.java (every page)",
+   "web/common/responsive.css"
+  ]
+ },
+ "unmapped": [
+  [
+   "src/org/calacademy/antweb/util/UtilDataAction.java",
+   "the action of /utilData.do, of which no example page is listed"
+  ]
+ ],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "src/org/calacademy/antweb/util/PostOnly.java",
+  "test/org/calacademy/antweb/home/ImageUploadRefusedDbTest.java",
+  "test/org/calacademy/antweb/home/PlaceNameGroupsTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsTest.java",
+  "test/org/calacademy/antweb/search/FieldGuideOptionsTest.java",
+  "test/org/calacademy/antweb/search/ResultViewsTest.java",
+  "test/org/calacademy/antweb/security/InactiveAccountsTest.java",
+  "test/org/calacademy/antweb/util/PostOnlyTest.java",
+  "tests/e2e/expectations.json",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_names_switch.py",
+  "tests/e2e/test_numbers_images.py",
+  "tests/e2e/test_search_pages.py",
+  "tests/unit/test_definitions_batch.py",
+  "tests/unit/test_map_marks.py",
+  "tests/unit/test_phone_width_pages.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced",
+  "extra_1",
+  "extra_2",
+  "extra_3",
+  "extra_4",
+  "extra_5",
+  "extra_6",
+  "extra_7",
+  "extra_8",
+  "extra_9",
+  "extra_10"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-27 20:59:34",
+ "run": "52170533035",
+ "header_commit_at_start": "39b0c51",
+ "header_commit_at_end": "39b0c51",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b40e058441781/CtV9XbScG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b40e058441781/CtV9XbScG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b40e058441781/CtV9XbScG: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b458f4bdc7cb0/CmPP5M83M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b458f4bdc7cb0/CmPP5M83M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b458f4bdc7cb0/CmPP5M83M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b45aba8ec7cb0/ClxZu9qQo: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b45aba8ec7cb0/ClxZu9qQo: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b45aba8ec7cb0/ClxZu9qQo: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b479e2c65c09f/Cuyd3-GJ-: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b479e2c65c09f/Cuyd3-GJ-: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b479e2c65c09f/Cuyd3-GJ-: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b2de8954b25/CszT004aQ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b2de8954b25/CszT004aQ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b2de8954b25/CszT004aQ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b49cc7c4b25/CiW-rsgv8: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b49cc7c4b25/CiW-rsgv8: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3179040309:1798402216:m_P2vCIscemDN1z7gmHEsK_AXeGmSmR8Q2YewVmuTCQ/a70b4b49cc7c4b25/CiW-rsgv8: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 206
+}

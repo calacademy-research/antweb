@@ -1,0 +1,119 @@
+{
+ "label": "after",
+ "sha": "3a0f08e998abbedf419bf1f413d28dc762ad5aba",
+ "aliases": [
+  "d396eb3e333fce27b32d833e5bf9af56d1ec5aa6"
+ ],
+ "scope": "extra",
+ "only": "",
+ "extra": "[[{\"do\": \"goto\", \"path\": \"/filters.do\", \"shot\": false}, {\"do\": \"fill\", \"sel\": \"#af_form [name='method']\", \"text\": \"Malaise, sifted litter\", \"name\": \"method\"}, {\"do\": \"click\", \"sel\": \"#af_submit\", \"name\": \"search\"}], [{\"do\": \"goto\", \"path\": \"/filters.do\", \"shot\": false}, {\"do\": \"select\", \"sel\": \"#af_form select[name='collectedBySearchType']\", \"value\": \"equals\", \"name\": \"exactly\", \"shot\": false}, {\"do\": \"fill\", \"sel\": \"#af_coll\", \"text\": \"Brian L. Fisher\", \"name\": \"collector\"}, {\"do\": \"click\", \"sel\": \"#af_submit\", \"name\": \"search\"}], [{\"do\": \"goto\", \"path\": \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen&output=compareImages&searchType=equals&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+voeltzkowi\", \"shot\": false}, {\"do\": \"wait_for\", \"sel\": \"#compare_images .ci_tile img\"}, {\"do\": \"click\", \"sel\": \"#ci_zoom\", \"name\": \"zoom\", \"shot\": false}, {\"do\": \"drag\", \"sel\": \"#compare_images .ci_tile img >> nth=0\", \"from\": [0.3, 0.3], \"to\": [0.6, 0.6], \"name\": \"box_drawn\"}, {\"do\": \"wait_for\", \"sel\": \"#waits_for_late_pictures\", \"optional\": true}], \"/statistics.do\"]",
+ "changed_base": "5d5a5a29e74eef3c6461f3138a7a56df86693af3",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "src/org/calacademy/antweb/geolocale/Bioregion.java",
+  "src/org/calacademy/antweb/home/BioregionDb.java",
+  "test/org/calacademy/antweb/geolocale/BioregionPlacesTest.java",
+  "test/org/calacademy/antweb/home/BioregionPlacesDbTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_collections_and_territories.py",
+  "tests/unit/test_collections_and_territories.py",
+  "web/overviews-body.jsp"
+ ],
+ "changed_pages": [
+  "country",
+  "country_small",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "endemic",
+  "introduced"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "country": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "adm1": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "bioregion": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "museum": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java",
+   "web/overviews-body.jsp"
+  ],
+  "genus_list": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "species_list": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "endemic": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "introduced": [
+   "src/org/calacademy/antweb/geolocale/Bioregion.java",
+   "src/org/calacademy/antweb/home/BioregionDb.java"
+  ],
+  "country_small": [
+   "web/overviews-body.jsp"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "docs/decisions.md",
+  "docs/definitions.md",
+  "test/org/calacademy/antweb/geolocale/BioregionPlacesTest.java",
+  "test/org/calacademy/antweb/home/BioregionPlacesDbTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_collections_and_territories.py",
+  "tests/unit/test_collections_and_territories.py"
+ ],
+ "pages": [
+  "extra_4"
+ ],
+ "tasks": [
+  "extra_1",
+  "extra_2",
+  "extra_3"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2027-01-01 08:29:16",
+ "run": "53113166227",
+ "header_commit_at_start": "3a0f08e",
+ "header_commit_at_end": "3a0f08e",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [],
+ "stopped_requests": [],
+ "unanswered_requests": [],
+ "pictures": 12
+}
