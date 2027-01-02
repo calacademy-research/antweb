@@ -101,7 +101,7 @@ public class UpwardListsDbTest extends TestCase {
         for (Map.Entry<Field, Object> e : before.entrySet()) e.getKey().set(null, e.getValue());
         if (connection != null) {
             // nothing of this class is left for the test classes that run after it
-            for (String table : new String[] {"geolocale_taxon_kept", "list_removal_log"}) {
+            for (String table : new String[] {"geolocale_taxon_kept", "list_removal_log", "morphospecies_recognized"}) {
                 try { exec("delete from " + table); } catch (Exception e) { /* not created in this run */ }
             }
             connection.close();

@@ -122,11 +122,14 @@ public class MorphoLocalSpecimen {
     /**
      * The names eligible specimens from the place carry; null when AntWeb has no specimen from the place at all.
      * One indexed condition for each query (docs/data-model.md, "Indexes and the place queries"): a country by
-     * country and again by island_country, a state by its country and name.
+     * country and again by island_country, a state by its country (or island country) and name.
      */
     static Set<String> namesOfSpecimensFrom(Connection connection, String georank, String name, String parent) throws SQLException {
         boolean state = "adm1".equals(georank);
-        String[] places = state ? new String[] {"s.country = ? and s.adm1 = ?"} : new String[] {"s.country = ?", "s.island_country = ?"};
+        // a state of an island country is also filed with the island in island_country (the second branch of the
+        // union in GeolocaleTaxonDb.insertGeolocaleTaxaFromSpecimens): both, as for a country (review of #575)
+        String[] places = state ? new String[] {"s.country = ? and s.adm1 = ?", "s.island_country = ? and s.adm1 = ?"}
+            : new String[] {"s.country = ?", "s.island_country = ?"};
         Set<String> names = new HashSet<>();
         for (String place : places) {
             try (PreparedStatement stmt = connection.prepareStatement("select distinct s.taxon_name from specimen s where " + place
@@ -255,6 +258,18 @@ public class MorphoLocalSpecimen {
 
     /** The daily step. Returns a line for the log. */
     public static String remove(Connection connection) throws SQLException {
+        // without the table of recognized names nothing is taken: the step would stop at its first row, day after
+        // day, and with it the rest of set 2 (review of #575)
+        // (looked for, not made: a CREATE here would commit the daily update's transaction; the site makes it at start-up)
+        if (!s_tableKnown) {
+            try (Statement s = connection.createStatement();
+                 ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {
+                if (r.next()) s_tableKnown = true;
+            } catch (SQLException e) {
+                s_log.warn("remove() the table " + TABLE + " e:" + e);
+            }
+        }
+        if (!s_tableKnown) return "morphospeciesWithoutLocalSpecimen: skipped, the table " + TABLE + " is not there ";
         int places = take(connection, withoutLocalSpecimen(connection, "adm1"));
         places += take(connection, withoutLocalSpecimen(connection, "country"));
         int subregions = take(connection, aboveWithoutSupport(connection, "subregion", "('country')"));
