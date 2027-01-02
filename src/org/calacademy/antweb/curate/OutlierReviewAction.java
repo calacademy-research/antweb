@@ -129,6 +129,9 @@ public final class OutlierReviewAction extends AntwebAction {
             if (groupId >= 0 && db.ready()) {
                 options = db.options(isAdmin ? 0 : groupId, db.mainBioregions());
                 String taxonName = cleanText(request.getParameter("taxonName"));
+                // from the yellow dot of a map (drawMap.js, "Review"): the species of that specimen
+                String ofCode = taxonName == null || taxonName.isEmpty() ? db.speciesOfCode(cleanText(request.getParameter("code"))) : null;
+                if (ofCode != null) taxonName = ofCode;
                 clean(filter, options, request.getParameter("show"), request.getParameter("bioregion"), request.getParameter("mainBioregion"),
                     request.getParameter("country"), request.getParameter("subfamily"), request.getParameter("genus"),
                     request.getParameter("project"), db.hasSpecies(taxonName) ? taxonName : null, request.getParameter("minKm"));
@@ -155,6 +158,18 @@ public final class OutlierReviewAction extends AntwebAction {
                 String answer = request.getParameter("answer");
                 // the filter to go back to: the species of the answer is not the species filter
                 filter.taxonName = db.hasSpecies(cleanText(request.getParameter("filterTaxonName"))) ? cleanText(request.getParameter("filterTaxonName")) : null;
+                String allIn = cleanText(request.getParameter(ALL_IN_COUNTRY));
+                if (allIn != null && !allIn.isEmpty()) {
+                    // one answer for the species in a whole country: only "Correct record" (OutlierReviewDb.answerCountry)
+                    taxonName = cleanText(taxonName);
+                    int places = OutlierAnswerDb.CORRECT.equals(answer) && groupId >= 0 && db.hasSpecies(taxonName)
+                        ? db.answerCountry(isAdmin, filter, taxonName, allIn, request.getParameter("note"), accessLogin.getId(), accessLogin.getName()) : 0;
+                    String said = countrySentence(places, taxonName, allIn);
+                    LogMgr.appendLog("admin.log", "possibleOutliers " + oneLine(answer) + " for a whole country by " + accessLogin.getName()
+                        + " (id " + accessLogin.getId() + ") for " + oneLine(taxonName) + " in " + oneLine(allIn) + ": " + said, true);
+                    request.getSession().setAttribute(FLASH, said);
+                    return new ActionForward(PATH + query(filter, isAdmin, null), true);
+                }
                 OutlierReviewDb.Result result = new OutlierReviewDb.Result();
                 if (REOPEN.equals(answer)) result.saved = isAdmin && db.reopen(true, taxonName, place);
                 else if (groupId >= 0) result = db.answer(isAdmin, groupId, taxonName, place, answer, request.getParameter("note"), accessLogin.getId(), accessLogin.getName());
@@ -212,7 +227,9 @@ public final class OutlierReviewAction extends AntwebAction {
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\">");
                 html.append(countsHtml(openCounts.places, openCounts.specimens));
                 if (isAdmin) html.append(groupsHtml(openByGroup));
-                html.append(rowsHtml(db.rows(filter, MAX_ROWS), listed.places, isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
+                List<Row> shownRows = db.rows(filter, MAX_ROWS);
+                html.append(countryForms(shownRows, filter, isAdmin, Csrf.field(request)));
+                html.append(rowsHtml(shownRows, listed.places, isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
                 html.append("</div>");
             }
             // every answered place, also one that left the list at a recount: Reopen stays reachable (also before a count)
@@ -345,6 +362,44 @@ public final class OutlierReviewAction extends AntwebAction {
         if (OutlierAnswerDb.WRONG.equals(answer)) return "Wrong identification or place";
         if (OutlierAnswerDb.UNSURE.equals(answer)) return "Not sure";
         return answer == null ? "" : answer;
+    }
+
+    /** The POST field of one answer for a species in a whole country: the country's name. */
+    public static final String ALL_IN_COUNTRY = "allInCountry";
+
+    /** The sentence shown after an answer for a whole country. */
+    public static String countrySentence(int places, String taxonName, String country) {
+        if (places <= 0) return "Nothing changed: no open place of that species in " + country + " is on your list.";
+        return "Saved for " + OutlierCountsAction.speciesName(taxonName) + ": correct record at " + Formatter.commaFormat(places)
+            + (places == 1 ? " place" : " places") + " in " + country + ".";
+    }
+
+    /**
+     * With the species filter set: for each country where the species has two or more open places among the rows, one
+     * form that answers "Correct record" for every open place of the species in that country (Brian Fisher, 1 Jan 2027).
+     * Nothing without a species filter, and nothing for a country with one open place (its own row has the button).
+     */
+    public static String countryForms(List<Row> rows, Filter f, boolean isAdmin, String csrfField) {
+        if (f == null || f.taxonName == null || f.taxonName.isEmpty() || rows == null) return "";
+        Map<String, Integer> open = new java.util.TreeMap<>();
+        for (Row r : rows) {
+            if (r.isOpen() && f.taxonName.equals(r.taxonName) && r.country != null && !r.country.isEmpty()) open.merge(r.country, 1, Integer::sum);
+        }
+        StringBuilder b = new StringBuilder();
+        String domainApp = AntwebProps.getDomainApp();
+        for (Map.Entry<String, Integer> e : open.entrySet()) {
+            if (e.getValue() < 2) continue;
+            b.append("<form method=\"post\" action=\"").append(domainApp).append(PATH).append("\" class=\"aw-form outlier-answer-country\">")
+             .append(csrfField).append(filterFields(f, isAdmin))
+             .append("<input type=\"hidden\" name=\"taxonName\" value=\"").append(Html.escAttr(f.taxonName)).append("\">")
+             .append("<input type=\"hidden\" name=\"").append(ALL_IN_COUNTRY).append("\" value=\"").append(Html.escAttr(e.getKey())).append("\">")
+             .append("<label>Note <input type=\"text\" name=\"note\" maxlength=\"" + OutlierAnswerDb.NOTE_MAX + "\" size=\"40\"></label> ")
+             .append("<button type=\"submit\" name=\"answer\" value=\"").append(OutlierAnswerDb.CORRECT).append("\">Correct record for all ")
+             .append(rows.size() >= MAX_ROWS ? "" : Formatter.commaFormat(e.getValue()) + " ").append("open places in ").append(Html.esc(e.getKey())).append("</button></form>");
+        }
+        if (b.length() == 0) return "";
+        return "<div id=\"possible-outliers-country\"><p>One answer for " + Html.esc(OutlierCountsAction.speciesName(f.taxonName))
+            + " in a whole country (each place gets its own answer, and an administrator can reopen each):</p>" + b + "</div>";
     }
 
     /** The sentence shown after an answer. */

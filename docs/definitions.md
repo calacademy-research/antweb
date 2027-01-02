@@ -100,11 +100,14 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search
-  (today the Species list, Map and Specimens of a search ignore it: 64 taxa); a link from a search to an
+  (built in part on 2 Jan 2027: the Species list, the Map and the Specimens list of a search show the switch and apply a
+  choice to their rows, points and download; without a choice they show all specimen names, and a search of 50,000
+  specimens or more shows no switch until a choice is in its address; the Localities and Collections views, the genus and
+  subfamily lists and the old download `searchList.do` do not apply it yet); a link from a search to an
   inventory restriction (the part of the address is built: `inventory=`, `search.Inventory`; a result or a form that leaves the list says so); "All names" on inventories; the headings; the image-source choice for museums and projects; Download taxa and
   Download specimens; the map accounting; the words of D-753 other than the sentence of a single specimen (built: see D-OTH-3).
 - **Shared rule:** no shared rule yet: the Names setting is applied in copies, by the lists (`ListView.vettedCondition`), by View
-  images and Compare images (`CompareImages`) and by the field guide (`FieldGuideOptions`); to be one rule that every inventory
+  images and Compare images (`CompareImages`) by the field guide (`FieldGuideOptions`) and by the views of a search (`AdvancedSearch.restrictToNames`, which reads `CompareImages.namesSql`); to be one rule that every inventory
   view and every search view reads (D-746).
 - **Test:** `InventoryImagesDbTest` and `tests/e2e/test_names_switch.py` compare the taxa of an inventory with those of View images, Compare images and the Field guide; Map and Download have none yet.
 
@@ -1318,11 +1321,17 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Definition:** country has no place in the rule: if a species is not known to be introduced, a record far from
   every other record of the species is highlighted. The work starts with the extreme records and the distance limit
   is lowered over time. One answer per species at a locality covers all its specimens there, whatever the upload
-  group.
-- **Settled:** 2026-12-17; data-model.md (outlier tables); project record of that day.
-- **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718).
-- **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`).
-- **Test:** `junit:OutlierRulesTest`.
+  group; the button that answers "Correct record" for a species in a whole country gives each open place there its
+  own answer (2 Jan 2027). A species on the Introduced ants list (project introducedants) is left out of the check
+  everywhere, with its subspecies (1 Jan 2027). On production the list starts at 5,000 km (the shown limit is a setting an
+  administrator changes on the outliers page, `OutlierSettingDb`; while nothing is stored, as on a new database, it is
+  1,000 km, the smallest distance that is counted at all); when those records are addressed and understood the limit goes to
+  4,000 km (1 Jan 2027). A species' only specimen of a bioregion is listed whatever the distance ("those could be
+  interesting").
+- **Settled:** 2026-12-17; 2027-01-01 (introduced species, 5,000 km, only-in-bioregion kept); data-model.md (outlier tables); project record of those days.
+- **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718); for a logged-in curator the mark's pop-up has the link "Review" to the outliers form (2 Jan 2027).
+- **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`); the species judged: `OutlierDb.SPECIMENS_SQL`.
+- **Test:** `junit:OutlierRulesTest`; `junit:OutlierDbTest`.
 
 ### D-OTH-2 Orphaned images
 

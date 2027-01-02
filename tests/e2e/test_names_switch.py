@@ -91,8 +91,9 @@ def test_the_overview_page_has_no_choice_of_names_to_hand_on():
 
 @pytest.mark.parametrize("place", ("Reunion", "Comoros", "Mayotte"))
 def test_view_images_of_a_list_keeps_the_taxa_of_the_list(place):
-    """Brian Fisher, 30 Dec 2026, D-747: "I expect to retain all 59 taxa, including Plagiolepis mu01" (on Reunion's
-    curated list, without a specimen from Reunion). Shown and said to be without images add up to the list."""
+    """Brian Fisher, 30 Dec 2026, D-747: View images of a list keeps the taxa of the list. (Plagiolepis mu01, named
+    then for Reunion, left that list with D-767: no specimen from Reunion.) Shown and said to be without images add up
+    to the list."""
     page = _get("/taxonomicPage.do?rank=species&countryName=" + place)
     href = _tool(page, "place_view_images")
     assert "inventory=geolocale" in href and "namesView=curated" in href, href

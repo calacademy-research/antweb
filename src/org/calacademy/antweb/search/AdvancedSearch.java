@@ -125,7 +125,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
         String theQuery = null;
         try {
             String fieldList = FIELD_LIST;
-            String where = buildWhere();
+            String where = buildWhere() + namesRestriction;   // the switch Names of the Species list and Map (restrictToNames)
 
             theQuery = "select " + fieldList
                 + ", count(image.id) as imagecount"
@@ -482,8 +482,49 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // of the specimen: 23 Dec 2026, it was any image file)
         if ("on".equals(getImagesOnly())) w += pagedImagedSql();
         if ("on".equals(getTypes())) w += " and " + TypeStatus.designationSql("sp");   // any type designation (TypeStatus A, B, C: C stays searchable); red flags: the search's own option
+        w += namesRestriction;   // the switch Names of the Species list and Map (restrictToNames); "" for every other view
         pagedWhere = w;
         return w;
+    }
+
+    // The Species list and the Map of a search (Brian Fisher, 29 Dec 2026 and 1 Jan 2027, D-SYS-1: "Every view preserves
+    // the underlying selection"): the choice of the switch Names restricts the search itself, so every number of the
+    // page, each place column, the map and the download are of the names chosen. "": all specimen names.
+    private String namesRestriction = "";
+
+    /**
+     * Restricts this search to the names of a choice of the switch Names (CompareImages.namesChoice: valid, curated;
+     * anything else: all specimen names, no restriction) and returns the numbers of the switch: the species of the
+     * WHOLE search each choice shows, each name once as the Species list counts them (countTaxaOfSearch). The curated
+     * morphospecies are those of the whole search (ListView.vettedCondition); a fossil's valid name is among All
+     * specimen names only (CompareImages.FOSSIL_NAME). Call it before the rows are read. Not for View images, Compare
+     * images or the field guide, which apply the choice themselves.
+     */
+    public java.util.Map<String, Integer> restrictToNames(String choice) throws SearchException, SQLException {
+        namesRestriction = "";
+        forgetWhere();
+        String whereAll = getPagedWhere();
+        List<String> curated = curatedNames(whereAll);
+        String validSql = CompareImages.namesSql(org.calacademy.antweb.StatusSet.LIST_VALID, curated).replaceFirst("^ and ", "");
+        String curatedSql = CompareImages.namesSql(org.calacademy.antweb.StatusSet.LIST_VETTED, curated).replaceFirst("^ and ", "");
+        java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        String query = "select coalesce(sum(v), 0), coalesce(sum(c), 0), count(*) from (select max(" + validSql + ") v, max(" + curatedSql + ") c,"
+            + " lower(trim(sp.genus)) g, lower(trim(sp.species)) s, lower(trim(coalesce(sp.subspecies, ''))) ssp"
+            + pagedFrom(whereAll) + whereAll + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp") + " group by g, s, ssp) x";
+        Date startTime = new Date();
+        try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.restrictToNames", startTime, "namesCounts");
+            rset.next();
+            counts.put(org.calacademy.antweb.StatusSet.LIST_VALID, rset.getInt(1));
+            counts.put(org.calacademy.antweb.StatusSet.LIST_VETTED, rset.getInt(2));
+            counts.put(org.calacademy.antweb.StatusSet.LIST_ALL, rset.getInt(3));
+        }
+        String c = CompareImages.namesChoice(choice);
+        if (c != null) {
+            namesRestriction = CompareImages.namesSql(c, curated);
+            forgetWhere();
+        }
+        return counts;
     }
 
     // A view narrowed by ticks on the Species list (address parameter ticked=1): the name criterion is the ticked
@@ -1587,7 +1628,22 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     private static final String LABEL_COUNT = "(select count(*) from image where image.image_of_id = sp.code and lower(trim(image.shot_type)) = 'l')";
 
     /**
-     * One page of specimens, in the order given (SearchPaging.orderBy), limit rows from offset. Two
+     * The order of the specimen list for a sort of the Sort by box: SearchPaging.orderBy, and for "Pasted order" the
+     * place of each code in the pasted list (its first place, when pasted twice), the arrow turning it round. Codes
+     * are compared as the column compares them, without case. A search that is not a list of codes: by taxon name.
+     */
+    public String pageOrder(String sortBy, String sortOrder) {
+        if (!SearchPaging.PASTED.equals(sortBy)) return SearchPaging.orderBy(sortBy, sortOrder);
+        if (!isSpecimenCodeList()) return SearchPaging.orderBy("taxonname", sortOrder);
+        StringBuilder field = new StringBuilder("field(sp.code");
+        for (String code : CompareImages.distinctCodes(searchEntries("sp.code", specimenCode))) field.append(", ").append(DBUtil.sqlLiteral(code));
+        field.append(")");
+        // 0: a code that is not in the list as pasted; none today (a list is matched exactly), last if there ever is one
+        return field + " = 0, " + field + ("down".equals(sortOrder) ? " desc" : "") + ", sp.code";
+    }
+
+    /**
+     * One page of specimens, in the order given (pageOrder), limit rows from offset. Two
      * queries: the page's codes (a narrow sort, fast even deep in the list), then their rows.
      */
     public ArrayList<ResultItem> getPage(String orderBy, int limit, int offset) throws SearchException, SQLException {

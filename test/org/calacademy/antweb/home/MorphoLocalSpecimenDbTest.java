@@ -293,4 +293,28 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
         assertTrue(onList(REG, ELSE));
         assertTrue("valid names are never touched", onList(SUB, VALID));
     }
+    /** A state of an island country: its specimens may name the island only in island_country (review of #575). */
+    public void testAStateOfAnIslandCountryCountsSpecimensFiledByIslandCountry() throws Exception {
+        exec("insert into specimen (code, taxon_name, status, country, island_country, adm1, family, subfamily, genus) values"
+            + " ('ml9', '" + GONE + "', 'morphotaxon', 'Mainland', 'Testland', 'Teststate', 'formicidae', '" + MYRM + "', 'pheidole')");
+        entry(STATE, GONE, "curator");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue("a specimen from the state, filed by its island country, keeps the entry", onList(STATE, GONE));
+    }
+
+    /** Without the table of recognized names the daily step takes nothing and says so; it does not stop set 2 (review of #575). */
+    public void testTheDailyStepLeavesEverythingWithoutItsTableAndFindsATableMadeSince() throws Exception {
+        entry(LAND, GONE, "curator");
+        exec("drop table " + MorphoLocalSpecimen.TABLE);
+        MorphoLocalSpecimen.forgetSchema();
+        assertTrue(MorphoLocalSpecimen.remove(connection).startsWith("morphospeciesWithoutLocalSpecimen: skipped"));
+        assertTrue("nothing is taken", onList(LAND, GONE));
+        assertEquals(0, count("select count(*) from list_removal_log"));
+        // the table is there but this server never noted it (the start-up step ran on another connection, or failed after making it)
+        MorphoLocalSpecimen.ensureSchema(connection);
+        MorphoLocalSpecimen.forgetSchema();
+        String line = MorphoLocalSpecimen.remove(connection);
+        assertTrue(line, line.startsWith("morphospeciesWithoutLocalSpecimen: 1 on countries and states"));
+        assertFalse(onList(LAND, GONE));
+    }
 }

@@ -315,8 +315,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (114)
+### search (115)
 
+- D-772 · 2027-01-01 · current · Two or more pasted specimen codes are listed in the order pasted until a sort is chosen, over the pages and in the downloads; the Sort by box says "Pasted order"...
 - D-748 · 2026-12-30 · current · Names on every search view, Curated included in every search; a free search opens with All specimen names; an inventory restriction is a separate operation...
 - D-739 · 2026-12-29 · current · The button "Overview of all species" stays and opens the Images tab of the taxon; the old address is redirected there...
 - D-738 · 2026-12-29 · current · On View images and Compare images the switch Names is labelled "Names (taxa with images):"; its numbers count only the taxa that have an image...
@@ -571,8 +572,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (76)
+### uploads (78)
 
+- D-773 · 2027-01-01 · current · The daily update warns when a CAS specimen collected in the last five years has no latitude or longitude: a yellow step that names the collections, and one email per new list...
+- D-771 · 2027-01-01 · current · Distribution outliers start with the extreme records: the list and the yellow map marks show records beyond 5,000 km, then 4,000; species on the Introduced ants list are left out...
 - D-768 · 2027-01-01 · current · On the staging server the upload copies, its copies of the AntCat files included, are kept 7 days; the archive kept for good (D-636) is production's...
 - D-742 · 2026-12-29 · current · A date of 1905 that a curator has checked and found right is marked "Checked, right" and not listed again unless the date changes (revises D-690)...
 - D-735 · 2026-12-28 · current · Public upload reports stay as they are; one change: the section of damaged text shows the damaged place, not the whole value.
@@ -651,8 +654,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (103)
+### design (104)
 
+- D-770 · 2027-01-01 · current · The column header "Type specimen records" of a search's species list stands on two lines, so the column is narrower; the words stay...
 - D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
 - D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
 - D-745 · 2026-12-29 · current · Curator and administrator tools are behind two switches only, Edit page and Pick images; Delete, Edit Species List and administrative notes are shown with Edit page, permissions unchanged...
@@ -6714,7 +6718,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** (11:41) "This also resolves our earlier question about Advanced Search. Curated should be available in all specimen searches, including free searches, and should include valid taxa plus globally curated morphospecies represented by matching specimens. A restriction to a particular inventory remains a separate operation."; (10:09) "Free specimen searches should offer Valid and All specimen names, with All specimen names as the default." [the default stands; "Curated becomes available when the search is explicitly associated with a named inventory" is withdrawn]; "Where a free search corresponds to an existing geographic inventory, please make it easy to apply that restriction directly from the search results. For example, “Restrict to Réunion's curated species list.”"; "Keep the Names setting and the inventory restriction separate in the URL, as you suggest. Both should be visible to the user and reproducible when the link is shared."; "Curated refers to membership in a particular inventory. It does not imply that every specimen determination associated with a listed taxon has been individually reviewed or verified."
 - **Reason:** one address parameter (namesView=curated) was read by some views of a search and ignored by others (Réunion, 30 Dec: Species list and Map 64 taxa, View images Curated 58); with curated morphospecies recognized for all of AntWeb (D-749) Curated has one meaning in every search.
 - **Status:** current; completes D-715 and replaces its sentence "They open with the choice of the page they were opened from" (the carry-over is now the explicit inventory restriction).
-- **Applied:** not built yet; recorded in: chat of 2026-12-30
+- **Applied:** not built yet; recorded in: chat of 2026-12-30. Built in part on 2027-01-02: the switch Names on the Species list, the Map and the Specimens list of a search, each applying the choice (`AdvancedSearch.restrictToNames`, `SearchAction.namesSwitch`, `web/search/namesSwitch.jsp`; tests `SearchNamesChoiceDbTest`, `tests/unit/test_names_switch_search_views.py`, `tests/e2e/test_names_switch_search_views.py`). Still to build: the Localities and Collections views, the genus and subfamily lists, and the inventory restriction as its own part of the address.
 
 ### D-749 · 2026-12-30 10:09 · places
 
@@ -6886,6 +6890,38 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the rule was proposed because AntCat moved the one Indomalayan species it had in Ravavy (Ravavy indicus) to Tapinoma; the morphospecies are Ravavy.
 - **Status:** current
 - **Applied:** rejected on production on the Old genus concepts page, 2027-01-01 14:11; recorded in: chat of 2027-01-01
+
+### D-770 · 2027-01-01 17:34 · design
+
+- **Decision:** On the species list of a search the column header "Type specimen records" stands on two lines. The words stay as they are (the column counts type specimen records of the search, not type specimens of the species); the column is narrower and the place columns gain the room.
+- **Brian's words:** (14:40) "\"Type specimen records\" change it to just \"Type specimens\""; after the reason the words stay, (15:23) "How can we make it look better, we need to shorten the column width: maybe two rows of texts for the header?"; (15:37) "I am not convinced the two lines will work; it could throw off he whole table: so I am not sure: do a before and after to check"; after the two pictures, (17:34) "also fine for the two line column header for types"
+- **Reason:** measured on the Comoros and Mayotte list on production: the column goes from 158 to 111 px and the table from 669 to 622 px; the header row grows from 24 to 40 px; no other column or row changes.
+- **Status:** current
+- **Applied:** `web/search/advancedSearchResultsByTaxon-body.jsp` (th.tt_two); `tests/unit/test_type_records_header_two_lines.py`; class 1; recorded in: chat of 2027-01-01
+
+### D-771 · 2027-01-01 18:16 · uploads
+
+- **Decision:** Distribution outliers, how the list is worked. (1) The list of possible outliers and the yellow marks on maps start with the extreme records: the shown limit is 5,000 km (it was 1,000 km); when those records are addressed and understood it goes to 4,000 km, and so on down (the plan of D-467). (2) A species on the Introduced ants list (project introducedants) is left out of the check everywhere; until now only a country where the species was marked introduced was left out. (3) A species' only specimen of a bioregion stays listed whatever the distance. (4) An answer stays one answer for a species at a place (D-467); a button for one answer for a species in a whole country, and a link from a map's yellow mark to the form for a logged-in curator, are to be built.
+- **Brian's words:** (18:08) "I think our system of flagging yellow records is capturing too many records: can we start with only the extreme outliers - I thought that was the plan: we need to ignore introduced species from the check"; (18:16) "lets start with 5,000 and when those are addressed and understood we can then move it to 4,000"; "I agree: a species on the Introduced ants list is left out of the check everywhere"; on the only specimen of a bioregion: "keep these in the list ... those could be interesting"; (17:51) "now that I see the yellow circles everywhere there has to be a quick way to go to the form to see they are fine"
+- **Reason:** counted on production on 1 Jan 2027: at 1,000 km the list had 5,397 open places with 8,443 specimens, led by widespread species with scattered records (Formica sanguinea 72 places, Lasius flavus 61, Leptothorax muscorum 44, Tetramorium immigrans 36); at 5,000 km 493 places, plus 74 only-in-bioregion rows. Lepisiota capensis, established in Madagascar, was listed at 18 places. The known cost: a wrong identification of a tramp species far from anywhere is no longer listed.
+- **Status:** current (extends D-467 and D-718)
+- **Applied:** `OutlierDb.NOT_ON_THE_INTRODUCED_LIST` in `OutlierDb.SPECIMENS_SQL`, `OutlierDbTest`; definition D-OTH-1. On production on 2027-01-01 under Brian's login: the shown limit set to 5,000 km (567 open places, 909 specimens); the 18 open places of Lepisiota capensis answered "Correct record" ("its and invasive ant: mark it correct for Madagascar and anywhere in Africa"); Lepisiota capensis (native Afrotropical), Tetramorium immigrans (native Palearctic) and Anochetus graeffei (native Indomalaya, Australasia, Oceania) added to the Introduced ants list, which had 259 species ("add these two to the introduced list"; "also add Anochetus graeffei: bu not the others"). Cardiocondyla nuda was not added: its records outside Australasia and the Pacific are most likely misidentifications (Seifert 2003, 2008; Seifert, Okita and Heinze 2017). Class 2; recorded in: chat of 2027-01-01. Built on 2027-01-02: the link "Review" in the pop-up of a map's yellow mark, for a logged-in curator (`web/maps/sdk/drawMap.js`, `OutlierReviewDb.speciesOfCode`); with the species filter set, the button "Correct record for all N open places in <country>" (`OutlierReviewDb.answerCountry`: each place gets its own answer, a curator only where the curator's group has a listed specimen; only "correct"); a subspecies of a listed species is left out with it (review of the first pull request)
+
+### D-772 · 2027-01-01 07:12 · search
+
+- **Decision:** A search for two or more pasted specimen codes lists its specimens in the order the codes were pasted, until the visitor chooses a sort: on the Specimens list, over its pages, and in both downloads. The Sort by box then says "Pasted order". A search without pasted codes keeps its order (taxon name, then code). The classic form no longer sends a sort that nobody chose.
+- **Brian's words:** (07:12) "yes do this: Pasted-code order on search results"
+- **Reason:** a curator who pastes a list of codes from a spreadsheet or a loan list compares the result with that list line by line; sorted by taxon name the two no longer line up.
+- **Status:** current
+- **Applied:** `AdvancedSearch.pageOrder`, `SearchPaging.listSort`, `web/specimenReport.jsp`; tests `RedFlagDefaultDbTest`, `SearchPagingReshowTest`, `tests/e2e/test_search_code_lists.py`; class 2
+
+### D-773 · 2027-01-01 17:59 · uploads
+
+- **Decision:** The daily update has a step "Coordinates check". It lists the specimens of the California Academy of Sciences (upload group 1) that were collected in this calendar year or the five before it and have no latitude or no longitude, by collection code, with the locality code, the number of specimens and one specimen code. While there is one the step is yellow on the Daily update page; an email goes to the administrators when the list names a collection the last email did not. The correction is made in TaxonWorks and arrives with the next nightly upload. Older specimens are left out of the warning: museum material from before GPS often has no coordinates, and a list of thousands would hide the new ones. "No coordinates" is the maps' rule (D-NUM-11): a missing value or an exact 0 in either of the two. A specimen without a collecting date is not listed. Which collections the last email named is kept in memory only, so after a restart of the site a list that still stands is emailed once more. The five years are Claude's choice under "resolve the remaining details" (D-746); Brian can change the number.
+- **Brian's words:** (17:52) "all my specimens have to have lat long"; (17:59) "the point is I record coordinates: so that means it would be good to get a warning for any record that doesn't"; (17:51) "I just found out the someone is entering data without Lat long: I think there are 16 specimen"
+- **Reason:** 16 CAS specimens of four collections of 2022 to 2024 (BLF44366, BLF43661, BLF43303, BLF44805) had reached AntWeb without coordinates and nothing said so; they were found by chance on a search. They are on no map, and the place and distribution checks cannot read them.
+- **Status:** current
+- **Applied:** `CoordinatesCheck` (step `coordinatesCheck` of `DailyUpdate.STEPS`, started in `Scheduler` after the box check); tests `CoordinatesCheckDbTest`, `DailyUpdateTest`; docs/runbook.md; class 2 (a new line on an administrators' page and an email to administrators; read-only)
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

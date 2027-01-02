@@ -198,7 +198,7 @@
         String msQuery = HttpUtil.getQueryStringNoQuestionMark(request);
         String msList = msQuery != null && msQuery.contains("searchMethod=") ? AntwebProps.getDomainApp() + "/advancedSearch.do?"
             + org.calacademy.antweb.search.SearchLinks.baseQuery(msQuery) + "&resultRank=species&output=list" : null;
-%><%= org.calacademy.antweb.search.ResultCounts.linkSpeciesList(MapCounts.html(Map.subtitleHtml(map.getSubtitle()), MapLinks.withoutHref(MapLinks.query(request, taxon, overview))), msList) %></p></div>
+%><%= org.calacademy.antweb.search.ResultCounts.linkSpeciesList(MapCounts.html(Map.subtitleHtml(map.getSubtitle()), MapLinks.withoutHref(MapLinks.query(request, taxon, overview))), msList) %></p><%@ include file="/search/namesSwitch.jsp" %></div>
 	<%= MapLinks.html(MapLinks.query(request, taxon, overview)) %>
 <%    }
       if (map != null && map.getNote() != null) { %>
@@ -333,8 +333,7 @@
 
     <div class="clear"></div>
 
-<br><br>
-<a id="amiss-report" class="amiss-report" href="mailto:antweb@antweb.org?subject=Regarding AntWeb page <%= Html.escAttr(the_page) %>">See something amiss? Let us know.</a>
+<%-- "See something amiss? Let us know." stands under every map: common/pageAmiss.jsp (2026-12-30) --%>
 </div>
 <%
     }

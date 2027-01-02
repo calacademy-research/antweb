@@ -38,6 +38,8 @@ public final class SearchAction extends DispatchAction {
     // Searches that load every matching specimen (by taxon, maps) at once for visitors who are not logged in
     // (2026-10-28): each holds a connection and up to 50,000 rows; the specimen list is paged and not limited.
     private static final ConcurrencyLimiter s_fullSearchLimiter = new ConcurrencyLimiter(3);
+    /** Without a choice, the switch Names is counted only for a search below this many specimens (not the raised limit of an administrator). */
+    public static final int NAMES_COUNT_MAX = 50000;
     public static int specimenSearchLimit = 50000;   // default can be overridden with setTempSpecimenSearchLimit()
     public static final int devSpecimenSearchLimit = 10000;
     public static final int noSpecimenSearchLimit = 1000000;
@@ -305,7 +307,12 @@ public final class SearchAction extends DispatchAction {
             }
         }
 
-        ArrayList<ResultItem> searchResults = wholeCounts != null ? new ArrayList<>() : searchAction.getSearchResults(request, searchParameters);
+        // The switch Names on the Species list and the Map of a search (D-748): the choice restricts the search itself
+        java.util.Map<String, Integer> namesCounts = namesOfViews(resultRank, output, request.getParameter("ticked")) ? new java.util.LinkedHashMap<>() : null;
+        ArrayList<ResultItem> searchResults = wholeCounts != null ? new ArrayList<>()
+            : namesCounts != null ? searchAction.getSearchResults(request, searchParameters, request.getParameter(CompareImages.NAMES_VIEW), namesCounts)
+            : searchAction.getSearchResults(request, searchParameters);
+        namesSwitch(request, namesCounts);
         // Rows the query returned, before "Images only" and "Types only" (2026-10-28): truncation is decided on these.
         int queryRowCount = searchResults == null ? 0 : searchResults.size();
 
@@ -456,7 +463,13 @@ public final class SearchAction extends DispatchAction {
 				// red-flagged specimens and possible outliers are marked, for everyone (Brian Fisher, 27 Dec 2026, D-718)
 				if (map != null) {
 				    try {
-				        map.addMarks(AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request).mapMarks());
+				        AdvancedSearch marksSearch = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
+				        // the marks of the names shown (the switch Names, D-748)
+				        if (namesCounts != null && CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW)) != null)
+				            marksSearch.restrictToNames(request.getParameter(CompareImages.NAMES_VIEW));
+				        map.addMarks(marksSearch.mapMarks());
+				    } catch (SQLException e) {   // the map stays, without marks
+				        s_log.warn("doAdvancedSearch() map marks of the names shown e:" + e);
 				    } catch (SearchException e) {   // the map stays, without marks
 				        s_log.warn("doAdvancedSearch() map marks e:" + e);
 				    }
@@ -657,8 +670,11 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
+            // the specimens of the names the list shows (the switch Names, D-748)
+            if (!"1".equals(request.getParameter("ticked")) && CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW)) != null)
+                search.restrictToNames(request.getParameter(CompareImages.NAMES_VIEW));
             matching = search.countPaged();
-            String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
+            String orderBy = search.pageOrder(SearchPaging.listSort(request.getParameter("sortBy"), search.isSpecimenCodeList()), request.getParameter("sortOrder"));
             ArrayList<String> codes = new ArrayList<>();
             for (ResultItem item : search.getPage(orderBy, cap > 0 ? cap : matching, 0)) codes.add(item.getCode());
             // the search has run: from here on the answer is the file
@@ -683,11 +699,6 @@ public final class SearchAction extends DispatchAction {
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doDownloadSpecimens() time:" + execTime + " written:" + written + " matching:" + matching + " title:" + searchAction.getSearchTitle(searchParameters));
         return null;
-    }
-
-    /** The sort of the specimen list: the one asked for, else by taxon name (then code), which the page's Sort by box shows. */
-    static String listSort(String sortBy) {
-        return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;
     }
 
     /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
@@ -828,8 +839,6 @@ public final class SearchAction extends DispatchAction {
         HttpSession session = request.getSession();
         Date startTime = new Date();
         int page = SearchPaging.pageFromParam(request.getParameter(SearchPaging.PAGE_PARAM));
-        // No sort given: by taxon name, then code, as the page's Sort by box says (2026-12-21: the rows came by code).
-        String sortBy = listSort(request.getParameter("sortBy"));
         String sortOrder = request.getParameter("sortOrder");
 
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
@@ -847,12 +856,27 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
+            // The switch Names (D-748): the specimens of the names chosen. Without a choice the names are counted only
+            // for a search within the limit of rows (the count would slow every page of a larger one).
+            String namesChoice = CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW));
+            if (!"1".equals(request.getParameter("ticked")) && total > 0 && (namesChoice != null || total < NAMES_COUNT_MAX)) {
+                try {
+                    namesSwitch(request, search.restrictToNames(namesChoice));
+                    if (namesChoice != null) total = search.countPaged();
+                } catch (SQLException e) {
+                    s_log.warn("doPagedSpecimenSearch() the names of the search are not counted, the list shows every specimen e:" + e);
+                    search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
+                }
+            }
+            // No sort given: by taxon name, then code, or a pasted list of codes as pasted; the page's Sort by box says which
+            String sortBy = SearchPaging.listSort(request.getParameter("sortBy"), search.isSpecimenCodeList());
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
+            paging.setCodeList(search.isSpecimenCodeList());
             // the search's own number of specimens with images, for the count line of a list of more than one page
             // (24 Dec 2026: it gave the number of the first 200 rows); one more COUNT query, only then
             if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged(AdvancedSearch.IMAGED_COUNT_MAX_MS));
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
-            rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
+            rows = search.getPage(search.pageOrder(paging.getSortBy(), paging.getSortOrder()), SearchPaging.PAGE_SIZE, paging.getOffset());
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
@@ -969,6 +993,27 @@ public final class SearchAction extends DispatchAction {
      * A list by genus or subfamily, or its Download: above the limit it is counted by one grouped query. Not a map,
      * which is drawn from the specimens held and must say that they are not all (code review of pull request 533).
      */
+    /**
+     * Whether a view takes the choice of the switch Names by restricting the search (D-748; Brian Fisher, 29 Dec 2026
+     * and 1 Jan 2027): the Species list of a search and its download, and its Map. Not a view of ticked names, which
+     * are what was asked for. View images, Compare images and the field guide apply the choice themselves.
+     */
+    public static boolean namesOfViews(String resultRank, String output, String ticked) {
+        if ("1".equals(ticked)) return false;
+        if (Output.MAP_LOCALITY.equals(output) || Output.MAP_SPECIMEN.equals(output)) return true;
+        return ResultRank.SPECIES.equals(resultRank) && (output == null || output.isEmpty() || Output.LIST.equals(output) || Output.DOWNLOAD.equals(output));
+    }
+
+    /** The switch of such a view (search/namesSwitch.jsp): shown when a choice is made or the choices differ; its label is "Names". */
+    static void namesSwitch(HttpServletRequest request, java.util.Map<String, Integer> namesCounts) {
+        if (namesCounts == null || namesCounts.isEmpty()) return;
+        CompareImages namesSwitch = new CompareImages(null);
+        namesSwitch.setNames(CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW)), namesCounts);
+        if (namesSwitch.getNamesCounts() == null) return;
+        request.setAttribute("namesSwitch", namesSwitch);
+        request.setAttribute("namesSwitchPlain", Boolean.TRUE);
+    }
+
     public static boolean isGroupedList(String resultRank, String output) {
         return (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank))
             && (output == null || output.isEmpty() || Output.LIST.equals(output) || Output.DOWNLOAD.equals(output));

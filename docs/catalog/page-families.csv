@@ -1,0 +1,175 @@
+address,family
+/,text
+/about,text
+/addUploader,admin
+/adm1,place
+/adm1Mgr,curator
+/adm1s,place
+/adminAlert,admin
+/advSearch,search
+/advancedSearch,search
+/advancedSearchResults,search
+/api,text
+/apiKey,account
+/apiKeyConfirm,account
+/apiKeys,admin
+/apiV3.1,text
+/artist,people
+/artists,people
+/basel,place
+/berlin,place
+/bigMap,search
+/bigPicture,specimen
+/bigmap,search
+/bigpicture,specimen
+/bioregion,place
+/bioregionCountryList,place
+/bioregionMapMgr,curator
+/bioregions,place
+/browse,taxon
+/casteDisplayPage,text
+/collection,record
+/compareResults,old taxon tool
+/contact,text
+/copenhagen,place
+/countCheck,admin
+/countries,place
+/country,place
+/countryAdm1List,place
+/countryDoc,admin
+/curate,curator
+/curation,people
+/curator,people
+/curatorFiles,curator
+/curators,people
+/dailyUpdate,admin
+/dataExtract,admin
+/dataExtractFile,no page
+/datesToCheck,curator
+/dbStatus,admin
+/defaultSpecimen,no page
+/deleteImages,no page
+/descEditImageUpload,no page
+/description,taxon
+/disputeMgr,curator
+/distributionOutliers,admin
+/documentation,text
+/editGeolocale,curator
+/editLogin,account
+/editProject,admin
+/editSession,no page
+/endemic,place
+/favs,text
+/feedback,admin
+/fieldGuide,search
+/fieldGuideResults,search
+/fieldHistory,curator
+/fieldguide,search
+/filters,search
+/forgotPassword,account
+/geneva,place
+/genoa,place
+/genusConceptRules,admin
+/geolocale,place
+/geolocaleMgr,curator
+/getComparison,old taxon tool
+/getSearchList,no page
+/getSpecimenList,no page
+/group,people
+/groups,people
+/howAntWebCounts,text
+/imageUploadBatch,no page
+/imageUploadReport,curator
+/imageUploader,curator
+/images,taxon
+/imagingProgress,text
+/inactiveAccounts,admin
+/index,text
+/introduced,place
+/introducedMapMgr,admin
+/island,place
+/jobStatus,curator
+/list,text
+/listImageUploads,curator
+/listSpecimenUploads,curator
+/listUploads,curator
+/locality,record
+/logMgr,admin
+/login,account
+/loginAs,admin
+/logout,account
+/manageMuseum,admin
+/mapComparison,old taxon tool
+/mapCounts,text
+/mapResults,old taxon tool
+/mapcomparison,old taxon tool
+/museum,place
+/museums,place
+/nameUpdates,curator
+/newGroup,admin
+/newLogin,admin
+/notFound,search
+/orphanedImages,admin
+/oxford,place
+/page,text
+/pageTracker,admin
+/passwordResetCampaign,admin
+/pictureLike,specimen
+/place,place
+/possibleOutliers,curator
+/prepareCompareResults,old taxon tool
+/prepareMapResults,old taxon tool
+/press,text
+/project,place
+/projectMgr,admin
+/projects,place
+/query,admin
+/recentDescEdits,text
+/recentSearchResults,search
+/redFlags,curator
+/region,place
+/regions,place
+/resetPassword,account
+/sanitizeDescriptions,admin
+/saveGroup,admin
+/saveLogin,account
+/saveMuseum,admin
+/schedule,admin
+/search,search
+/serverDebug,admin
+/serverStatus,admin
+/sessionProps,admin
+/speciesListDownload,no page
+/speciesListHistory,curator
+/speciesListTool,curator
+/speciesListToolSearch,curator
+/specimen,specimen
+/specimenImages,specimen
+/specimenListLookup,curator
+/specimenimages,specimen
+/staff,people
+/statistics,text
+/statsPage,text
+/statusDisplayPage,text
+/subregion,place
+/subregions,place
+/suggest,no page
+/taxaList,text
+/taxonomicPage,place
+/tech,text
+/technical,admin
+/toolUse,admin
+/tools,text
+/upload,curator
+/uploadFile,no page
+/uploadReport,no page
+/uptime,no page
+/util,no page
+/utilData,no page
+/validateSpeciesList,curator
+/viewGroup,admin
+/viewGroups,admin
+/viewLogin,account
+/viewLogins,admin
+/viewMuseum,admin
+/worldants,place

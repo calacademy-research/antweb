@@ -1570,6 +1570,12 @@ marked "box checked" or without a bounding box are only on the Daily update page
 
 The daily box check (`BoxCheck`, since 2026-11-18) lists states whose stored box (bounding box fixed, else bounding box) flags at least 10 and at least 20% of their own specimens with coordinates. The upload report tells curators those records are out of bounds, so a wrong box makes curators change correct data (Betsiboka, Madagascar: Phil Ward, 2026-11-18).
 
+The daily coordinates check (`CoordinatesCheck`, since 2027-01-02, D-773) lists CAS specimens (upload group 1) collected in this
+calendar year or the five before it that have no latitude or no longitude (missing or an exact 0, as on the maps), by collection code; a specimen without a collecting
+date is not listed. The step "Coordinates check" of
+the Daily update page is yellow while there is one, and one email goes out when the list names a collection the last email did
+not (kept in memory: after a restart a list that still stands is emailed once more). Fix: add the coordinates to the collecting event in TaxonWorks; the next nightly upload brings them. Read-only.
+
 1. Open the Geolocale Manager for the state and compare its box with the state's real extent (the specimens on its map, or the shape file: `tools/place`, `box_check.py` on the server writes every state's stored box against its shape's box).
 2. Put the correct box (left, bottom, right, top) in **Bounding box fixed** and save: the place list reloads by itself. For several states at once, back up the rows first (`geolocale_boxes_<date>`) and reload the place list after (`util.do?action=reloadAntwebMgr&name=geolocale`).
 3. The next daily update shows "Box check: ok" when no other state is listed.

@@ -39,6 +39,9 @@ import org.calacademy.antweb.curate.OutlierRules;
  *   introduced       a country where a specimen of the species is marked introduced (specimen.is_introduced, the one
  *                    rule of TaxonPropMgr.isIntroducedIn), or whose list marks the species introduced
  *                    (geolocale_taxon.is_introduced of a country)
+ *   left out         every species on the Introduced ants list (project introducedants), everywhere (Brian Fisher,
+ *                    1 Jan 2027: "we need to ignore introduced species from the check"): such a species is spread
+ *                    by people, so a record far from its others says nothing about the record
  *
  * Table distribution_outlier, one row per specimen, replaced whole by fill() in one transaction:
  *   code          specimen.code
@@ -182,10 +185,19 @@ public class OutlierDb {
     /** A valid ant species or subspecies, not fossil (alias t): a morphospecies has status morphotaxon. */
     static final String SPECIES = "t.status = 'valid' and t.taxarank in ('species', 'subspecies') and (t.fossil is null or t.fossil = 0)";
 
+    /** The Introduced ants list (the project a curator keeps: Project.INTRODUCEDANTS in table proj_taxon). */
+    public static final String INTRODUCED_LIST = "introducedants";
+
+    /** SQL: the species (alias t) is not on that list. A species on it is not judged anywhere. */
+    // a subspecies of a listed species is left out with it: the first two words of its name are the species' name
+    static final String NOT_ON_THE_INTRODUCED_LIST = "not exists (select 1 from proj_taxon il where il.project_name = '" + INTRODUCED_LIST
+        + "' and il.taxon_name in (t.taxon_name, substring_index(t.taxon_name, ' ', 2)))";
+
     /** Every specimen of those names that is an ant and not red-flagged, a species after the other. */
     static final String SPECIMENS_SQL = "select s.taxon_name, s.code, s.decimal_latitude, s.decimal_longitude, s.country, s.bioregion,"
         + " s.access_group, s.is_introduced from specimen s join taxon t on t.taxon_name = s.taxon_name"
         + " where " + SPECIES + " and s.family = 'formicidae' and " + SpecimenDb.notRedFlagged("s")
+        + " and " + NOT_ON_THE_INTRODUCED_LIST
         + " order by s.taxon_name, s.code";
 
     /** The countries whose list marks a name introduced. */

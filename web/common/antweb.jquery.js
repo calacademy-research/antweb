@@ -166,6 +166,8 @@ $("#accordion a").click(function() {
         var for_web = $("#for_web").val();
         $("#cite_print").html(for_print);
         $("#cite_web").html(for_web);
+        // a page without these fields (lists of places, numbers, views of a search): its address, as text
+        if (for_web === undefined) $("#cite_web").text("URL: " + window.location.href.split("#")[0]);
         if ($('#extra_copyright').length>0) {
             var extra_copyright = $("#extra_copyright").val();
             $("#cite_copyright").html(extra_copyright);
@@ -267,7 +269,10 @@ $("#accordion a").click(function() {
         if ($('#pfg_choices').is(':visible')) { 
             $('#pfg_choices').hide();
         } else {
-            $('#pfg_choices').show();
+            // under its button; moved left where it would leave a narrow screen
+            var fgMenu = $('#pfg_choices').css('left', '').show();
+            var fgOver = fgMenu[0].getBoundingClientRect().right + 4 - document.documentElement.clientWidth;
+            if (fgOver > 0) fgMenu.css('left', (-fgOver) + 'px');
         }
     });
 

@@ -7,6 +7,7 @@
      only when the form opens); it posts to feedback.do (FeedbackAction) and says thank you. Signed-in users send
      the CSRF token (SessionRequestFilter); visitors get no session from this page. Uses Html, Turnstile, Csrf,
      LoginMgr (org.calacademy.antweb.util.*). Tests: tests/e2e/test_feedback.py. --%>
+<% request.setAttribute(org.calacademy.antweb.util.PageTools.FORM_DRAWN, Boolean.TRUE);   // so the layout adds no second form (common/pageAmiss.jsp) %>
 <style>
 #fb_open { font: inherit; font-size: 13px; background: none; border: 1px solid #556b83; color: #253035; border-radius: 14px; padding: 3px 12px; cursor: pointer; }
 #fb_dialog { box-sizing: border-box; max-width: 440px; width: calc(100% - 32px); border: 1px solid #9aa6b2; border-radius: 8px; padding: 18px 20px; }
@@ -96,6 +97,10 @@
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   document.getElementById('fb_open').addEventListener('click', function () { fbShow(false); });
+  // the Feedback button of the page controls (common/feedbackTool.jsp), on a page whose own button is hidden
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fb-open')) fbShow(false);
+  });
   // "See something amiss? Let us know." anywhere on the page opens this form as a report; without this script
   // the link is still the old email link.
   document.addEventListener('click', function (e) {

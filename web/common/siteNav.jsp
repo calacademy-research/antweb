@@ -135,12 +135,15 @@
 		<div id="page_context">
 		  <div id="view"></div>
 		<%  // Collection and locality pages: no place menu, but the Cite this page control every other page has (2026-12-21).
-		    boolean citeOnly = uri.contains("collection.jsp") || uri.contains("locality.jsp");
-		    if (citeOnly) { %>
-			  <div id="page_tools">
-				<%@ include file="citeTool.jsp" %>
+		    // Since 2026-12-29 (Brian Fisher) the lists of places, the numbers and the views of a search too: PageTools.
+		    boolean citeOnly = PageTools.cite(uri, request.getParameter("searchMethod") != null);
+		    if (citeOnly || PageTools.button(uri) || PageTools.buttonWaits(uri)) { %>
+			  <%-- a view of a search: at the right end of the heading's line, no row of its own (antweb.css; 2 Jan 2027) --%>
+			  <div id="page_tools"<%= citeOnly && request.getParameter("searchMethod") != null ? " class=\"beside_heading\"" : "" %>>
+				<%@ include file="feedbackTool.jsp" %>
+				<% if (citeOnly) { %><%@ include file="citeTool.jsp" %><% } %>
 			  </div>
-			  <%@ include file="citeOverlay.jsp" %>
+			  <% if (citeOnly) { %><%@ include file="citeOverlay.jsp" %><% } %>
 		<%  } %>
 
 		<%
@@ -207,6 +210,7 @@
 				  request.setAttribute("awAntcatInPageTools", antcatName); %>
 				<a class="page_tool" id="antcat_tool" href="https://www.antcat.org/catalog/search?utf8=%E2%9C%93&st=m&qq=<%= java.net.URLEncoder.encode(antcatName, java.nio.charset.StandardCharsets.UTF_8) %>&commit=Go" target="new"><img class="aw-ico" src="<%= AntwebProps.getDomainApp() %>/image/antcat_favicon.png" width="14" height="14" alt="">View in AntCat</a><%
 				} %>
+				<%@ include file="feedbackTool.jsp" %>
 				<%@ include file="citeTool.jsp" %>
 			  </div>
 			  <%@ include file="citeOverlay.jsp" %>

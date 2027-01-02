@@ -207,6 +207,7 @@ Select All
 <style>@media (max-width: 760px) { #tt_count_row { flex-wrap:nowrap; align-items:flex-start; } #tt_count_row .result_count_end { flex:0 0 auto; white-space:nowrap; } }</style>
 <div id="tt_count_row" class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimenCount %>"><%= Html.esc(ttCountLine) %></p>
+<%@ include file="/search/namesSwitch.jsp" %>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
 <%      if (ttLines != null && !ttLines.second().isEmpty()) {
@@ -312,6 +313,10 @@ Select All
 table.tt { border-collapse: collapse; font-size: 13px; min-width: 420px; }
 table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2px solid #b8c0c4; padding: 4px 10px 4px 4px; white-space: nowrap; position: sticky; top: 0; background: #fff; }
 table.tt th.tt_n, table.tt td.tt_n { text-align: right; }
+/* A long header stands on two lines so its column is no wider than its numbers need (Brian Fisher, 1 Jan 2027:
+   "we need to shorten the column width: maybe two rows of texts for the header"). The words stay: D-TYP-3. */
+table.tt th.tt_two { white-space: normal; width: 7.5em; min-width: 7.5em; line-height: 1.2; vertical-align: bottom; }
+table.tt th { vertical-align: bottom; }
 table.tt td { padding: 2px 10px 2px 4px; border-bottom: 1px solid #e6eaec; vertical-align: middle; white-space: nowrap; }
 table.tt tbody tr:nth-child(even) td { background: #f7f9fa; }
 table.tt tbody tr:hover td { background: #eef2f6; }
@@ -342,7 +347,7 @@ table.tt th.tt_place { color: #556b83; }
   <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every taxon and go back to all taxa of the search" : "Untick every taxon" %>">Clear ticks</button>
 </div>
 <div class="tt_wrap aw-say-scroll"><table class="tt" id="taxon_table">
-  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n tt_two" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%
     for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
   <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">

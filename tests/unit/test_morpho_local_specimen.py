@@ -50,7 +50,9 @@ def test_the_curated_views_do_not_read_a_table_that_is_not_there():
     MorphoLocalSpecimen read the table only once it is known to exist."""
     code = read(*SRC, "home", "MorphoLocalSpecimen.java")
     assert code.count('if (!s_tableKnown) return "(1 = 0)";') == 2
-    assert code.count("s_tableKnown = true") == 2
+    # set where the table was found or made at start-up (ensureSchema), and where the daily step found it (remove)
+    assert code.count("s_tableKnown = true") == 3
+    assert 'if (!s_tableKnown) return "morphospeciesWithoutLocalSpecimen: skipped' in code
 
 
 if __name__ == "__main__":

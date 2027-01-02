@@ -548,4 +548,29 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(html, html.contains("<tr class=\"outlier-row\" data-taxon=\"myrmicinaepheidole c\" data-place=\"3.00000,4.00000\" data-state=\"answered\"><td>"));
         assertEquals(3, count(html, "class=\"outlier-row\""));
     }
+    /** The form of one answer for a species in a whole country: only with the species filter and two or more open places there. */
+    public void testOneAnswerFormForASpeciesInACountry() {
+        Row a = row("formicinaelepisiota capensis", "1.00000,2.00000", 6000, "c1");
+        Row b = row("formicinaelepisiota capensis", "3.00000,4.00000", 5500, "c2");
+        Row done = row("formicinaelepisiota capensis", "5.00000,6.00000", 5200, "c3");
+        done.answer = OutlierAnswerDb.CORRECT;
+        Row kenya = row("formicinaelepisiota capensis", "7.00000,8.00000", 5100, "c4");
+        kenya.country = "C\u00f4te d'Ivoire";
+        Filter f = new Filter();
+        assertEquals("no species filter: no form", "", OutlierReviewAction.countryForms(List.of(a, b, done, kenya), f, false, CSRF));
+        f.taxonName = "formicinaelepisiota capensis";
+        String html = OutlierReviewAction.countryForms(List.of(a, b, done, kenya), f, false, CSRF);
+        assertEquals("one country with two open places", 1, count(html, "class=\"aw-form outlier-answer-country\""));
+        assertTrue(html, html.contains(">Correct record for all 2 open places in United States</button>"));
+        assertTrue(html, html.contains("<input type=\"hidden\" name=\"allInCountry\" value=\"United States\">"));
+        assertTrue(html, html.contains("<input type=\"hidden\" name=\"taxonName\" value=\"formicinaelepisiota capensis\">"));
+        assertTrue("the form token", html.contains(CSRF));
+        assertTrue("the species filter to come back to", html.contains("name=\"filterTaxonName\" value=\"formicinaelepisiota capensis\""));
+        assertFalse("only the answer correct", html.contains("value=\"" + OutlierAnswerDb.WRONG + "\""));
+        assertEquals("one open place: its own row has the button", "", OutlierReviewAction.countryForms(List.of(a, done, kenya), f, false, CSRF));
+        assertEquals("Saved for Lepisiota capensis: correct record at 17 places in Madagascar.",
+            OutlierReviewAction.countrySentence(17, "formicinaelepisiota capensis", "Madagascar"));
+        assertEquals("Nothing changed: no open place of that species in Madagascar is on your list.",
+            OutlierReviewAction.countrySentence(0, "formicinaelepisiota capensis", "Madagascar"));
+    }
 }
