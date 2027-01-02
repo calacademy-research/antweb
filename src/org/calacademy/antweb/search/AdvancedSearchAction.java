@@ -553,7 +553,7 @@ public class AdvancedSearchAction extends AntwebAction {
 				}
 			}
 			ArrayList<ResultItem> searchResults = search.getResults();
-			if (choice == null && searchResults != null && !searchResults.isEmpty() && searchResults.size() < SearchAction.getSpecimenSearchLimit()) {
+			if (choice == null && searchResults != null && !searchResults.isEmpty() && searchResults.size() < Math.min(SearchAction.NAMES_COUNT_MAX, SearchAction.getSpecimenSearchLimit())) {
 				try {   // a search of its own: reading rows changed a criterion of the one above (AdvancedSearch.pagedWhere)
 					namesCounts.putAll(buildSearch(connection, searchParameters).restrictToNames(null));
 				} catch (SQLException | SearchException e) {

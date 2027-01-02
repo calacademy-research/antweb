@@ -20,7 +20,9 @@ import org.apache.commons.logging.LogFactory;
  *
  * The step ends yellow while there is such a specimen; the line names each collection with its number of specimens
  * and its locality code. One email when the list names a collection the last email did not (as the box check). The
- * correction is made in TaxonWorks; the next nightly upload brings it. Read-only. Tests: CoordinatesCheckTest.
+ * correction is made in TaxonWorks; the next nightly upload brings it. Read-only. Tests: CoordinatesCheckDbTest.
+ * The collections of the last email are kept in memory only: after a restart of the site (a deploy, the weekly reboot)
+ * a list that still stands is emailed once more.
  */
 public final class CoordinatesCheck {
 
@@ -53,8 +55,10 @@ public final class CoordinatesCheck {
         return LocalDate.of(today.getYear() - YEARS, 1, 1);
     }
 
+    // "no coordinates" as on every map (D-NUM-11, MapCounts.located): a missing value or an exact 0 in either of the two.
+    // A specimen without a collecting date is not listed: it is not known to be recent.
     static final String SQL = "select collectioncode, max(localitycode), count(*), min(code) from specimen"
-        + " where access_group = " + GROUP + " and (decimal_latitude is null or decimal_longitude is null)"
+        + " where access_group = " + GROUP + " and (decimal_latitude is null or decimal_longitude is null or decimal_latitude = 0 or decimal_longitude = 0)"
         + " and datecollectedstart >= ? group by collectioncode order by count(*) desc, collectioncode";
 
     public static List<Tally> read(Connection connection, LocalDate today) throws java.sql.SQLException {
@@ -120,7 +124,10 @@ public final class CoordinatesCheck {
         return sb.toString();
     }
 
-    /** As BoxCheck.Noter: the daily update takes the warning, with an email when subject is not null. */
+    /**
+     * As BoxCheck.Noter: the daily update takes the warning and turns the step yellow. subject null: no email (the list
+     * was emailed before, DailyUpdate.noteWarning); subject not null: one email with that subject and body.
+     */
     public interface Noter {
         boolean note(String subject, String body);
     }

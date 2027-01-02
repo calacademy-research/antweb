@@ -867,7 +867,7 @@ public class OutlierReviewDb {
         all.minKm = 0;
         int saved = 0;
         for (Row r : rows(all, 0)) {
-            if (!taxonName.equals(r.taxonName) || !country.equals(r.country)) continue;
+            if (!taxonName.equals(r.taxonName) || !country.equalsIgnoreCase(r.country)) continue;
             if (answer(isAdmin, f.groupId, r.taxonName, r.place, OutlierAnswerDb.CORRECT, note, loginId, loginName).saved) ++saved;
         }
         return saved;

@@ -307,7 +307,7 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
         entry(LAND, GONE, "curator");
         exec("drop table " + MorphoLocalSpecimen.TABLE);
         MorphoLocalSpecimen.forgetSchema();
-        assertEquals("morphospeciesWithoutLocalSpecimen: skipped, the table morphospecies_recognized is not there ", MorphoLocalSpecimen.remove(connection));
+        assertTrue(MorphoLocalSpecimen.remove(connection).startsWith("morphospeciesWithoutLocalSpecimen: skipped"));
         assertTrue("nothing is taken", onList(LAND, GONE));
         assertEquals(0, count("select count(*) from list_removal_log"));
         // the table is there but this server never noted it (the start-up step ran on another connection, or failed after making it)

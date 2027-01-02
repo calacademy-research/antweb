@@ -60,9 +60,11 @@ def test_which_views_take_the_choice():
 def test_a_large_search_is_not_counted_on_every_page():
     """Without a choice the names are counted only when the result is not cut at the limit of rows."""
     rows = read(*SEARCH, "AdvancedSearchAction.java")
-    assert "searchResults.size() < SearchAction.getSpecimenSearchLimit()" in rows
+    # the site's own limit, not the raised one of an administrator (review of #578)
+    assert "searchResults.size() < Math.min(SearchAction.NAMES_COUNT_MAX, SearchAction.getSpecimenSearchLimit())" in rows
     action = read(*SEARCH, "SearchAction.java")
-    assert "(namesChoice != null || total < getSpecimenSearchLimit())" in action
+    assert "(namesChoice != null || total < NAMES_COUNT_MAX)" in action
+    assert "public static final int NAMES_COUNT_MAX = 50000;" in action
 
 
 def test_the_links_of_a_view_keep_the_choice():

@@ -38,6 +38,8 @@ public final class SearchAction extends DispatchAction {
     // Searches that load every matching specimen (by taxon, maps) at once for visitors who are not logged in
     // (2026-10-28): each holds a connection and up to 50,000 rows; the specimen list is paged and not limited.
     private static final ConcurrencyLimiter s_fullSearchLimiter = new ConcurrencyLimiter(3);
+    /** Without a choice, the switch Names is counted only for a search below this many specimens (not the raised limit of an administrator). */
+    public static final int NAMES_COUNT_MAX = 50000;
     public static int specimenSearchLimit = 50000;   // default can be overridden with setTempSpecimenSearchLimit()
     public static final int devSpecimenSearchLimit = 10000;
     public static final int noSpecimenSearchLimit = 1000000;
@@ -857,7 +859,7 @@ public final class SearchAction extends DispatchAction {
             // The switch Names (D-748): the specimens of the names chosen. Without a choice the names are counted only
             // for a search within the limit of rows (the count would slow every page of a larger one).
             String namesChoice = CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW));
-            if (!"1".equals(request.getParameter("ticked")) && total > 0 && (namesChoice != null || total < getSpecimenSearchLimit())) {
+            if (!"1".equals(request.getParameter("ticked")) && total > 0 && (namesChoice != null || total < NAMES_COUNT_MAX)) {
                 try {
                     namesSwitch(request, search.restrictToNames(namesChoice));
                     if (namesChoice != null) total = search.countPaged();

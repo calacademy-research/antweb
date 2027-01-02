@@ -161,7 +161,8 @@ public final class OutlierReviewAction extends AntwebAction {
                 String allIn = cleanText(request.getParameter(ALL_IN_COUNTRY));
                 if (allIn != null && !allIn.isEmpty()) {
                     // one answer for the species in a whole country: only "Correct record" (OutlierReviewDb.answerCountry)
-                    int places = OutlierAnswerDb.CORRECT.equals(answer) && groupId >= 0
+                    taxonName = cleanText(taxonName);
+                    int places = OutlierAnswerDb.CORRECT.equals(answer) && groupId >= 0 && db.hasSpecies(taxonName)
                         ? db.answerCountry(isAdmin, filter, taxonName, allIn, request.getParameter("note"), accessLogin.getId(), accessLogin.getName()) : 0;
                     String said = countrySentence(places, taxonName, allIn);
                     LogMgr.appendLog("admin.log", "possibleOutliers " + oneLine(answer) + " for a whole country by " + accessLogin.getName()
@@ -394,7 +395,7 @@ public final class OutlierReviewAction extends AntwebAction {
              .append("<input type=\"hidden\" name=\"").append(ALL_IN_COUNTRY).append("\" value=\"").append(Html.escAttr(e.getKey())).append("\">")
              .append("<label>Note <input type=\"text\" name=\"note\" maxlength=\"" + OutlierAnswerDb.NOTE_MAX + "\" size=\"40\"></label> ")
              .append("<button type=\"submit\" name=\"answer\" value=\"").append(OutlierAnswerDb.CORRECT).append("\">Correct record for all ")
-             .append(Formatter.commaFormat(e.getValue())).append(" open places in ").append(Html.esc(e.getKey())).append("</button></form>");
+             .append(rows.size() >= MAX_ROWS ? "" : Formatter.commaFormat(e.getValue()) + " ").append("open places in ").append(Html.esc(e.getKey())).append("</button></form>");
         }
         if (b.length() == 0) return "";
         return "<div id=\"possible-outliers-country\"><p>One answer for " + Html.esc(OutlierCountsAction.speciesName(f.taxonName))

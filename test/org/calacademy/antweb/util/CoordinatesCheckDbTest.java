@@ -53,6 +53,7 @@ public class CoordinatesCheckDbTest extends TestCase {
         specimen("casent4000001", 1, "BLF43303", "Manandriana_1103", "2022-11-20", "null", "null");
         specimen("casent4000002", 1, "BLF43303", "Manandriana_1103", "2022-11-20", "-14.934142", "null");   // half a coordinate is none
         specimen("casent4000003", 1, "BLF43303", "Manandriana_1103", "2022-11-20", "-14.934142", "49.523975");
+        specimen("casent4000004", 1, "BLF43303", "Manandriana_1103", "2022-11-20", "0", "49.523975");       // an exact 0 is no coordinates (D-NUM-11)
         specimen("casent0000009", 1, "BLF00100", "Old_1", "1993-05-01", "null", "null");     // before the years checked
         specimen("casent0000010", 1, "BLF00101", "Old_2", null, "null", "null");             // no date: not known to be recent
         specimen("fmnh0000001", 21, "X1", "Y", "2024-01-01", "null", "null");                // another group
@@ -63,14 +64,14 @@ public class CoordinatesCheckDbTest extends TestCase {
         assertEquals("Isalo_1", list.get(0).locality);
         assertEquals("casent4053310", list.get(0).code);
         assertEquals("BLF43303", list.get(1).collection);
-        assertEquals(2, list.get(1).specimens);
+        assertEquals(3, list.get(1).specimens);
         String line = CoordinatesCheck.line(list, TODAY);
-        assertEquals("Coordinates check: 7 CAS specimens collected since 2022 have no latitude or longitude, in 2 collections: "
-            + "BLF44366 (Isalo_1, 5 specimens, for example casent4053310); BLF43303 (Manandriana_1103, 2 specimens, for example casent4000001)."
+        assertEquals("Coordinates check: 8 CAS specimens collected since 2022 have no latitude or longitude, in 2 collections: "
+            + "BLF44366 (Isalo_1, 5 specimens, for example casent4053310); BLF43303 (Manandriana_1103, 3 specimens, for example casent4000001)."
             + " Add the coordinates to the collecting event in TaxonWorks; the next nightly upload brings them", line);
-        assertEquals("7 CAS specimens have no coordinates", CoordinatesCheck.emailSubject(list));
+        assertEquals("8 CAS specimens have no coordinates", CoordinatesCheck.emailSubject(list));
         String body = CoordinatesCheck.emailBody(list, TODAY);
-        assertTrue(body, body.startsWith("7 specimens of the California Academy of Sciences collected since 2022 have no latitude or longitude on AntWeb."));
+        assertTrue(body, body.startsWith("8 specimens of the California Academy of Sciences collected since 2022 have no latitude or longitude on AntWeb."));
         assertTrue(body, body.contains("  BLF44366  locality Isalo_1  5 specimens  for example casent4053310\n"));
         assertTrue(body, body.contains("add the coordinates to each collecting event in TaxonWorks"));
     }
@@ -89,6 +90,7 @@ public class CoordinatesCheckDbTest extends TestCase {
         CoordinatesCheck.Noter noter = (subject, body) -> { subjects.add(String.valueOf(subject)); return true; };
         List<Tally> one = List.of(new Tally("BLF44366", "Isalo_1", 5, "casent4053315"));
         assertTrue(CoordinatesCheck.tell(one, TODAY, noter));
+        // the daily update is still told (the step stays yellow), with no subject: no email (DailyUpdate.noteWarning)
         assertFalse("the same list the next day: yellow, no email", CoordinatesCheck.tell(one, TODAY, noter));
         List<Tally> two = List.of(one.get(0), new Tally("BLF43303", "Manandriana_1103", 1, "casent4000001"));
         assertTrue("a new collection", CoordinatesCheck.tell(two, TODAY, noter));
