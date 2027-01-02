@@ -1123,6 +1123,7 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
 
 #project_fg {
     cursor:pointer;
+    position:relative;   /* its menu #pfg_choices stands under it, not under the first button (review of 1 Jan 2027) */
 }
 
 .proj_options {
@@ -1155,6 +1156,8 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
 
 #pfg_choices {
     top:19px;
+    width:max-content;   /* not as narrow as its button */
+    max-width:calc(100vw - 30px);
     left:0;
 }
 

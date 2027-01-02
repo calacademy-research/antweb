@@ -454,6 +454,23 @@ def test_phone_list_of_places_fits_screen(phone, path):
         page.close()
 
 
+# Review of 1 Jan 2027: the menu of Field guide opened under View images, the first button.
+@pytest.mark.parametrize("path", ["/taxonomicPage.do?rank=species&countryName=Reunion", "/country.do?name=Chagos%20Islands"])
+def test_phone_field_guide_menu_is_under_its_button(phone, path):
+    page = _open_settled(phone, path)
+    try:
+        page.locator("#place_field_guide").click()
+        menu, button = page.locator("#pfg_choices").bounding_box(), page.locator("#project_fg").bounding_box()
+        assert menu and button, path
+        assert menu["x"] < button["x"] + button["width"] and menu["x"] + menu["width"] > button["x"], (menu, button)
+        assert menu["y"] >= button["y"] + button["height"] - 3, (menu, button)
+        assert menu["x"] >= 0 and menu["x"] + menu["width"] <= 391, f"{path}: the menu leaves the screen: {menu}"
+        other = page.locator("#place_view_images").bounding_box()
+        assert abs(menu["x"] - other["x"]) > 20, f"{path}: the menu stands under View images"
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("name", list(PHONE_PAGES))
 def test_phone_header_search_and_menu(phone, name):
     path = PHONE_PAGES[name]
