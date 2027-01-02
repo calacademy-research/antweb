@@ -624,14 +624,26 @@
       svg: '<circle cx="10" cy="10" r="8.5" fill="#111" stroke="#fff" stroke-width="2"/><path d="M6.6 6.6L13.4 13.4M13.4 6.6L6.6 13.4" stroke="#fff" stroke-width="2.2"/>' }
   };
   const MARKS_IN_POPUP = 8;
+  // A curator gets from a possible outlier to the form that answers it (Brian Fisher, 1 Jan 2027: "now that I see the
+  // yellow circles everywhere there has to be a quick way to go to the form to see they are fine"). The map is the same
+  // for everyone (D-718): the dots and their words do not change, only this link is added for a logged-in curator,
+  // whom the page shows by the link to the curators' tools in its header (common/loginPanel.jsp). The form lists the
+  // species of that specimen (possibleOutliers.do?code=) and checks the login itself.
+  const REVIEW = "/possibleOutliers.do?code=";
+  function curatorOnPage() {
+    try { return !!(global.document && global.document.querySelector && global.document.querySelector('a[href*="/curate.do"]')); } catch (e) { return false; }
+  }
   function markSvg(kind, size) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true" style="display:block">${MARKS[kind].svg}</svg>`;
   }
   // marks: [{ kind, name, code, detail }] at one place
   function markPopupHtml(marks) {
+    const review = curatorOnPage();
     const rows = marks.slice(0, MARKS_IN_POPUP).map(m => `<div style="margin:2px 0"><b>${sciNameHtml(present(m.name))}</b>`
       + ` <a href="${esc(LINKS.specimen + encodeURIComponent(present(m.code)))}" target="_blank">${esc(present(m.code).toUpperCase())}</a>`
-      + (present(m.detail) ? `<br><span class="antweb_map_detail">${esc(present(m.detail))}</span>` : "") + `</div>`).join("");
+      + (present(m.detail) ? `<br><span class="antweb_map_detail">${esc(present(m.detail))}</span>` : "")
+      + (m.kind === "outlier" && review ? ` <a class="antweb_map_review" href="${esc(REVIEW + encodeURIComponent(present(m.code)))}" target="_blank">Review</a>` : "")
+      + `</div>`).join("");
     const more = marks.length - MARKS_IN_POPUP;
     return `<div class="antweb_map_mark">${rows}${more > 0 ? `<div>and ${more} more</div>` : ""}`
       + `<div style="margin-top:3px"><b>${esc(MARKS[marks[0].kind].popup)}</b></div></div>`;

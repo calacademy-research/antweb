@@ -388,6 +388,17 @@ public class OutlierReviewDb {
     }
 
     /** Has any row this species (the species filter is checked against it)? */
+    /** The species a listed specimen is filed under (the link "Review" of a map's yellow dot gives its code); null when the specimen is not on the list. */
+    public String speciesOfCode(String code) throws SQLException {
+        if (code == null || code.isBlank() || !ready()) return null;
+        try (PreparedStatement stmt = connection.prepareStatement("select taxon_name from " + O + " where code = ? limit 1")) {
+            stmt.setString(1, code.trim().toLowerCase(java.util.Locale.ROOT));
+            try (ResultSet r = stmt.executeQuery()) {
+                return r.next() ? r.getString(1) : null;
+            }
+        }
+    }
+
     public boolean hasSpecies(String taxonName) throws SQLException {
         if (taxonName == null || !ready()) return false;
         try (PreparedStatement stmt = connection.prepareStatement("select 1 from " + O + " where taxon_name = ? limit 1")) {

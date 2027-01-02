@@ -313,6 +313,16 @@ public class OutlierReviewDbTest extends TestCase {
         assertTrue(db.hasSpecies(OCC));
         assertFalse(db.hasSpecies("myrmicinaeaphaenogaster nosuch"));
         assertFalse(db.hasSpecies(null));
+        // the species of a listed specimen, for the link "Review" of a map's yellow dot
+        String listed = null;
+        try (java.sql.Statement st = connection.createStatement(); java.sql.ResultSet r = st.executeQuery("select code from " + OutlierDb.TABLE + " where taxon_name = '" + OCC + "' limit 1")) {
+            if (r.next()) listed = r.getString(1);
+        }
+        assertNotNull(listed);
+        assertEquals(OCC, db.speciesOfCode(listed));
+        assertEquals("a code as a link writes it", OCC, db.speciesOfCode(" " + listed.toUpperCase() + " "));
+        assertNull(db.speciesOfCode("nosuchcode"));
+        assertNull(db.speciesOfCode(null));
     }
 
     /** An answer is for a row of distribution_outlier; a curator answers for the curator's own group only. */

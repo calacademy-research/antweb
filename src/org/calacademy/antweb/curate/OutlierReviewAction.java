@@ -129,6 +129,9 @@ public final class OutlierReviewAction extends AntwebAction {
             if (groupId >= 0 && db.ready()) {
                 options = db.options(isAdmin ? 0 : groupId, db.mainBioregions());
                 String taxonName = cleanText(request.getParameter("taxonName"));
+                // from the yellow dot of a map (drawMap.js, "Review"): the species of that specimen
+                String ofCode = taxonName == null || taxonName.isEmpty() ? db.speciesOfCode(cleanText(request.getParameter("code"))) : null;
+                if (ofCode != null) taxonName = ofCode;
                 clean(filter, options, request.getParameter("show"), request.getParameter("bioregion"), request.getParameter("mainBioregion"),
                     request.getParameter("country"), request.getParameter("subfamily"), request.getParameter("genus"),
                     request.getParameter("project"), db.hasSpecies(taxonName) ? taxonName : null, request.getParameter("minKm"));
