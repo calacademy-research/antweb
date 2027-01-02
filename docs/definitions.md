@@ -64,7 +64,7 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (no, since D-767, 1 Jan 2027: a morphospecies
   needs a specimen from the place; before: yes); a specimen
   from Réunion in AntWeb (no); images in AntWeb (yes, from elsewhere); in a field guide and in the images of Réunion's inventory
-  (yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
+  (no, with the list, since D-767; before: yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
   *Names.* An inventory offers Valid, Curated and All names (the union of listed names and names on specimens). A search
   offers Valid, Curated and All specimen names in every view, a free search included, and a free search opens with All
   specimen names. Curated is the valid taxa plus the curated morphospecies (D-SP-4). A restriction of a search to one named
