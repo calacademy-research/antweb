@@ -745,4 +745,25 @@ public class OutlierReviewDbTest extends TestCase {
         assertEquals(0, db.flagWrong(OCC, FLORIDA, 0, "x"));
         assertFalse(new OutlierDb(connection).tableExists());
     }
+    /** One answer for a species in a whole country (Brian Fisher, 1 Jan 2027): every open place there, and nothing else. */
+    public void testOneAnswerForASpeciesInAWholeCountry() throws Exception {
+        Filter curator = new Filter();
+        curator.groupId = 1;
+        assertEquals("a curator: only the places with a specimen of the curator's group", 1,
+            db.answerCountry(false, curator, OCC, "United States", "introduced", 7, "ana"));
+        assertEquals(OutlierAnswerDb.CORRECT, answers.get(OCC, FLORIDA).answer);
+        assertEquals("introduced", answers.get(OCC, FLORIDA).note);
+        assertNull("the other group's place stays open", answers.get(OCC, TEXAS));
+        Filter admin = new Filter();
+        assertEquals("an administrator: the places still open; the answered one is left as it is", 1,
+            db.answerCountry(true, admin, OCC, "United States", null, 9, "adm"));
+        assertEquals(OutlierAnswerDb.CORRECT, answers.get(OCC, TEXAS).answer);
+        assertEquals("the first answer stays", "introduced", answers.get(OCC, FLORIDA).note);
+        assertNull("another species of the country", answers.get(FULVA, KANSAS));
+        assertNull("another country", answers.get(FULVA, MEXICO));
+        assertEquals("nothing is red-flagged by correct", "0", one("select count(*) from specimen where issue is not null"));
+        assertEquals(0, db.answerCountry(true, admin, OCC, "Mexico", null, 9, "adm"));
+        assertEquals(0, db.answerCountry(true, admin, OCC, "", null, 9, "adm"));
+        assertEquals(0, db.answerCountry(true, admin, null, "United States", null, 9, "adm"));
+    }
 }

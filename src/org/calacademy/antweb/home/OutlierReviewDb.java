@@ -846,4 +846,30 @@ public class OutlierReviewDb {
         }
         return result;
     }
+    /**
+     * One answer "Correct record" for every open place of a species in a country (Brian Fisher, 1 Jan 2027: an
+     * invasive species correct "for Madagascar and anywhere in Africa" had to be answered place by place). Each place
+     * is answered through answer(), so every check of a single answer holds (a curator: only places where the
+     * curator's group has a listed specimen; an answered place is left as it is) and each place has its own stored
+     * answer, which Reopen undoes one by one. Only "correct": an answer "wrong" red-flags specimens and stays a
+     * decision for each place.
+     * @param f the list's filter (its group and shown limit); species and country are set here
+     * @return how many places were answered
+     */
+    public int answerCountry(boolean isAdmin, Filter f, String taxonName, String country, String note,
+                             int loginId, String loginName) throws SQLException {
+        if (taxonName == null || taxonName.isEmpty() || country == null || country.isEmpty()) return 0;
+        Filter all = f.copy();
+        all.show = OPEN;
+        all.taxonName = taxonName;
+        all.country = country;
+        all.bioregion = null; all.mainBioregion = null; all.subfamily = null; all.genus = null; all.project = null;
+        all.minKm = 0;
+        int saved = 0;
+        for (Row r : rows(all, 0)) {
+            if (!taxonName.equals(r.taxonName) || !country.equals(r.country)) continue;
+            if (answer(isAdmin, f.groupId, r.taxonName, r.place, OutlierAnswerDb.CORRECT, note, loginId, loginName).saved) ++saved;
+        }
+        return saved;
+    }
 }
