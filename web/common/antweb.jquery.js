@@ -267,7 +267,10 @@ $("#accordion a").click(function() {
         if ($('#pfg_choices').is(':visible')) { 
             $('#pfg_choices').hide();
         } else {
-            $('#pfg_choices').show();
+            // under its button; moved left where it would leave a narrow screen
+            var fgMenu = $('#pfg_choices').css('left', '').show();
+            var fgOver = fgMenu[0].getBoundingClientRect().right + 4 - document.documentElement.clientWidth;
+            if (fgOver > 0) fgMenu.css('left', (-fgOver) + 'px');
         }
     });
 
