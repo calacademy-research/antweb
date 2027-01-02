@@ -650,6 +650,15 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
     gap:18px;
     font-size:14px;
 }
+/* On a view of a search the heading is only the view's name: the tools stand at the right end of its line and take no
+   height (their row pushed the first result 17 px down). On a phone they keep their row (responsive.css). */
+@media (min-width:761px) {
+    #page_tools.beside_heading {
+        position:absolute;
+        right:0;
+        top:8px;
+    }
+}
 #page_tools .page_tool,
 #page_tools a.page_tool:visited {
     display:inline-flex;

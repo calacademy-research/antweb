@@ -3868,6 +3868,10 @@ def test_every_result_view_has_the_same_top_part(desktop):
             page.evaluate("window.scrollTo(0, 0)")
             assert page.locator("h1").count() == 1, f"{heading}: {page.locator('h1').count()} headings"
             assert page.locator("#view_heading").inner_text().strip() == heading
+            # Cite this page at the right end of the heading's line, not over it (1 Jan 2027: a row of 17 px)
+            head, cite = page.locator("#view_heading").bounding_box(), page.locator("#cite").bounding_box()
+            assert head["y"] <= cite["y"] and cite["y"] + cite["height"] <= head["y"] + head["height"] + 1, \
+                f"{heading}: Cite this page has a row of its own: {cite}, heading {head}"
             # rows 1 to 5, top to bottom
             rows = ["#view_heading", "#search_summary", "#ticked_note", "#results_tool_bar", count_line]
             ys = [_top_y(page, r) for r in rows]
@@ -3917,7 +3921,10 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
             # that line, 332 without it. Limit: the measurement plus 8.
             # View images (25 Dec 2026): a second row of controls for the castes: measured 402 px. Limit: plus 8.
-            limit = {"View images": 410, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
+            # Species list (D-770, Brian Fisher, 1 Jan 2027: the header "Type specimen records" on two lines): its
+            # header row is higher. Staging measured 385 px when Cite this page still had a row of its own over the
+            # views (17 px, run 53247793647); beside the heading it takes none: 368 px by that sum. Limit: plus 8.
+            limit = {"View images": 410, "Compare images": 410, "Species list": 376}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
