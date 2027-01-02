@@ -101,5 +101,17 @@ def test_the_heading_of_the_kinds_of_collections():
     assert "Kinds of Collections AntWeb" not in page
 
 
+def test_the_field_guide_menu_opens_under_its_button():
+    """Review of 1 Jan 2027: on the list of a place the menu of Field guide (Subfamilies, Genera, Species) opened under
+    View images, the first button, and read as that button's menu. It stands under its own button, and is moved left
+    where it would leave the screen."""
+    css = read("web/common/antweb.css")
+    start = css.index("#project_fg {")
+    assert "position:relative" in css[start:css.index("}", start)]
+    js = read("web/common/antweb.jquery.js")
+    click = js[js.index("$('#project_fg').click("):js.index("$('#change_view').click(")]
+    assert "clientWidth" in click
+
+
 if __name__ == "__main__":
     unittest.main()
