@@ -158,7 +158,7 @@
   "status": 200,
   "table_rows": 15,
   "taxon_links": 18,
-  "text_length": 13545,
+  "text_length": 15091,
   "title": "Country Comoros - AntWeb"
  },
  "/curator.do?id=79": {
@@ -408,7 +408,7 @@
   "status": 200,
   "table_rows": 10,
   "taxon_links": 1,
-  "text_length": 7382,
+  "text_length": 8563,
   "title": "Projects - AntWeb"
  },
  "/region.do?name=Africa": {
@@ -473,7 +473,7 @@
   "status": 200,
   "table_rows": 98,
   "taxon_links": 1,
-  "text_length": 12353,
+  "text_length": 13899,
   "title": "AntWeb Statistics"
  },
  "/subregion.do?name=Polynesia": {

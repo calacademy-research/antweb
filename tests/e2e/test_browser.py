@@ -3917,7 +3917,9 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
             # that line, 332 without it. Limit: the measurement plus 8.
             # View images (25 Dec 2026): a second row of controls for the castes: measured 402 px. Limit: plus 8.
-            limit = {"View images": 410, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
+            # Species list (2 Jan 2027, D-770, Brian Fisher: the header "Type specimen records" on two lines, so the
+            # column is narrow): the header row is 16 px higher; measured 385 px on staging. Limit: plus 8.
+            limit = {"View images": 410, "Compare images": 410, "Species list": 393}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
