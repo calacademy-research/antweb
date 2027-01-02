@@ -28,24 +28,25 @@ Overview, list, Images and Map of a subfamily, genus or species.
 
 Older views of the images and maps of a taxon.
 
-| Address | Page | Access | Cite this page | Feedback | See something amiss | Parts for curators |
-|---|---|---|---|---|---|---|
-| `/compareResults.do` |  | logged-in |  |  |  |  |
-| `/getComparison.do` | `comparison.jsp` | partial |  |  |  |  |
-| `/getComparison.do` | `oneView.jsp` | partial | yes | yes | yes |  |
-| `/mapComparison.do` |  | partial | yes | yes | yes |  |
-| `/mapcomparison.do` |  | partial | yes | yes | yes |  |
-| `/mapResults.do` |  | logged-in | yes | yes | yes | no switch |
-| `/prepareCompareResults.do` | `search/advancedSearchResults.jsp`, `collection.jsp` | logged-in | yes | yes | yes | no switch |
-| `/prepareCompareResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes |  |
-| `/prepareCompareResults.do` | `search/results.jsp` | logged-in |  |  |  |  |
-| `/prepareCompareResults.do` | `search/bayAreaSearchResults.jsp` | logged-in | yes |  |  |  |
-| `/prepareMapResults.do` | `search/advancedSearchResults.jsp` | logged-in | yes | yes | yes | no switch |
-| `/prepareMapResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes |  |
-| `/prepareMapResults.do` | `search/results.jsp` | logged-in |  |  |  |  |
-| `/prepareMapResults.do` | `search/bayAreaSearchResults.jsp` | logged-in | yes |  |  |  |
+| Address | Page | Access | Names | Cite this page | Feedback | See something amiss | Parts for curators |
+|---|---|---|---|---|---|---|---|
+| `/compareResults.do` |  | logged-in |  |  |  |  |  |
+| `/getComparison.do` | `comparison.jsp` | partial |  |  |  |  |  |
+| `/getComparison.do` | `oneView.jsp` | partial |  | yes | yes | yes |  |
+| `/mapComparison.do` |  | partial |  | yes | yes | yes |  |
+| `/mapcomparison.do` |  | partial |  | yes | yes | yes |  |
+| `/mapResults.do` |  | logged-in | yes | yes | yes | yes | no switch |
+| `/prepareCompareResults.do` | `search/advancedSearchResults.jsp` | logged-in | yes | yes | yes | yes | no switch |
+| `/prepareCompareResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes | yes |  |
+| `/prepareCompareResults.do` | `search/results.jsp` | logged-in |  |  |  |  |  |
+| `/prepareCompareResults.do` | `search/bayAreaSearchResults.jsp` | logged-in |  | yes |  |  |  |
+| `/prepareCompareResults.do` | `collection.jsp` | logged-in |  | yes | yes | yes | no switch |
+| `/prepareMapResults.do` | `search/advancedSearchResults.jsp` | logged-in | yes | yes | yes | yes | no switch |
+| `/prepareMapResults.do` | `search/advancedSearchResultsByTaxon.jsp` | logged-in | yes | yes | yes | yes |  |
+| `/prepareMapResults.do` | `search/results.jsp` | logged-in |  |  |  |  |  |
+| `/prepareMapResults.do` | `search/bayAreaSearchResults.jsp` | logged-in |  | yes |  |  |  |
 
-No page of this family has: Tool buttons; Names; Fourth image; Shot, Caste; Edit page.
+No page of this family has: Tool buttons; Fourth image; Shot, Caste; Edit page.
 
 ## Places, museums and projects
 
@@ -118,13 +119,13 @@ The search forms and every view of the results.
 
 | Address | Page | Access | Names | Cite this page | Feedback | See something amiss | Parts for curators |
 |---|---|---|---|---|---|---|---|
-| `/advancedSearch.do` | `search/advancedSearchResultsByTaxon.jsp`, `search/placeRows.jsp` | partial |  | yes | yes | yes |  |
-| `/advancedSearch.do` | `search/advancedSearchResults.jsp`, `dynamicMap.jsp` | partial |  | yes | yes | yes | no switch |
-| `/advancedSearch.do` | `search/compareImages.jsp`, `search/fieldGuide.jsp` | partial | yes | yes | yes | yes |  |
-| `/advancedSearchResults.do` |  | public |  | yes | yes | yes | no switch |
+| `/advancedSearch.do` | `search/advancedSearchResultsByTaxon.jsp`, `search/compareImages.jsp`, `search/fieldGuide.jsp` | partial | yes | yes | yes | yes |  |
+| `/advancedSearch.do` | `search/advancedSearchResults.jsp`, `dynamicMap.jsp` | partial | yes | yes | yes | yes | no switch |
+| `/advancedSearch.do` | `search/placeRows.jsp` | partial |  | yes | yes | yes |  |
+| `/advancedSearchResults.do` |  | public | yes | yes | yes | yes | no switch |
 | `/advSearch.do` |  | public |  |  | yes |  | no switch |
-| `/bigMap.do` |  | public |  | yes | yes | yes | no switch |
-| `/bigmap.do` |  | public |  | yes | yes | yes | no switch |
+| `/bigMap.do` |  | public | yes | yes | yes | yes | no switch |
+| `/bigmap.do` |  | public | yes | yes | yes | yes | no switch |
 | `/fieldGuide.do` |  | no check found | yes | yes | yes | yes |  |
 | `/fieldguide.do` |  | no check found | yes | yes | yes | yes |  |
 | `/fieldGuideResults.do` |  | logged-in | yes | yes | yes | yes |  |

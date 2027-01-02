@@ -305,7 +305,7 @@ public final class SearchAction extends DispatchAction {
             }
         }
 
-        // The switch Names on the Species list and the Map of a search (D-772): the choice restricts the search itself
+        // The switch Names on the Species list and the Map of a search (D-748): the choice restricts the search itself
         java.util.Map<String, Integer> namesCounts = namesOfViews(resultRank, output, request.getParameter("ticked")) ? new java.util.LinkedHashMap<>() : null;
         ArrayList<ResultItem> searchResults = wholeCounts != null ? new ArrayList<>()
             : namesCounts != null ? searchAction.getSearchResults(request, searchParameters, request.getParameter(CompareImages.NAMES_VIEW), namesCounts)
@@ -462,7 +462,7 @@ public final class SearchAction extends DispatchAction {
 				if (map != null) {
 				    try {
 				        AdvancedSearch marksSearch = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
-				        // the marks of the names shown (the switch Names, D-772)
+				        // the marks of the names shown (the switch Names, D-748)
 				        if (namesCounts != null && CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW)) != null)
 				            marksSearch.restrictToNames(request.getParameter(CompareImages.NAMES_VIEW));
 				        map.addMarks(marksSearch.mapMarks());
@@ -668,7 +668,7 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
-            // the specimens of the names the list shows (the switch Names, D-772)
+            // the specimens of the names the list shows (the switch Names, D-748)
             if (!"1".equals(request.getParameter("ticked")) && CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW)) != null)
                 search.restrictToNames(request.getParameter(CompareImages.NAMES_VIEW));
             matching = search.countPaged();
@@ -854,7 +854,7 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
-            // The switch Names (D-772): the specimens of the names chosen. Without a choice the names are counted only
+            // The switch Names (D-748): the specimens of the names chosen. Without a choice the names are counted only
             // for a search within the limit of rows (the count would slow every page of a larger one).
             String namesChoice = CompareImages.namesChoice(request.getParameter(CompareImages.NAMES_VIEW));
             if (!"1".equals(request.getParameter("ticked")) && total > 0 && (namesChoice != null || total < getSpecimenSearchLimit())) {
@@ -992,7 +992,7 @@ public final class SearchAction extends DispatchAction {
      * which is drawn from the specimens held and must say that they are not all (code review of pull request 533).
      */
     /**
-     * Whether a view takes the choice of the switch Names by restricting the search (D-772; Brian Fisher, 29 Dec 2026
+     * Whether a view takes the choice of the switch Names by restricting the search (D-748; Brian Fisher, 29 Dec 2026
      * and 1 Jan 2027): the Species list of a search and its download, and its Map. Not a view of ticked names, which
      * are what was asked for. View images, Compare images and the field guide apply the choice themselves.
      */

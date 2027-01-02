@@ -116,7 +116,10 @@ def test_every_kind_of_map_adds_them():
     assert java.count("addMarks(MapMarks.read(") == 2, "a taxon's map and a map of specimen codes"
     search = read("src", "org", "calacademy", "antweb", "search", "AdvancedSearchAction.java")
     assert search.count("return withMarks(getGoogleMap(") == 3, "the stored maps of places, museums and groups"
-    assert "map.addMarks(AdvancedSearchAction.tickedView(" in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    # the ticked rows, and with a choice of the switch Names the names shown (D-748)
+    assert "AdvancedSearch marksSearch = AdvancedSearchAction.tickedView(" in action
+    assert "map.addMarks(marksSearch.mapMarks());" in action
     # the public page says nothing of an answer or a curator
     marks = read("src", "org", "calacademy", "antweb", "MapMarks.java")
     assert "a.note" not in marks and "login_id" not in marks

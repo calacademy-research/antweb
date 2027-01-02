@@ -8,7 +8,7 @@
      The label says what the numbers count (Brian Fisher, 29 Dec 2026, D-738): "Names (taxa with images)" on View
      images and Compare images, whose numbers are the taxa with an image (the word of D-TAX-1); "Names" on a field
      guide, set by fieldGuide-body.jsp (namesSwitchOfFieldGuide), and on the Species list, Map and Specimens of a search,
-     whose numbers are its species with or without images (namesSwitchPlain, SearchAction.namesSwitch, D-772).
+     whose numbers are its species with or without images (namesSwitchPlain, SearchAction.namesSwitch, D-748).
      Tests: ImagedSpeciesAgreeDbTest, tests/unit/test_names_switch.py, tests/e2e/test_names_switch.py. --%><%
   if (request.getAttribute("namesSwitch") instanceof org.calacademy.antweb.search.CompareImages) {
     org.calacademy.antweb.search.CompareImages nsCompare = (org.calacademy.antweb.search.CompareImages) request.getAttribute("namesSwitch");
