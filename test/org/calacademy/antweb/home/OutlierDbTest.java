@@ -139,6 +139,23 @@ public class OutlierDbTest extends TestCase {
         assertEquals(3, kenya.groupId);
     }
 
+    /**
+     * Brian Fisher, 1 Jan 2027 (Lepisiota capensis, established in Madagascar, was listed at 18 places): "we need to
+     * ignore introduced species from the check"; "a species on the Introduced ants list is left out of the check
+     * everywhere".
+     */
+    public void testASpeciesOnTheIntroducedAntsListIsNotJudgedAnywhere() throws Exception {
+        assertNotNull("listed before", byCode(new OutlierDb(connection).compute()).get("casent8364515"));
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('introducedants', '" + OCC + "', 'curator')");
+        List<OutlierDb.Row> rows = new OutlierDb(connection).compute();
+        for (OutlierDb.Row row : rows) assertFalse(row.code + " of a species on the Introduced ants list", OCC.equals(row.taxonName));
+        assertNotNull("the other species are judged as before", byCode(rows).get("solake"));
+        // another project's list leaves nothing out
+        exec(connection, "delete from proj_taxon where project_name = 'introducedants'");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('bayareaants', '" + OCC + "', 'curator')");
+        assertNotNull(byCode(new OutlierDb(connection).compute()).get("casent8364515"));
+    }
+
     public void testWhatIsNotAnOutlier() throws Exception {
         Map<String, OutlierDb.Row> found = byCode(new OutlierDb(connection).compute());
         assertNull("a red-flagged specimen is not listed", found.get("redfl"));

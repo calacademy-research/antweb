@@ -1318,11 +1318,14 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Definition:** country has no place in the rule: if a species is not known to be introduced, a record far from
   every other record of the species is highlighted. The work starts with the extreme records and the distance limit
   is lowered over time. One answer per species at a locality covers all its specimens there, whatever the upload
-  group.
-- **Settled:** 2026-12-17; data-model.md (outlier tables); project record of that day.
+  group. A species on the Introduced ants list (project introducedants) is left out of the check everywhere
+  (1 Jan 2027). The list starts at 5,000 km; when those records are addressed and understood the limit goes to
+  4,000 km (1 Jan 2027). A species' only specimen of a bioregion is listed whatever the distance ("those could be
+  interesting").
+- **Settled:** 2026-12-17; 2027-01-01 (introduced species, 5,000 km, only-in-bioregion kept); data-model.md (outlier tables); project record of those days.
 - **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718).
-- **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`).
-- **Test:** `junit:OutlierRulesTest`.
+- **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`); the species judged: `OutlierDb.SPECIMENS_SQL`.
+- **Test:** `junit:OutlierRulesTest`; `OutlierDbTest`.
 
 ### D-OTH-2 Orphaned images
 
