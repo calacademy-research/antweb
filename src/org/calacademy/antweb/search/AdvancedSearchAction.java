@@ -526,6 +526,48 @@ public class AdvancedSearchAction extends AntwebAction {
 		return searchResults;
     }
 
+    /**
+     * The rows of a search restricted to a choice of the switch Names (AdvancedSearch.restrictToNames: the Species
+     * list and the Map of a search); namesCounts receives the numbers of the switch, which are of the whole search.
+     * With a choice the names are counted first and the rows read are those of the choice. Without one the rows are
+     * read as before and the names are counted afterwards, and only when the result is not cut at the limit of rows
+     * (a search that large gets no switch until a choice is in its address: its count would slow every such page).
+     * If the names cannot be counted the search is read whole, as before, and namesCounts stays empty: no switch.
+     */
+	public ArrayList<ResultItem> getSearchResults(HttpServletRequest request, SearchParameters searchParameters, String namesChoice,
+		java.util.Map<String, Integer> namesCounts) throws SQLException, IOException, ServletException, SearchException {
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.getSearchResults() names");
+		try {
+			connection = DBUtil.getConnection(getDataSource(request, "mediumConPool"), dbMethodName);
+			Date startTime = new Date();
+			AdvancedSearch search = buildSearch(connection, searchParameters);
+			String choice = CompareImages.namesChoice(namesChoice);
+			if (choice != null) {
+				try {
+					namesCounts.putAll(search.restrictToNames(choice));
+				} catch (SQLException e) {
+					s_log.warn("getSearchResults() the names of the search are not counted, the search is read whole e:" + e);
+					namesCounts.clear();
+					search = buildSearch(connection, searchParameters);
+				}
+			}
+			ArrayList<ResultItem> searchResults = search.getResults();
+			if (choice == null && searchResults != null && !searchResults.isEmpty() && searchResults.size() < SearchAction.getSpecimenSearchLimit()) {
+				try {   // a search of its own: reading rows changed a criterion of the one above (AdvancedSearch.pagedWhere)
+					namesCounts.putAll(buildSearch(connection, searchParameters).restrictToNames(null));
+				} catch (SQLException | SearchException e) {
+					s_log.warn("getSearchResults() the names of the search are not counted: no switch e:" + e);
+					namesCounts.clear();
+				}
+			}
+			QueryProfiler.profile("advSearch", startTime);
+			return searchResults;
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
+	}
+
     // This version is used internally, for instance to create the geolocale maps. (Object_Maps table)
 	public ArrayList<ResultItem> getSearchResults(Connection connection, SearchParameters searchParameters) 
 		throws IOException, ServletException, SearchException, SQLException {
