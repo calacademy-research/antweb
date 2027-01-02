@@ -38,6 +38,11 @@ function map(div, w, names) {
 }
 const out = { big: map("big", 900, ["Aa bb", "Aa bb"]), two: map("two", 900, ["Aa bb", "Cc dd"]), small: map("small", 232, ["Aa bb", "Aa bb"]) };
 marks = []; box.antwebMapMarks("no such map", [1], [2], ["flagged"], ["a"], ["b"], [""]); out.none = marks.length;
+// a logged-in curator (the page's header has the link to the curators' tools): the popup of a possible outlier gets "Review"
+box.document.querySelector = sel => (sel.indexOf("curate.do") >= 0 ? {} : null);
+out.curator = map("cur", 900, ["Aa bb", "Aa bb"]);
+box.document.querySelector = () => null;
+out.visitor = map("vis", 900, ["Aa bb", "Aa bb"]);
 // the legend's corner: Madagascar at the lower right hides under it; an empty map or dots everywhere: as before
 const right = [[720, 400], [730, 450], [740, 500]], c = box.antwebLegendCorner;
 out.corner = [c(970, 650, 276, 272, right), c(970, 650, 276, 272, []), c(970, 650, 276, 272, right.concat([[100, 400]])),
@@ -86,6 +91,24 @@ def test_marks_popups_and_legend():
     assert "possible outlier" in marks_legend and ">map point<" not in marks_legend and not marks_legend.rstrip().endswith("map point</div>")
     assert out["small"]["legend"] == "" and len(out["small"]["marks"]) == 3 and out["small"]["marks"][0]["size"] < flagged["size"]
     assert out["none"] == 0
+
+
+def test_a_curator_gets_from_a_possible_outlier_to_the_form():
+    """Brian Fisher, 1 Jan 2027: "now that I see the yellow circles everywhere there has to be a quick way to go to the
+    form to see they are fine". The map stays the same for everyone (D-718): only the link is added, for a curator."""
+    out = run()
+    cur_flagged, cur_outlier = out["curator"]["marks"][0], out["curator"]["marks"][1]
+    assert cur_outlier["popup"].count('href="/possibleOutliers.do?code=o1"') == 1 and cur_outlier["popup"].count(">Review</a>") == 2, cur_outlier["popup"]
+    assert "Review" not in cur_flagged["popup"], "a red-flagged specimen has no open proposal"
+    for who in ("visitor", "big"):
+        assert all("possibleOutliers" not in m["popup"] and "Review" not in m["popup"] for m in out[who]["marks"]), who
+    # the same dots, titles and shapes for both
+    strip = lambda marks: [(m["ll"], m["title"], m["html"]) for m in marks]
+    assert strip(out["curator"]["marks"]) == strip(out["visitor"]["marks"])
+    # the form takes the code and checks the login itself
+    action = read("src", "org", "calacademy", "antweb", "curate", "OutlierReviewAction.java")
+    assert 'db.speciesOfCode(cleanText(request.getParameter("code")))' in action
+    assert action.index("Check.curator(request, mapping)") < action.index("speciesOfCode(")
 
 
 def test_every_kind_of_map_adds_them():

@@ -388,6 +388,17 @@ public class OutlierReviewDb {
     }
 
     /** Has any row this species (the species filter is checked against it)? */
+    /** The species a listed specimen is filed under (the link "Review" of a map's yellow dot gives its code); null when the specimen is not on the list. */
+    public String speciesOfCode(String code) throws SQLException {
+        if (code == null || code.isBlank() || !ready()) return null;
+        try (PreparedStatement stmt = connection.prepareStatement("select taxon_name from " + O + " where code = ? limit 1")) {
+            stmt.setString(1, code.trim().toLowerCase(java.util.Locale.ROOT));
+            try (ResultSet r = stmt.executeQuery()) {
+                return r.next() ? r.getString(1) : null;
+            }
+        }
+    }
+
     public boolean hasSpecies(String taxonName) throws SQLException {
         if (taxonName == null || !ready()) return false;
         try (PreparedStatement stmt = connection.prepareStatement("select 1 from " + O + " where taxon_name = ? limit 1")) {
@@ -834,5 +845,31 @@ public class OutlierReviewDb {
             result.leftAsIs = n[1];
         }
         return result;
+    }
+    /**
+     * One answer "Correct record" for every open place of a species in a country (Brian Fisher, 1 Jan 2027: an
+     * invasive species correct "for Madagascar and anywhere in Africa" had to be answered place by place). Each place
+     * is answered through answer(), so every check of a single answer holds (a curator: only places where the
+     * curator's group has a listed specimen; an answered place is left as it is) and each place has its own stored
+     * answer, which Reopen undoes one by one. Only "correct": an answer "wrong" red-flags specimens and stays a
+     * decision for each place.
+     * @param f the list's filter (its group and shown limit); species and country are set here
+     * @return how many places were answered
+     */
+    public int answerCountry(boolean isAdmin, Filter f, String taxonName, String country, String note,
+                             int loginId, String loginName) throws SQLException {
+        if (taxonName == null || taxonName.isEmpty() || country == null || country.isEmpty()) return 0;
+        Filter all = f.copy();
+        all.show = OPEN;
+        all.taxonName = taxonName;
+        all.country = country;
+        all.bioregion = null; all.mainBioregion = null; all.subfamily = null; all.genus = null; all.project = null;
+        all.minKm = 0;
+        int saved = 0;
+        for (Row r : rows(all, 0)) {
+            if (!taxonName.equals(r.taxonName) || !country.equals(r.country)) continue;
+            if (answer(isAdmin, f.groupId, r.taxonName, r.place, OutlierAnswerDb.CORRECT, note, loginId, loginName).saved) ++saved;
+        }
+        return saved;
     }
 }
