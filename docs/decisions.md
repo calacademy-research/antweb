@@ -571,8 +571,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (76)
+### uploads (77)
 
+- D-771 · 2027-01-01 · current · Distribution outliers start with the extreme records: the list and the yellow map marks show records beyond 5,000 km, then 4,000; species on the Introduced ants list are left out...
 - D-768 · 2027-01-01 · current · On the staging server the upload copies, its copies of the AntCat files included, are kept 7 days; the archive kept for good (D-636) is production's...
 - D-742 · 2026-12-29 · current · A date of 1905 that a curator has checked and found right is marked "Checked, right" and not listed again unless the date changes (revises D-690)...
 - D-735 · 2026-12-28 · current · Public upload reports stay as they are; one change: the section of damaged text shows the damaged place, not the whole value.
@@ -651,8 +652,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (103)
+### design (104)
 
+- D-770 · 2027-01-01 · current · The column header "Type specimen records" of a search's species list stands on two lines, so the column is narrower; the words stay...
 - D-753 · 2026-12-30 · current · The words for missing coordinates, specimens and images: "georeferenced specimens" for a taxon or inventory, "specimens without coordinates" for records, "map point" only for a point on a map...
 - D-751 · 2026-12-30 · current · Headings and words of inventories and searches: "All names" on inventories, "All specimen names" on searches, "Imaged specimens (this search)"...
 - D-745 · 2026-12-29 · current · Curator and administrator tools are behind two switches only, Edit page and Pick images; Delete, Edit Species List and administrative notes are shown with Edit page, permissions unchanged...
@@ -6886,6 +6888,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the rule was proposed because AntCat moved the one Indomalayan species it had in Ravavy (Ravavy indicus) to Tapinoma; the morphospecies are Ravavy.
 - **Status:** current
 - **Applied:** rejected on production on the Old genus concepts page, 2027-01-01 14:11; recorded in: chat of 2027-01-01
+
+### D-770 · 2027-01-01 17:34 · design
+
+- **Decision:** On the species list of a search the column header "Type specimen records" stands on two lines. The words stay as they are (the column counts type specimen records of the search, not type specimens of the species); the column is narrower and the place columns gain the room.
+- **Brian's words:** (14:40) "\"Type specimen records\" change it to just \"Type specimens\""; after the reason the words stay, (15:23) "How can we make it look better, we need to shorten the column width: maybe two rows of texts for the header?"; (15:37) "I am not convinced the two lines will work; it could throw off he whole table: so I am not sure: do a before and after to check"; after the two pictures, (17:34) "also fine for the two line column header for types"
+- **Reason:** measured on the Comoros and Mayotte list on production: the column goes from 158 to 111 px and the table from 669 to 622 px; the header row grows from 24 to 40 px; no other column or row changes.
+- **Status:** current
+- **Applied:** `web/search/advancedSearchResultsByTaxon-body.jsp` (th.tt_two); `tests/unit/test_type_records_header_two_lines.py`; class 1; recorded in: chat of 2027-01-01
+
+### D-771 · 2027-01-01 18:16 · uploads
+
+- **Decision:** Distribution outliers, how the list is worked. (1) The list of possible outliers and the yellow marks on maps start with the extreme records: the shown limit is 5,000 km (it was 1,000 km); when those records are addressed and understood it goes to 4,000 km, and so on down (the plan of D-467). (2) A species on the Introduced ants list (project introducedants) is left out of the check everywhere; until now only a country where the species was marked introduced was left out. (3) A species' only specimen of a bioregion stays listed whatever the distance. (4) An answer stays one answer for a species at a place (D-467); a button for one answer for a species in a whole country, and a link from a map's yellow mark to the form for a logged-in curator, are to be built.
+- **Brian's words:** (18:08) "I think our system of flagging yellow records is capturing too many records: can we start with only the extreme outliers - I thought that was the plan: we need to ignore introduced species from the check"; (18:16) "lets start with 5,000 and when those are addressed and understood we can then move it to 4,000"; "I agree: a species on the Introduced ants list is left out of the check everywhere"; on the only specimen of a bioregion: "keep these in the list ... those could be interesting"; (17:51) "now that I see the yellow circles everywhere there has to be a quick way to go to the form to see they are fine"
+- **Reason:** counted on production on 1 Jan 2027: at 1,000 km the list had 5,397 open places with 8,443 specimens, led by widespread species with scattered records (Formica sanguinea 72 places, Lasius flavus 61, Leptothorax muscorum 44, Tetramorium immigrans 36); at 5,000 km 493 places, plus 74 only-in-bioregion rows. Lepisiota capensis, established in Madagascar, was listed at 18 places. The known cost: a wrong identification of a tramp species far from anywhere is no longer listed.
+- **Status:** current (extends D-467 and D-718)
+- **Applied:** `OutlierDb.NOT_ON_THE_INTRODUCED_LIST` in `OutlierDb.SPECIMENS_SQL`, `OutlierDbTest`; definition D-OTH-1. On production on 2027-01-01 under Brian's login: the shown limit set to 5,000 km (567 open places, 909 specimens); the 18 open places of Lepisiota capensis answered "Correct record" ("its and invasive ant: mark it correct for Madagascar and anywhere in Africa"); Lepisiota capensis (native Afrotropical), Tetramorium immigrans (native Palearctic) and Anochetus graeffei (native Indomalaya, Australasia, Oceania) added to the Introduced ants list, which had 259 species ("add these two to the introduced list"; "also add Anochetus graeffei: bu not the others"). Cardiocondyla nuda was not added: its records outside Australasia and the Pacific are most likely misidentifications (Seifert 2003, 2008; Seifert, Okita and Heinze 2017). Class 2; recorded in: chat of 2027-01-01
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
