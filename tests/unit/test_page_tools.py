@@ -60,6 +60,17 @@ def test_pages_in_the_lists_are_drawn_by_the_layout():
         assert re.search(r'<tiles:insert\s+beanName="antweb\.default', text), page
 
 
+def test_cite_of_a_search_stands_on_the_line_of_the_heading():
+    """The row with Cite this page pushed every view of a search 17 px down (View images 402 to 419 px, run
+    53247793647, 1 Jan 2027). On a computer it stands at the right end of the heading's line and takes no height."""
+    nav = read("web", "common", "siteNav.jsp")
+    first = nav[nav.index("boolean citeOnly"):nav.index('<%@ include file="feedbackTool.jsp" %>')]
+    assert re.search(r'id="page_tools"<%= citeOnly && request\.getParameter\("searchMethod"\) != null \? " class=\\"beside_heading\\"" : "" %>', first)
+    css = read("web", "common", "antweb.css")
+    rule = re.search(r"@media \(min-width:761px\) \{\s*#page_tools\.beside_heading \{([^}]*)\}", css)
+    assert rule and "position:absolute" in rule[1] and "right:0" in rule[1], "on a phone the tools keep their own row"
+
+
 def test_no_page_has_two_forms():
     """A page that always includes the form does not belong in PageTools.FORM_BELOW."""
     java = read("src", "org", "calacademy", "antweb", "util", "PageTools.java")

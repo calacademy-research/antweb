@@ -650,6 +650,15 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
     gap:18px;
     font-size:14px;
 }
+/* On a view of a search the heading is only the view's name: the tools stand at the right end of its line and take no
+   height (their row pushed the first result 17 px down). On a phone they keep their row (responsive.css). */
+@media (min-width:761px) {
+    #page_tools.beside_heading {
+        position:absolute;
+        right:0;
+        top:8px;
+    }
+}
 #page_tools .page_tool,
 #page_tools a.page_tool:visited {
     display:inline-flex;
@@ -1114,6 +1123,7 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
 
 #project_fg {
     cursor:pointer;
+    position:relative;   /* its menu #pfg_choices stands under it, not under the first button (review of 1 Jan 2027) */
 }
 
 .proj_options {
@@ -1146,6 +1156,8 @@ body > .container.home, .container.home > .home_gradient { display:flex; flex-di
 
 #pfg_choices {
     top:19px;
+    width:max-content;   /* not as narrow as its button */
+    max-width:calc(100vw - 30px);
     left:0;
 }
 

@@ -138,7 +138,8 @@
 		    // Since 2026-12-29 (Brian Fisher) the lists of places, the numbers and the views of a search too: PageTools.
 		    boolean citeOnly = PageTools.cite(uri, request.getParameter("searchMethod") != null);
 		    if (citeOnly || PageTools.button(uri) || PageTools.buttonWaits(uri)) { %>
-			  <div id="page_tools">
+			  <%-- a view of a search: at the right end of the heading's line, no row of its own (antweb.css; 2 Jan 2027) --%>
+			  <div id="page_tools"<%= citeOnly && request.getParameter("searchMethod") != null ? " class=\"beside_heading\"" : "" %>>
 				<%@ include file="feedbackTool.jsp" %>
 				<% if (citeOnly) { %><%@ include file="citeTool.jsp" %><% } %>
 			  </div>

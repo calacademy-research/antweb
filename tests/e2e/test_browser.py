@@ -454,6 +454,23 @@ def test_phone_list_of_places_fits_screen(phone, path):
         page.close()
 
 
+# Review of 1 Jan 2027: the menu of Field guide opened under View images, the first button.
+@pytest.mark.parametrize("path", ["/taxonomicPage.do?rank=species&countryName=Reunion", "/country.do?name=Chagos%20Islands"])
+def test_phone_field_guide_menu_is_under_its_button(phone, path):
+    page = _open_settled(phone, path)
+    try:
+        page.locator("#place_field_guide").click()
+        menu, button = page.locator("#pfg_choices").bounding_box(), page.locator("#project_fg").bounding_box()
+        assert menu and button, path
+        assert menu["x"] < button["x"] + button["width"] and menu["x"] + menu["width"] > button["x"], (menu, button)
+        assert menu["y"] >= button["y"] + button["height"] - 3, (menu, button)
+        assert menu["x"] >= 0 and menu["x"] + menu["width"] <= 391, f"{path}: the menu leaves the screen: {menu}"
+        other = page.locator("#place_view_images").bounding_box()
+        assert abs(menu["x"] - other["x"]) > 20, f"{path}: the menu stands under View images"
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("name", list(PHONE_PAGES))
 def test_phone_header_search_and_menu(phone, name):
     path = PHONE_PAGES[name]
@@ -3868,6 +3885,10 @@ def test_every_result_view_has_the_same_top_part(desktop):
             page.evaluate("window.scrollTo(0, 0)")
             assert page.locator("h1").count() == 1, f"{heading}: {page.locator('h1').count()} headings"
             assert page.locator("#view_heading").inner_text().strip() == heading
+            # Cite this page at the right end of the heading's line, not over it (1 Jan 2027: a row of 17 px)
+            head, cite = page.locator("#view_heading").bounding_box(), page.locator("#cite").bounding_box()
+            assert head["y"] <= cite["y"] and cite["y"] + cite["height"] <= head["y"] + head["height"] + 1, \
+                f"{heading}: Cite this page has a row of its own: {cite}, heading {head}"
             # rows 1 to 5, top to bottom
             rows = ["#view_heading", "#search_summary", "#ticked_note", "#results_tool_bar", count_line]
             ys = [_top_y(page, r) for r in rows]
@@ -3917,9 +3938,10 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
             # that line, 332 without it. Limit: the measurement plus 8.
             # View images (25 Dec 2026): a second row of controls for the castes: measured 402 px. Limit: plus 8.
-            # Species list (2 Jan 2027, D-770, Brian Fisher: the header "Type specimen records" on two lines, so the
-            # column is narrow): the header row is 16 px higher; measured 385 px on staging. Limit: plus 8.
-            limit = {"View images": 410, "Compare images": 410, "Species list": 393}.get(heading, TOP_FIRST_RESULT_MAX)
+            # Species list (D-770, Brian Fisher, 1 Jan 2027: the header "Type specimen records" on two lines): its
+            # header row is higher. Staging measured 385 px when Cite this page still had a row of its own over the
+            # views (17 px, run 53247793647); beside the heading it takes none: 368 px by that sum. Limit: plus 8.
+            limit = {"View images": 410, "Compare images": 410, "Species list": 376}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
