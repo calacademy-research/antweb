@@ -1587,7 +1587,22 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     private static final String LABEL_COUNT = "(select count(*) from image where image.image_of_id = sp.code and lower(trim(image.shot_type)) = 'l')";
 
     /**
-     * One page of specimens, in the order given (SearchPaging.orderBy), limit rows from offset. Two
+     * The order of the specimen list for a sort of the Sort by box: SearchPaging.orderBy, and for "Pasted order" the
+     * place of each code in the pasted list (its first place, when pasted twice), the arrow turning it round. Codes
+     * are compared as the column compares them, without case. A search that is not a list of codes: by taxon name.
+     */
+    public String pageOrder(String sortBy, String sortOrder) {
+        if (!SearchPaging.PASTED.equals(sortBy)) return SearchPaging.orderBy(sortBy, sortOrder);
+        if (!isSpecimenCodeList()) return SearchPaging.orderBy("taxonname", sortOrder);
+        StringBuilder field = new StringBuilder("field(sp.code");
+        for (String code : CompareImages.distinctCodes(searchEntries("sp.code", specimenCode))) field.append(", ").append(DBUtil.sqlLiteral(code));
+        field.append(")");
+        // 0: a code that is not in the list as pasted; none today (a list is matched exactly), last if there ever is one
+        return field + " = 0, " + field + ("down".equals(sortOrder) ? " desc" : "") + ", sp.code";
+    }
+
+    /**
+     * One page of specimens, in the order given (pageOrder), limit rows from offset. Two
      * queries: the page's codes (a narrow sort, fast even deep in the list), then their rows.
      */
     public ArrayList<ResultItem> getPage(String orderBy, int limit, int offset) throws SearchException, SQLException {

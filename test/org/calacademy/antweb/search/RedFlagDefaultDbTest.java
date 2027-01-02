@@ -136,6 +136,33 @@ public class RedFlagDefaultDbTest extends TestCase {
         assertEquals(2, none.countRedFlaggedNotShown());
     }
 
+    private AdvancedSearch pasted(String codes) {
+        AdvancedSearch list = FieldValues.formSearch(FieldValues.FORM_FAMILY);
+        list.setSpecimenCode(codes);
+        list.setSpecimenCodeSearchType("equals");
+        list.setConnection(connection);
+        return list;
+    }
+
+    private static List<String> codes(List<ResultItem> rows) {
+        List<String> codes = new ArrayList<>();
+        for (ResultItem row : rows) codes.add(row.getCode());
+        return codes;
+    }
+
+    /** 29 Dec 2026: pasted codes keep their order until a Sort is chosen, over the pages too. Case and a code pasted
+     *  twice do not matter; a code that finds nothing moves no other; a quote in a code is only a character. */
+    public void testPastedCodesKeepTheirOrderUntilASortIsChosen() throws Exception {
+        AdvancedSearch list = pasted("rf5\nnosuchcode RF1\trf3, rf5\no'code rf2");
+        String order = list.pageOrder("pasted", null);
+        assertEquals(List.of("rf5", "rf1", "rf3", "rf2"), codes(list.getPage(order, 50, 0)));
+        assertEquals("the second page goes on where the first ended", List.of("rf3", "rf2"), codes(list.getPage(order, 2, 2)));
+        assertEquals("the arrow turns it round", List.of("rf2", "rf3", "rf1", "rf5"), codes(list.getPage(list.pageOrder("pasted", "down"), 50, 0)));
+        assertEquals("a chosen sort", List.of("rf1", "rf2", "rf3", "rf5"), codes(list.getPage(list.pageOrder("code", null), 50, 0)));
+        // not a list of codes: no pasted order
+        assertEquals(org.calacademy.antweb.search.SearchPaging.orderBy("taxonname", null), pasted("rf5").pageOrder("pasted", null));
+    }
+
     /** The rule of 23 Dec 2026, 09:06: the number beside a suggestion is the number of results of the search it opens. */
     public void testTheNumberBesideASuggestionLeavesThemOutAsItsSearchDoes() throws Exception {
         List<FieldValues.Value> found = FieldValues.find("collectedBy", "flagg");
