@@ -333,8 +333,7 @@
 
     <div class="clear"></div>
 
-<br><br>
-<a id="amiss-report" class="amiss-report" href="mailto:antweb@antweb.org?subject=Regarding AntWeb page <%= Html.escAttr(the_page) %>">See something amiss? Let us know.</a>
+<%-- "See something amiss? Let us know." stands under every map: common/pageAmiss.jsp (2026-12-30) --%>
 </div>
 <%
     }

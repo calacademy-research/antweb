@@ -166,6 +166,8 @@ $("#accordion a").click(function() {
         var for_web = $("#for_web").val();
         $("#cite_print").html(for_print);
         $("#cite_web").html(for_web);
+        // a page without these fields (lists of places, numbers, views of a search): its address, as text
+        if (for_web === undefined) $("#cite_web").text("URL: " + window.location.href.split("#")[0]);
         if ($('#extra_copyright').length>0) {
             var extra_copyright = $("#extra_copyright").val();
             $("#cite_copyright").html(extra_copyright);

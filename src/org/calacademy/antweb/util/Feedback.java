@@ -220,6 +220,25 @@ public final class Feedback {
         return c.isEmpty() ? "" : " data-fb-code=\"" + Html.escAttr(c) + "\"";
     }
 
+    /** The pages of a place, museum or project, and of one artist, curator or group: what each is about is kept, for
+     *  its path does not say it (PageTools.about, 2026-12-29). They are no record of an upload group. */
+    private static final java.util.Set<String> PLACE_PAGES = java.util.Set.of("/country.do", "/adm1.do", "/bioregion.do", "/museum.do",
+        "/project.do", "/region.do", "/subregion.do", "/island.do", "/taxonomicPage.do", "/endemic.do", "/introduced.do",
+        "/artist.do", "/curator.do", "/group.do");
+    private static final Pattern PLACE = Pattern.compile("^[\\p{L}\\p{M}\\p{N} .,'\u2019&()/:-]{1,160}$");
+
+    /** The name of a place and its list as kept with an answer; "" for anything with another character. */
+    public static String placeText(String place) {
+        String p = place == null ? "" : place.trim();
+        return PLACE.matcher(p).matches() ? p : "";
+    }
+
+    /** What such a page hands the form (common/pageAmiss.jsp): data-fb-code, checked and escaped; "" for nothing. */
+    public static String placeData(String place) {
+        String p = placeText(place);
+        return p.isEmpty() ? "" : " data-fb-code=\"" + Html.escAttr(p) + "\"";
+    }
+
     /** What a taxon or specimen page hands the form (common/pageFeedback.jsp), as attributes of the pill's box:
      *  for a specimen (a code is given) data-fb-code, else data-fb-rank and data-fb-taxon. Every value is checked as
      *  pageText checks it and escaped; "" when there is nothing to say. */
@@ -252,6 +271,9 @@ public final class Feedback {
             // a collection or a locality: its code as it is written (these codes are not all capitals), checked as a specimen's is
             String record = recordCodeText(pageCode);
             if (!record.isEmpty()) text = path + " (" + record + ")";
+        } else if (PLACE_PAGES.contains(key)) {
+            String place = placeText(pageCode);
+            if (!place.isEmpty()) text = path + " (" + place + ")";
         } else if (!code.isEmpty()) {
             if (SPECIMEN_PAGES.contains(key)) text = path + " (" + code + ")";
             // the short address of a specimen, /specimen/CASENT0172015, is kept as its page is (2026-12-29)
