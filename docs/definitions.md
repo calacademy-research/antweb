@@ -76,10 +76,13 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   entry for that place, AntCat's record, an accepted literature record, or an occurrence in a place below it. For a
   morphospecies: an eligible AntWeb specimen collected there, and nothing else (D-767, Brian Fisher, 1 Jan 2027: "a valid species can be
   added based on a source outside of a speicmen (antcat, another publiation, another museum) but a morphospecies requires a
-  speicmen"); a curator's entry of a morphospecies leaves the list of a country, state, subregion or region at the daily update
-  when no such specimen is there, its removal is recorded, and the morphospecies stays curated (recognized). Borneo, Micronesia,
-  Barrow Island and Macaronesia (islands and regions whose specimens are recorded under the political countries) and any place
-  AntWeb has no specimen from keep their curators' lists. Inventories add up upward
+  speicmen"). What the daily update does about it: a curator's entry of a morphospecies leaves the list of a country or state
+  when no such specimen is there, and the rows that entry passed up to the subregion and region go when no place below has
+  the name; each removal is recorded, and the morphospecies stays curated (recognized). Not judged by the daily update, so
+  still on their lists without a specimen: Borneo, Micronesia, Barrow Island and Macaronesia (islands and regions whose
+  specimens are recorded under the political countries); any place AntWeb has no specimen from; a curator's own entry on a
+  subregion or region; a row of a morphospecies from a source other than a curator (to be counted on production before
+  anything is done about it); project lists. Inventories add up upward
   (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
   other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
   Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and
@@ -92,7 +95,8 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
 - **Settled:** 2026-12-30 (D-746 to D-753; D-750 withdrawn the same day). D-SP-4 is kept: checked on production, Tapinoma mg04
   is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
-  a specimen there (since D-767, 1 Jan 2027; before: also a curator's entry or a literature record there); inventories add up upward (checked: Madagascar to Malagasy);
+  a specimen there, and no longer those a curator entered for a country or state with no specimen from it (since D-767,
+  1 Jan 2027; the lists the daily update does not judge are named under Recognition and occurrence); inventories add up upward (checked: Madagascar to Malagasy);
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search

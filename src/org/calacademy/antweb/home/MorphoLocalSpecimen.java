@@ -72,11 +72,23 @@ public class MorphoLocalSpecimen {
         return b.append(")").toString();
     }
 
+    /**
+     * Whether the table is known to exist. Until it is (the minutes after a deploy before LoginMgr's start-up thread
+     * reaches ensureSchema, or for good if that step failed), the Curated views must not read it: they would all fail
+     * with "table doesn't exist". They then recognize a morphospecies by its list entries alone, as before D-767.
+     */
+    private static volatile boolean s_tableKnown = false;
+
+    /** For tests: as after a restart, before the start-up step has run. */
+    public static void forgetSchema() {
+        s_tableKnown = false;
+    }
+
     /** Created when the site starts (LoginMgr): a CREATE inside the daily update would commit its transaction. */
     public static void ensureSchema(Connection connection) throws SQLException {
         try (Statement s = connection.createStatement();
              ResultSet r = s.executeQuery("select 1 from information_schema.tables where table_schema = database() and table_name = '" + TABLE + "'")) {
-            if (r.next()) return;
+            if (r.next()) { s_tableKnown = true; return; }
         }
         String defaults = "";
         try (Statement s = connection.createStatement();
@@ -88,6 +100,7 @@ public class MorphoLocalSpecimen {
             s.executeUpdate("create table if not exists " + TABLE + " (taxon_name varchar(128) not null, geolocale_id int null,"
                 + " source varchar(64) null, recorded datetime not null, primary key (taxon_name)) engine=InnoDB" + defaults);
         }
+        s_tableKnown = true;
     }
 
     /**
@@ -95,12 +108,14 @@ public class MorphoLocalSpecimen {
      * curated through its curated morphospecies (ListView.vettedCondition); that must outlive the entry too.
      */
     public static String recognizedSpeciesOfGenusCondition(String alias) {
+        if (!s_tableKnown) return "(1 = 0)";
         return "exists (select 1 from " + TABLE + " vmg join taxon vmt on vmt.taxon_name = vmg.taxon_name where vmt.genus = " + alias + ".genus"
             + " and vmt.subfamily = " + alias + ".subfamily and vmt.status = 'morphotaxon' and vmt.taxarank in ('species', 'subspecies'))";
     }
 
     /** SQL: the name (alias a) was recognized by a curator's entry that the rule has since taken off a list. */
     public static String recognizedCondition(String alias) {
+        if (!s_tableKnown) return "(1 = 0)";
         return "exists (select 1 from " + TABLE + " vmr where vmr.taxon_name = " + alias + ".taxon_name)";
     }
 
@@ -148,7 +163,7 @@ public class MorphoLocalSpecimen {
         List<String[]> candidates = new ArrayList<>();
         try (Statement stmt = connection.createStatement();
              ResultSet r = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, g.name, g.georank, g.parent from geolocale_taxon gt"
-                 + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "'"
+                 + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "' and g.is_valid = 1"
                  + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
                  + " where gt.source in " + curatorAndProxySources()
                  + ("country".equals(georank) ? " and not exists (select 1 from geolocale_taxon st join geolocale sg on sg.id = st.geolocale_id"
@@ -168,14 +183,20 @@ public class MorphoLocalSpecimen {
         return rows;
     }
 
-    /** Rows of morphospecies on subregions (then regions) that no valid place below has any more (a region's places: its subregions and countries): {geolocale_id, taxon_name, source, place, georank}. */
+    /**
+     * Rows of morphospecies that curators' entries below passed up to subregions (then regions) and that no valid
+     * place below has any more (a region's places: its subregions and countries): {geolocale_id, taxon_name, source,
+     * place, georank}. Only passed-up rows (a proxy source): a curator's own entry on a subregion or region stays,
+     * because the lists below cannot say whether a specimen from there has the name (specimens make no list rows for
+     * a morphospecies).
+     */
     static List<String[]> aboveWithoutSupport(Connection connection, String georank, String below) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         try (Statement stmt = connection.createStatement();
              ResultSet r = stmt.executeQuery("select gt.geolocale_id, gt.taxon_name, gt.source, g.name, g.georank from geolocale_taxon gt"
                  + " join geolocale g on g.id = gt.geolocale_id and g.georank = '" + georank + "'"
                  + " join taxon t on t.taxon_name = gt.taxon_name and t.status = 'morphotaxon' and t.taxarank in ('species', 'subspecies')"
-                 + " where gt.source in " + curatorAndProxySources()
+                 + " where gt.source in " + proxyCuratorSources()
                  + " and not exists (select 1 from geolocale_taxon c join geolocale cg on cg.id = c.geolocale_id and cg.georank in " + below
                  + " and cg.is_valid = 1 and cg.parent = g.name where c.taxon_name = gt.taxon_name)"
                  + " order by gt.geolocale_id, gt.taxon_name")) {
@@ -191,13 +212,14 @@ public class MorphoLocalSpecimen {
              PreparedStatement delete = connection.prepareStatement("delete from geolocale_taxon where geolocale_id = ? and taxon_name = ?")) {
             for (String[] row : rows) {
                 int geolocaleId = Integer.parseInt(row[0]);
+                // the record first, not swallowed: without its record the row stays (Brian Fisher, 2026-11-03), and a
+                // name is written as recognized only for a removal that is on record
+                ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, "l.geolocale_id = " + geolocaleId + " and l.taxon_name = "
+                    + org.calacademy.antweb.util.DBUtil.sqlLiteral(row[1]), JOB, REASON);
                 recognize.setString(1, row[1]);
                 recognize.setInt(2, geolocaleId);
                 recognize.setString(3, row[2]);
                 recognize.executeUpdate();
-                // not swallowed: without its record the row stays (Brian Fisher, 2026-11-03)
-                ListRemovalLog.recordWhereOnce(connection, ListRemovalLog.GEOLOCALE, "l.geolocale_id = " + geolocaleId + " and l.taxon_name = "
-                    + org.calacademy.antweb.util.DBUtil.sqlLiteral(row[1]), JOB, REASON);
                 delete.setInt(1, geolocaleId);
                 delete.setString(2, row[1]);
                 removed += delete.executeUpdate();

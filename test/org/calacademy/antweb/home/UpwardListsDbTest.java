@@ -47,7 +47,7 @@ public class UpwardListsDbTest extends TestCase {
     private static final String STATE = "myrmicinaepheidole upstate";        // valid, a specimen from Atsinanana
     // A valid species with no specimen, a curator's entry for Madagascar. Until 1 Jan 2027 a morphospecies; since D-767 a
     // morphospecies without a specimen from the place leaves the list (MorphoLocalSpecimenDbTest), a valid species stays.
-    private static final String MORPHO = "myrmicinaepheidole upmorpho";
+    private static final String ENTERED = "myrmicinaepheidole upmorpho";
 
     private Connection connection;
     private final Map<Field, Object> before = new LinkedHashMap<>();
@@ -62,7 +62,7 @@ public class UpwardListsDbTest extends TestCase {
         exec("alter table taxon add column source varchar(64)");
         exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (" + AFRICA + ", 'Africa', 'region', null, 1, 1)");
         taxon(STATE, "valid");
-        taxon(MORPHO, "valid");
+        taxon(ENTERED, "valid");
         exec("insert into specimen (code, taxon_name, status, country, adm1, bioregion, museum, family, subfamily, genus, species) values"
             + " ('upstate1', '" + STATE + "', 'valid', 'Madagascar', 'Atsinanana', 'Malagasy', 'CASC', 'formicidae', '" + MYRM + "', 'pheidole', 'upstate')");
 
@@ -149,12 +149,12 @@ public class UpwardListsDbTest extends TestCase {
 
     public void testACuratorsEntryForACountryGoesUpAndStaysAfterTheDailyRebuild() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), MORPHO, "speciesListTool");   // as the Species List Tool saves it
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), ENTERED, "speciesListTool");   // as the Species List Tool saves it
         for (int day = 0; day < 2; day++) {
-            assertEquals("country, day " + day, "speciesListTool", source(MADAGASCAR, MORPHO));
-            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
-            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, MORPHO));
-            assertNull("never down to a state, day " + day, source(ATSINANANA, MORPHO));
+            assertEquals("country, day " + day, "speciesListTool", source(MADAGASCAR, ENTERED));
+            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, ENTERED));
+            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, ENTERED));
+            assertNull("never down to a state, day " + day, source(ATSINANANA, ENTERED));
             db.generateGeolocaleTaxaFromSpecimens();
         }
     }
@@ -162,27 +162,27 @@ public class UpwardListsDbTest extends TestCase {
     /** D-749, Brian Fisher 31 Dec 2026: a curator's entry for a state reaches the country and the lists above it. */
     public void testACuratorsEntryForAStateGoesUp() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED, "speciesListTool");
         for (int day = 0; day < 2; day++) {
-            assertEquals("state, day " + day, "speciesListTool", source(ATSINANANA, MORPHO));
-            assertEquals("country, day " + day, "proxyspeciesListTool", source(MADAGASCAR, MORPHO));
-            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
-            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, MORPHO));
+            assertEquals("state, day " + day, "speciesListTool", source(ATSINANANA, ENTERED));
+            assertEquals("country, day " + day, "proxyspeciesListTool", source(MADAGASCAR, ENTERED));
+            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, ENTERED));
+            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, ENTERED));
             db.generateGeolocaleTaxaFromSpecimens();
         }
     }
 
     /** The entries made before 31 Dec 2026 stand on the state's list alone: the daily update passes them up. */
     public void testAnOlderEntryForAStateIsPassedUpByTheDailyUpdate() throws Exception {
-        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
-        assertNull("before", source(MADAGASCAR, MORPHO));
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + ENTERED + "', 'curator')");
+        assertNull("before", source(MADAGASCAR, ENTERED));
         new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
-        assertEquals("state", "curator", source(ATSINANANA, MORPHO));
-        assertEquals("country", "proxycurator", source(MADAGASCAR, MORPHO));
-        assertEquals("region", "proxycurator", source(AFRICA, MORPHO));
+        assertEquals("state", "curator", source(ATSINANANA, ENTERED));
+        assertEquals("country", "proxycurator", source(MADAGASCAR, ENTERED));
+        assertEquals("region", "proxycurator", source(AFRICA, ENTERED));
         // The rows it added are marked, so the undo of the change can take exactly them out; the curator's own row is not
         try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("select geolocale_id from geolocale_taxon where taxon_name = '"
-                + MORPHO + "' and insert_method = '" + GeolocaleTaxonDb.STATE_ENTRY_UP + "' order by geolocale_id")) {
+                + ENTERED + "' and insert_method = '" + GeolocaleTaxonDb.STATE_ENTRY_UP + "' order by geolocale_id")) {
             TreeSet<Integer> marked = new TreeSet<>();
             while (r.next()) marked.add(r.getInt(1));
             assertEquals("marked rows", new TreeSet<>(List.of(AFRICA, INDIAN_OCEAN, MADAGASCAR)).toString(), marked.toString());
@@ -195,43 +195,43 @@ public class UpwardListsDbTest extends TestCase {
      */
     public void testRemovingTheOnlyStateEntryTakesTheNameOffTheCountry() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED, "speciesListTool");
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("country, before", "proxyspeciesListTool", source(MADAGASCAR, MORPHO));
-        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);   // the curator removes it from the state
+        assertEquals("country, before", "proxyspeciesListTool", source(MADAGASCAR, ENTERED));
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED);   // the curator removes it from the state
         db.generateGeolocaleTaxaFromSpecimens();
-        assertNull("state", source(ATSINANANA, MORPHO));
-        assertNull("country", source(MADAGASCAR, MORPHO));
-        assertNull("subregion", source(INDIAN_OCEAN, MORPHO));
-        assertNull("region", source(AFRICA, MORPHO));
+        assertNull("state", source(ATSINANANA, ENTERED));
+        assertNull("country", source(MADAGASCAR, ENTERED));
+        assertNull("subregion", source(INDIAN_OCEAN, ENTERED));
+        assertNull("region", source(AFRICA, ENTERED));
     }
 
     /** One of two states' entries removed: the name stays on the country, for the other state. */
     public void testRemovingOneOfTwoStateEntriesKeepsTheNameOnTheCountry() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
-        db.insert(GeolocaleMgr.getGeolocale(ANALAMANGA), MORPHO, "curator");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ANALAMANGA), ENTERED, "curator");
         db.generateGeolocaleTaxaFromSpecimens();
-        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED);
         db.generateGeolocaleTaxaFromSpecimens();
-        assertNull("the state it was removed from", source(ATSINANANA, MORPHO));
-        assertEquals("the other state", "curator", source(ANALAMANGA, MORPHO));
-        assertEquals("country", "proxycurator", source(MADAGASCAR, MORPHO));
-        assertEquals("region", "proxycurator", source(AFRICA, MORPHO));
+        assertNull("the state it was removed from", source(ATSINANANA, ENTERED));
+        assertEquals("the other state", "curator", source(ANALAMANGA, ENTERED));
+        assertEquals("country", "proxycurator", source(MADAGASCAR, ENTERED));
+        assertEquals("region", "proxycurator", source(AFRICA, ENTERED));
     }
 
     /** The country has an entry of its own beside the state's: removing the state's leaves the country's, and the rows above it. */
     public void testRemovingAStateEntryKeepsTheCountrysOwnEntry() throws Exception {
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
-        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
-        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), MORPHO, "curator");   // entered for the country afterwards
-        assertEquals("the country's own entry replaces the row passed up", "curator", source(MADAGASCAR, MORPHO));
-        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(MADAGASCAR), ENTERED, "curator");   // entered for the country afterwards
+        assertEquals("the country's own entry replaces the row passed up", "curator", source(MADAGASCAR, ENTERED));
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED);
         db.generateGeolocaleTaxaFromSpecimens();
-        assertEquals("country", "curator", source(MADAGASCAR, MORPHO));
+        assertEquals("country", "curator", source(MADAGASCAR, ENTERED));
         // the rows above stay, for the country's entry (they keep the source they were made with)
-        assertEquals("subregion", "proxyspeciesListTool", source(INDIAN_OCEAN, MORPHO));
-        assertEquals("region", "proxyspeciesListTool", source(AFRICA, MORPHO));
+        assertEquals("subregion", "proxyspeciesListTool", source(INDIAN_OCEAN, ENTERED));
+        assertEquals("region", "proxyspeciesListTool", source(AFRICA, ENTERED));
     }
 
     /**
@@ -249,18 +249,18 @@ public class UpwardListsDbTest extends TestCase {
             + "', 'species', 'valid', '" + genus + "', 'formicidae', '" + MYRM + "', 'upgenus', 'up01')");
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), species, "speciesListTool");
-        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED, "speciesListTool");
         db.generateGeolocaleTaxaFromSpecimens();
         assertNotNull("the genus came up with it", source(MADAGASCAR, genus));
         db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), species);
-        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), MORPHO);
+        db.delete(GeolocaleMgr.getGeolocale(ATSINANANA), ENTERED);
         db.generateGeolocaleTaxaFromSpecimens();
         assertNull("species, country", source(MADAGASCAR, species));
         assertNull("genus, country", source(MADAGASCAR, genus));
         assertNull("genus, region", source(AFRICA, genus));
         assertNotNull("a genus with another species on the list stays", source(MADAGASCAR, PHEIDOLE));
         try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery("select count(*) from list_removal_log where list_type = 'geolocale'"
-                + " and list_key = '" + MADAGASCAR + "' and taxon_name in ('" + species + "', '" + genus + "', '" + MORPHO + "') and removed_by_job = '"
+                + " and list_key = '" + MADAGASCAR + "' and taxon_name in ('" + species + "', '" + genus + "', '" + ENTERED + "') and removed_by_job = '"
                 + GeolocaleTaxonDb.JOB_STATE_ENTRY_GONE + "'")) {
             r.next();
             assertEquals("recorded removals on the country", 3, r.getInt(1));
@@ -284,11 +284,11 @@ public class UpwardListsDbTest extends TestCase {
 
     /** The admin repair of the lists passes a state's entry up with the same mark as the daily update. */
     public void testTheParentageRepairMarksWhatItPassesUpFromAState() throws Exception {
-        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + ENTERED + "', 'curator')");
         GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
         db.checkGeolocaleParentage(true);
         try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery("select insert_method from geolocale_taxon where geolocale_id = "
-                + MADAGASCAR + " and taxon_name = '" + MORPHO + "'")) {
+                + MADAGASCAR + " and taxon_name = '" + ENTERED + "'")) {
             assertTrue("on the country", r.next());
             assertEquals(GeolocaleTaxonDb.STATE_ENTRY_UP, r.getString(1));
         }
@@ -317,10 +317,10 @@ public class UpwardListsDbTest extends TestCase {
 
     /** A name in dispute on the country's list (a curator removed it there) is not passed up from a state. */
     public void testAStateEntryIsNotPassedUpOverARemovalOnTheCountry() throws Exception {
-        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + MORPHO + "', 'curator')");
-        exec("insert into geolocale_taxon_dispute (geolocale_id, taxon_name, source) values (" + MADAGASCAR + ", '" + MORPHO + "', 'curator')");
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (" + ATSINANANA + ", '" + ENTERED + "', 'curator')");
+        exec("insert into geolocale_taxon_dispute (geolocale_id, taxon_name, source) values (" + MADAGASCAR + ", '" + ENTERED + "', 'curator')");
         new GeolocaleTaxonDb(connection).generateGeolocaleTaxaFromSpecimens();
-        assertNull("country", source(MADAGASCAR, MORPHO));
+        assertNull("country", source(MADAGASCAR, ENTERED));
     }
 
     /**
@@ -344,7 +344,7 @@ public class UpwardListsDbTest extends TestCase {
         assertEquals("the day after", "speciesListTool", source(MADAGASCAR, STATE));
         // A name that became a synonym is not put back under its old name (the list row follows the valid name)
         exec("delete from geolocale_taxon where geolocale_id = " + MADAGASCAR + " and taxon_name = '" + STATE + "'");
-        exec("update taxon set current_valid_name = '" + MORPHO + "' where taxon_name = '" + STATE + "'");
+        exec("update taxon set current_valid_name = '" + ENTERED + "' where taxon_name = '" + STATE + "'");
         assertEquals("a synonym is not put back", 0, db.restoreKeptCuratorEntries());
         exec("update taxon set current_valid_name = null where taxon_name = '" + STATE + "'");
         db.generateGeolocaleTaxaFromSpecimens();
@@ -354,8 +354,35 @@ public class UpwardListsDbTest extends TestCase {
         assertNull("removed by the curator", source(MADAGASCAR, STATE));
     }
 
+    /**
+     * D-767 with D-749: a curator's entry of a morphospecies for a state, with a specimen from that state, reaches
+     * the country, subregion and region and is still there after two daily rebuilds; one with no specimen from the
+     * state leaves every one of those lists at the first rebuild.
+     */
+    public void testAMorphospeciesOfAStateGoesUpAndStaysOnlyWithASpecimenFromThere() throws Exception {
+        String with = "myrmicinaepheidole upmw01", without = "myrmicinaepheidole upmw02";
+        taxon(with, "morphotaxon");
+        taxon(without, "morphotaxon");
+        exec("insert into specimen (code, taxon_name, status, country, adm1, bioregion, museum, family, subfamily, genus, species) values"
+            + " ('upmw1', '" + with + "', 'morphotaxon', 'Madagascar', 'Atsinanana', 'Malagasy', 'CASC', 'formicidae', '" + MYRM + "', 'pheidole', 'upmw01')");
+        org.calacademy.antweb.home.ListRemovalLog.forgetSchema();
+        org.calacademy.antweb.home.ListRemovalLog.ensureSchema(connection);
+        GeolocaleTaxonDb db = new GeolocaleTaxonDb(connection);
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), with, "speciesListTool");
+        db.insert(GeolocaleMgr.getGeolocale(ATSINANANA), without, "speciesListTool");
+        assertEquals("before the rebuild the entry without a specimen is passed up too", "proxyspeciesListTool", source(AFRICA, without));
+        for (int day = 1; day <= 2; day++) {
+            db.generateGeolocaleTaxaFromSpecimens();
+            assertEquals("state, day " + day, "speciesListTool", source(ATSINANANA, with));
+            assertEquals("country, day " + day, "proxyspeciesListTool", source(MADAGASCAR, with));
+            assertEquals("subregion, day " + day, "proxyspeciesListTool", source(INDIAN_OCEAN, with));
+            assertEquals("region, day " + day, "proxyspeciesListTool", source(AFRICA, with));
+            for (int place : new int[] {ATSINANANA, MADAGASCAR, INDIAN_OCEAN, AFRICA}) assertNull("no specimen: " + place + ", day " + day, source(place, without));
+        }
+    }
+
     public void testEveryNameOfABioregionIsOnTheGlobalList() throws Exception {
-        exec("insert into bioregion_taxon (bioregion_name, taxon_name) values ('Malagasy', '" + STATE + "'), ('Malagasy', '" + MORPHO + "')");
+        exec("insert into bioregion_taxon (bioregion_name, taxon_name) values ('Malagasy', '" + STATE + "'), ('Malagasy', '" + ENTERED + "')");
         new ProjTaxonDb(connection).rebuildAllAntwebList();
         TreeSet<String> missing = new TreeSet<>();
         int names = 0;

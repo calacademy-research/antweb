@@ -37,6 +37,9 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
         ListRemovalLog.forgetSchema();
         ListRemovalLog.ensureSchema(connection);
         org.calacademy.antweb.home.CuratorEntryKept.ensureSchema(connection);
+        // the table as the site makes it at start-up, not the fixture's copy
+        exec("drop table if exists " + MorphoLocalSpecimen.TABLE);
+        MorphoLocalSpecimen.forgetSchema();
         MorphoLocalSpecimen.ensureSchema(connection);
         for (String t : new String[] {"list_removal_log", MorphoLocalSpecimen.TABLE, "geolocale_taxon_kept"}) exec("delete from " + t);
         exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values"
@@ -146,7 +149,7 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
     }
 
     public void testAPlaceAntWebHasNoSpecimenFromIsLeftAlone() throws Exception {
-        // Borneo: its specimens are recorded under Malaysia, Indonesia and Brunei, so the rule cannot tell
+        // Noland has no specimen at all in AntWeb, so the rule cannot tell which names were collected there
         entry(NOLAND, GONE, "speciesListTool");
         MorphoLocalSpecimen.remove(connection);
         assertTrue(onList(NOLAND, GONE));
@@ -184,13 +187,83 @@ public class MorphoLocalSpecimenDbTest extends TestCase {
     }
 
     public void testTheNamedIslandAndRegionPlacesAreLeftAlone() throws Exception {
-        // Borneo has a few specimens of its own, yet most of its fauna is recorded under Malaysia, Indonesia and Brunei
-        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9927, 'Borneo', 'country', 'Testsub', 1, 1)");
-        specimen("ml9", HERE, "Borneo", null, null);
-        exec("insert into geolocale_taxon (geolocale_id, taxon_name, source) values (9927, '" + GONE + "', 'speciesListTool')");
-        MorphoLocalSpecimen.remove(connection);
-        assertTrue(onList(9927, GONE));
+        // Borneo has a few specimens of its own, yet most of its fauna is recorded under Malaysia, Indonesia and Brunei;
+        // each named place is left alone even with a specimen of another name recorded under it, and so are its states
+        int id = 9930;
+        for (String place : new String[] {"Borneo", "Micronesia", "Barrow Island", "Macaronesia"}) {
+            int country = id++, state = id++;
+            exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (" + country + ", '" + place + "', 'country', 'Testsub', 1, 1),"
+                + " (" + state + ", 'State of " + place + "', 'adm1', '" + place + "', 1, 1)");
+            specimen("mlc" + country, HERE, place, "State of " + place, null);
+            entry(country, GONE, "speciesListTool");
+            entry(state, GONE, "curator");
+            MorphoLocalSpecimen.remove(connection);
+            assertTrue(place, onList(country, GONE));
+            assertTrue(place + ", its state", onList(state, GONE));
+        }
         assertEquals(0, count("select count(*) from list_removal_log"));
+    }
+
+    public void testAPlaceWhoseOnlySpecimensAreRedFlaggedIsNotLeftAlone() throws Exception {
+        // AntWeb has specimens from Flagland, all red-flagged: no eligible specimen has the name, so the entry goes
+        // ("they would need to be removed until somone looks at the specimen", Brian Fisher, 1 Jan 2027)
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9940, 'Flagland', 'country', 'Testsub', 1, 1)");
+        specimen("ml10", FLAGGED, "Flagland", null, "red");
+        entry(9940, FLAGGED, "curator");
+        MorphoLocalSpecimen.remove(connection);
+        assertFalse(onList(9940, FLAGGED));
+        assertEquals(1, count("select count(*) from list_removal_log where list_key = '9940'"));
+    }
+
+    public void testACuratorsOwnEntryOnASubregionOrRegionStays() throws Exception {
+        // specimens make no list rows for a morphospecies, so the lists below cannot say whether a specimen from the
+        // subregion has the name: only the rows passed up (a proxy source) follow the places below
+        entry(SUB, HERE, "curator");
+        entry(REG, HERE, "speciesListTool");
+        entry(SUB, GONE, "curator");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue("a specimen from Testland, no row on Testland's list", onList(SUB, HERE));
+        assertTrue(onList(REG, HERE));
+        assertTrue("a curator's own entry above the countries is not judged by this step", onList(SUB, GONE));
+        assertEquals(0, count("select count(*) from list_removal_log"));
+    }
+
+    public void testAPlaceThatIsNotValidIsLeftAlone() throws Exception {
+        // an old name of a place (D-PL-1 keeps it as a row that is not valid): its list is not judged
+        exec("insert into geolocale (id, name, georank, parent, is_valid, is_live) values (9941, 'Oldland', 'country', 'Testsub', 0, 0)");
+        specimen("ml11", HERE, "Oldland", null, null);
+        entry(9941, GONE, "curator");
+        MorphoLocalSpecimen.remove(connection);
+        assertTrue(onList(9941, GONE));
+    }
+
+    public void testTheCuratedViewsWorkBeforeTheTableExists() throws Exception {
+        // the minutes after a deploy: the start-up step has not run yet and the table is not there
+        entry(LAND, HERE, "curator");
+        exec("drop table " + MorphoLocalSpecimen.TABLE);
+        MorphoLocalSpecimen.forgetSchema();
+        String vetted = "select count(*) from taxon a where a.taxon_name = '" + HERE + "' and " + ListView.vettedCondition("a");
+        assertEquals("by its list entry, as before D-767", 1, count(vetted));
+        MorphoLocalSpecimen.ensureSchema(connection);
+        assertEquals(1, count(vetted));
+        assertEquals(1, count("select count(*) from information_schema.columns where table_schema = database() and table_name = '"
+            + MorphoLocalSpecimen.TABLE + "' and column_name = 'taxon_name' and collation_name = (select collation_name from information_schema.columns"
+            + " where table_schema = database() and table_name = 'taxon' and column_name = 'taxon_name')"));
+    }
+
+    public void testARemovalIsOnRecordBeforeTheNameIsWrittenAsRecognized() throws Exception {
+        // without the log table the step stops with its error: the row stays and nothing is written as recognized
+        entry(LAND, GONE, "curator");
+        exec("rename table list_removal_log to list_removal_log_away");
+        try {
+            MorphoLocalSpecimen.remove(connection);
+            fail("the step must stop when a removal cannot be recorded");
+        } catch (java.sql.SQLException expected) {
+            assertTrue(onList(LAND, GONE));
+            assertEquals(0, count("select count(*) from " + MorphoLocalSpecimen.TABLE));
+        } finally {
+            exec("rename table list_removal_log_away to list_removal_log");
+        }
     }
 
     public void testARegionIsHeldByACountryDirectlyUnderIt() throws Exception {
