@@ -98,6 +98,7 @@ public final class DailyUpdate {
         new Step("set5", "Set 5: maps and cache reload", "object maps; every cache reloaded (skipped on staging)"),
         new Step("logSizeCheck", "Log size check", "warns when a log or the disk grows too large"),
         new Step("boxCheck", "Box check", "states whose box flags their own specimens as out of bounds, and valid states written alike (BoxCheck)"),
+        new Step("coordinatesCheck", "Coordinates check", "CAS specimens collected in the last five years that have no latitude or longitude (CoordinatesCheck)"),
         new Step("statsPage", "Statistics page", "the tables of the statistics page"),
         new Step("apiCounts", "API taxon counts", "the counts the API gives for each name"),
         new Step("feedbackDigest", "Feedback digest", "on Mondays, the past week's answers to the Feedback button emailed to the administrator"),

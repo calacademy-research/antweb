@@ -572,8 +572,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (77)
+### uploads (78)
 
+- D-773 · 2027-01-01 · current · The daily update warns when a CAS specimen collected in the last five years has no latitude or longitude: a yellow step that names the collections, and one email per new list...
 - D-771 · 2027-01-01 · current · Distribution outliers start with the extreme records: the list and the yellow map marks show records beyond 5,000 km, then 4,000; species on the Introduced ants list are left out...
 - D-768 · 2027-01-01 · current · On the staging server the upload copies, its copies of the AntCat files included, are kept 7 days; the archive kept for good (D-636) is production's...
 - D-742 · 2026-12-29 · current · A date of 1905 that a curator has checked and found right is marked "Checked, right" and not listed again unless the date changes (revises D-690)...
@@ -6913,6 +6914,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** a curator who pastes a list of codes from a spreadsheet or a loan list compares the result with that list line by line; sorted by taxon name the two no longer line up.
 - **Status:** current
 - **Applied:** `AdvancedSearch.pageOrder`, `SearchPaging.listSort`, `web/specimenReport.jsp`; tests `RedFlagDefaultDbTest`, `SearchPagingReshowTest`, `tests/e2e/test_search_code_lists.py`; class 2
+
+### D-773 · 2027-01-01 17:59 · uploads
+
+- **Decision:** The daily update has a step "Coordinates check". It lists the specimens of the California Academy of Sciences (upload group 1) that were collected in this calendar year or the five before it and have no latitude or no longitude, by collection code, with the locality code, the number of specimens and one specimen code. While there is one the step is yellow on the Daily update page; an email goes to the administrators when the list names a collection the last email did not. The correction is made in TaxonWorks and arrives with the next nightly upload. Older specimens are left out of the warning: museum material from before GPS often has no coordinates, and a list of thousands would hide the new ones. The five years are Claude's choice under "resolve the remaining details" (D-746); Brian can change the number.
+- **Brian's words:** (17:52) "all my specimens have to have lat long"; (17:59) "the point is I record coordinates: so that means it would be good to get a warning for any record that doesn't"; (17:51) "I just found out the someone is entering data without Lat long: I think there are 16 specimen"
+- **Reason:** 16 CAS specimens of four collections of 2022 to 2024 (BLF44366, BLF43661, BLF43303, BLF44805) had reached AntWeb without coordinates and nothing said so; they were found by chance on a search. They are on no map, and the place and distribution checks cannot read them.
+- **Status:** current
+- **Applied:** `CoordinatesCheck` (step `coordinatesCheck` of `DailyUpdate.STEPS`, started in `Scheduler` after the box check); tests `CoordinatesCheckDbTest`, `DailyUpdateTest`; docs/runbook.md; class 2 (a new line on an administrators' page and an email to administrators; read-only)
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

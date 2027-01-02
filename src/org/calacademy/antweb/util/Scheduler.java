@@ -318,6 +318,13 @@ public class Scheduler extends AntwebAction {
 					} catch (Exception e) {
 					  s_log.warn("doAction() box check e:" + e);
 					}
+					// CAS specimens of the last years without coordinates (CoordinatesCheck, 2027-01-02): read-only, one query.
+					try {
+					  DailyUpdate.start("coordinatesCheck");
+					  LogMgr.appendLog("compute.log", "  " + CoordinatesCheck.run(connection), true);
+					} catch (Exception e) {
+					  s_log.warn("doAction() coordinates check e:" + e);
+					}
 					// The statistics page (statsPage.do): its tables are counted once a day, here, after the nightly numbers.
 					try {
 					  DailyUpdate.start("statsPage");
