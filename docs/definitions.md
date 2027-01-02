@@ -45,7 +45,7 @@ S-16). The last section lists only what that rule could not settle.
 
 ### D-SYS-1 Taxon inventories and specimen searches
 
-Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
+Decisions: D-746, D-747, D-748, D-749, D-751, D-753, D-754, D-767 ([decisions.md](decisions.md)). The rule above all the others. Parts of it are how
 AntWeb works today and parts are still to be built: the field "Shown" says which. Until a part is built, the definition it
 changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "All specimen names": D-LST-1, D-SP-3, D-NUM-5, D-NAM-9, D-TAX-1, D-LST-4, D-LST-9, D-LST-10, D-LST-13, D-LST-14; each carries a note) describes the pages.
 
@@ -61,9 +61,10 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   additional filters. Automated tests compare the identities of the underlying taxa and specimens across views and verify that
   differences are explained by the applicable rules.
   *Three questions, kept apart on every page:* which taxa are included; which specimens are the evidence within the scope;
-  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (yes); a specimen
+  which images illustrate the taxa. The test case is *Plagiolepis* mu01 in Réunion: on the curated inventory (no, since D-767, 1 Jan 2027: a morphospecies
+  needs a specimen from the place; before: yes); a specimen
   from Réunion in AntWeb (no); images in AntWeb (yes, from elsewhere); in a field guide and in the images of Réunion's inventory
-  (yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
+  (no, with the list, since D-767; before: yes); in a search for specimens collected in Réunion (no); its specimens from elsewhere as points in Réunion (no).
   *Names.* An inventory offers Valid, Curated and All names (the union of listed names and names on specimens). A search
   offers Valid, Curated and All specimen names in every view, a free search included, and a free search opens with All
   specimen names. Curated is the valid taxa plus the curated morphospecies (D-SP-4). A restriction of a search to one named
@@ -71,8 +72,17 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   determination of a listed taxon was reviewed (D-748).
   *Recognition and occurrence.* Taxonomic recognition is global: once a curator has put a morphospecies on any list it is
   curated for all of AntWeb and is treated as a valid species is for membership and distribution, staying a morphospecies
-  (D-SP-4, D-NAM-3). Geographic occurrence needs evidence for the area: an eligible specimen collected there, a curator's
-  entry for that place, an accepted literature record, or an occurrence in a place below it. Inventories add up upward
+  (D-SP-4, D-NAM-3). Geographic occurrence needs evidence for the area. For a valid taxon: an eligible specimen collected there, a curator's
+  entry for that place, AntCat's record, an accepted literature record, or an occurrence in a place below it. For a
+  morphospecies: an eligible AntWeb specimen collected there, and nothing else (D-767, Brian Fisher, 1 Jan 2027: "a valid species can be
+  added based on a source outside of a speicmen (antcat, another publiation, another museum) but a morphospecies requires a
+  speicmen"). What the daily update does about it: a curator's entry of a morphospecies leaves the list of a country or state
+  when no such specimen is there, and the rows that entry passed up to the subregion and region go when no place below has
+  the name; each removal is recorded, and the morphospecies stays curated (recognized). Not judged by the daily update, so
+  still on their lists without a specimen: Borneo, Micronesia, Barrow Island and Macaronesia (islands and regions whose
+  specimens are recorded under the political countries); any place AntWeb has no specimen from; a curator's own entry on a
+  subregion or region; a row of a morphospecies from a source other than a curator (to be counted on production before
+  anything is done about it); project lists. Inventories add up upward
   (province, country, bioregion, global), each taxon once. A curator's entry for another country alone puts a taxon on no
   other country's list. The source of an occurrence is shown; a taxon known in a place from specimens only is no warning.
   Absence from a list is never a red flag by itself (D-NUM-6) (D-749). A red-flagged specimen alone puts no taxon on a list, and
@@ -80,12 +90,13 @@ changes (D-LST-4, D-IMG-7, and every definition that names the inventory view "A
   *Images.* The default image of a taxon is its representative image from all of AntWeb (D-IMG-7, D-IMG-8); a choice limits
   images to the scope ("Réunion only", "This museum", "This project", "This search"); "Only taxa with images" is a separate
   choice (D-747).
-  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a name from a
-  curated inventory.
+  *Not included:* an image is never evidence of occurrence; the absence of a specimen in AntWeb never removes a valid name
+  from a curated inventory (a morphospecies: see Recognition and occurrence, D-767).
 - **Settled:** 2026-12-30 (D-746 to D-753; D-750 withdrawn the same day). D-SP-4 is kept: checked on production, Tapinoma mg04
   is in Comoros' Curated view through 14 Comoros specimens with a curator's entry only on Madagascar's list.
 - **Shown:** *Works today:* curated morphospecies are recognized for all of AntWeb and a place's Curated view holds those with
-  a specimen, a curator's entry or a literature record there; inventories add up upward (checked: Madagascar to Malagasy);
+  a specimen there, and no longer those a curator entered for a country or state with no specimen from it (since D-767,
+  1 Jan 2027; the lists the daily update does not judge are named under Recognition and occurrence); inventories add up upward (checked: Madagascar to Malagasy);
   View images and Compare images take images from all of AntWeb by default (D-IMG-7). *Still to build:* the tools of an
   inventory staying in the inventory (View images, Compare images and Field guide of a place, museum, bioregion or project do since
   D-747's first part; Map and Download do not); the Names setting on every view of a search
@@ -616,17 +627,20 @@ Decisions: D-732 (taxon policy, version 1.0) ([decisions.md](decisions.md)).
 ### D-SP-4 Curated morphospecies
 
 > Kept and clarified by D-SYS-1 (D-749, 30 Dec 2026): recognition is global; "where its specimens were collected" is the evidence of occurrence in that place, not a second act of curation.
+> Changed by D-767 (1 Jan 2027). Settled text: "a morphospecies is curated when it is on any list entry a curator wrote". Now also: a morphospecies stays curated after the daily update took its curator's entry off a list for want of a specimen from that place (its name is kept in the table morphospecies_recognized), and a morphogenus stays curated through such a morphospecies. Reason, Brian Fisher: "a morphospecies requires a speicmen"; curation recognizes the code, specimens give its distribution. A morphospecies whose specimens are later moved to another name (a new genus) is a new name: it is curated when a curator enters it.
 
 - **Definition:** a morphospecies is curated when it is on any list entry a curator wrote (sources curator,
   speciesList, speciesListTool, speciesListUpload). Once curated it is in the Curated view of every place where it
   is on the list or where its specimens were collected. A curator who removes it from one place's list takes it off
-  that place only; un-curating it everywhere is an admin action. Any curator may curate and may edit any place's
+  that place only; un-curating it everywhere is an admin action (its curators' entries removed and its row deleted from
+  morphospecies_recognized; there is no page for it). Any curator may curate and may edit any place's
   list; every change is recorded with the curator and the date.
 - **Settled:** 2026-11-02; list design rules "Curated morphospecies"; numbers.md "Views of lists".
 - **Shown:** the Curated view of every list; the row "Taxa: species, subspecies and morphospecies" of place pages (D-732).
 - **Shared rule:** `ListView.vettedCondition` (`src/org/calacademy/antweb/ListView.java:104`) with
-  `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`).
-- **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`.
+  `CuratorTaxonSetDb.CURATOR_SOURCES` (`src/org/calacademy/antweb/home/CuratorTaxonSetDb.java:42`) and
+  `MorphoLocalSpecimen.recognizedCondition` (`src/org/calacademy/antweb/home/MorphoLocalSpecimen.java`).
+- **Test:** `junit:ListViewTest`; `junit:PlaceTaxonNotesDbTest`; `junit:MorphoLocalSpecimenDbTest`.
 
 ### D-SP-5 Valid living ant species (home page)
 

@@ -165,6 +165,11 @@ public class LoginMgr extends Manager {
             s_log.error("startPasswordConversion() status_act not created e:" + e);
           }
           try {
+            org.calacademy.antweb.home.MorphoLocalSpecimen.ensureSchema(conn);   // morphospecies_recognized (D-767): as above
+          } catch (SQLException e) {
+            s_log.error("startPasswordConversion() morphospecies_recognized not created e:" + e);
+          }
+          try {
             // daily_update_step (the Daily update page, 2026-11-07), on this connection of its own
             DailyUpdateDb.ensureSchema(conn);
           } catch (SQLException e) {

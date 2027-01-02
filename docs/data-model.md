@@ -208,6 +208,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `bioregion_taxon` | [5](#bioregion_taxon) | in use |
 | `geolocale_taxon_dispute` | [5](#geolocale_taxon_dispute) | in use |
 | `geolocale_taxon_kept` | [5](#geolocale_taxon_kept) | in use (2026-12-31) |
+| `morphospecies_recognized` | [5](#morphospecies_recognized) | in use (2027-01-01) |
 | `proj_taxon_dispute` | [5](#proj_taxon_dispute) | in use |
 | `geolocale_taxon_log`, `geolocale_taxon_log_detail` | [5](#geolocale_taxon_log) | in use |
 | `proj_taxon_log`, `proj_taxon_log_detail` | [5](#proj_taxon_log) | in use |
@@ -764,6 +765,24 @@ rebuild takes those out that still have a passed-up curator source, makes them a
 are there, puts back the ones something else stands for (the name on a place below; for a genus or subfamily, a row
 under it), and records the rest in `list_removal_log` (job "daily update: the province entry behind this row was
 removed").
+
+### `morphospecies_recognized`
+
+Morphospecies a curator recognized through a list entry that has since left its list (decision D-767; class
+`home.MorphoLocalSpecimen`). A morphospecies stays on a place's list only while an AntWeb specimen from the place
+carries the name; before the daily update takes a curator's entry off, it writes the name here, so the name stays
+curated wherever its specimens are.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `taxon_name` | varchar(128), as in `taxon` | the morphospecies (key) |
+| `geolocale_id` | int | the place whose list the first such entry was on |
+| `source` | varchar(64) | the source that entry had |
+| `recorded` | datetime | when it was written |
+
+Written by the daily rebuild of the place lists (`MorphoLocalSpecimen.remove`); read by `ListView.vettedCondition`
+(the Curated view and the curated counts). Never emptied. The removed list rows themselves are in `list_removal_log`.
+Created when the site starts (`LoginMgr`); record: `db/upgrade/9.6.0/2027-01-01-morphospecies-recognized.sql`.
 
 ### `proj_taxon_dispute`
 

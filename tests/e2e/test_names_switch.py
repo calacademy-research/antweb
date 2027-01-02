@@ -107,11 +107,14 @@ def test_view_images_of_a_list_keeps_the_taxa_of_the_list(place):
     assert numbers["curated"] + (int(without.group(1).replace(",", "")) if without else 0) == listed, (numbers, line)
 
 
-def test_reunion_keeps_plagiolepis_mu01():
+def test_reunion_no_longer_lists_plagiolepis_mu01():
+    """The test case of D-SYS-1, turned round by D-767 (Brian Fisher, 1 Jan 2027: "a morphospecies requires a
+    speicmen"): no AntWeb specimen from Reunion has the name, so it is off Reunion's curated list and off the views
+    opened from that list. (Until then: "I expect to retain all 59 taxa, including Plagiolepis mu01", D-747.)"""
     text = _get(_tool(_get("/taxonomicPage.do?rank=species&countryName=Reunion"), "place_view_images"))
     line = _html.unescape(re.search(r'<p id="listed_line"[^>]*>(.*?)</p>', text, re.S).group(1))
     assert "Species list of" in line and "mu01" not in line, line   # the line names the taxa WITHOUT images
-    assert "plagiolepis mu01" in text.lower()
+    assert "plagiolepis mu01" not in text.lower()
 
 
 def test_a_place_list_hands_its_choice_on():
@@ -121,9 +124,10 @@ def test_a_place_list_hands_its_choice_on():
     assert shown == ["valid"]
 
 
-@pytest.mark.parametrize("choice, label, mu01", (("", "Curated", True), ("&statusSet=valid", "Valid", False)))
+@pytest.mark.parametrize("choice, label, mu01", (("", "Curated", False), ("&statusSet=valid", "Valid", False)))
 def test_the_field_guide_of_a_list_has_its_names(choice, label, mu01):
-    """D-747: the Field guide of Reunion's list keeps the setting Names; Plagiolepis mu01 is on the curated list."""
+    """D-747: the Field guide of Reunion's list keeps the setting Names. Plagiolepis mu01 was on the curated list until
+    D-767 (1 Jan 2027: a morphospecies needs a specimen from the place); it is in neither guide now."""
     page = _get("/taxonomicPage.do?rank=species&countryName=Reunion" + choice)
     hrefs = [_html.unescape(h) for h in re.findall(r'href="([^"]*fieldGuide\.do\?[^"]*rank=species[^"]*)"', page)]
     assert len(hrefs) == 1 and re.findall(r"&statusSet=\w+", hrefs[0]) == ([choice] if choice else []), hrefs

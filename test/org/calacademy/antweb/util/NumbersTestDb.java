@@ -63,7 +63,8 @@ public final class NumbersTestDb {
     static final String[] TABLES = {"taxon", "specimen", "image", "geolocale", "geolocale_taxon", "project", "proj_taxon", "museum",
         "museum_taxon", "bioregion", "bioregion_taxon", "place_image_count", "statistics", "upload", "specimen_name_update", "ant_group",
         "description_edit", "image_upload", "image_uploaded", "description_hist", "object_edit", "object_hist", "group_count", "artist",
-        "geolocale_taxon_dispute", "proj_taxon_dispute", "place_genus_curation", "place_specimen_name", "imaging_progress", "imaging_unimaged"};
+        "geolocale_taxon_dispute", "proj_taxon_dispute", "place_genus_curation", "place_specimen_name", "imaging_progress", "imaging_unimaged",
+        "morphospecies_recognized"};
 
     /** Curator numbers as LoginMgr has them for the fixture (login 5): uploads, description edits, image uploads, images uploaded. */
     public static java.util.Map<Integer, int[]> curatorNumbers() {
@@ -110,6 +111,9 @@ public final class NumbersTestDb {
         // source (2026-11-02, the views): a curator's entry vets a morphospecies (ListView.vettedCondition)
         exec(c, "create table geolocale_taxon (geolocale_id int, " + LIST_COLUMNS + ", is_endemic tinyint default 0, is_introduced tinyint default 0,"
             + " source varchar(30), primary key (geolocale_id, taxon_name), key taxon_name (taxon_name))");
+        // read by ListView.vettedCondition (D-767, 1 Jan 2027): recognition of a morphospecies outlives its list entry
+        exec(c, "create table morphospecies_recognized (taxon_name varchar(128) not null, geolocale_id int null, source varchar(64) null,"
+            + " recorded datetime not null, primary key (taxon_name))");
         exec(c, "create table geolocale_taxon_dispute (geolocale_id int, taxon_name varchar(128), source varchar(30), rev int, curator_id int,"
             + " created timestamp null)");
         exec(c, "create table project (project_name varchar(64) primary key, is_live tinyint, scope varchar(20) default 'PROJECT', " + PLACE_COLUMNS + ")");

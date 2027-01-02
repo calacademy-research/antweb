@@ -122,8 +122,11 @@ public final class ListView {
             + "exists (select 1 from taxon vts join geolocale_taxon vgs on vgs.taxon_name = vts.taxon_name where " + sameGenus
             + " and vgs.source in " + sources + ")"
             + " or exists (select 1 from taxon vts join proj_taxon vpts on vpts.taxon_name = vts.taxon_name where " + sameGenus
-            + " and vpts.source in " + sources + " and vpts.project_name not in " + sys + ")))";
-        return "(" + own + " or " + under + ")";
+            + " and vpts.source in " + sources + " and vpts.project_name not in " + sys + ")"
+            + " or " + org.calacademy.antweb.home.MorphoLocalSpecimen.recognizedSpeciesOfGenusCondition(alias) + "))";
+        // Recognition outlives the entry: a morphospecies whose curator's entry left a list because no specimen from that
+        // place has the name any more stays curated (D-767; home.MorphoLocalSpecimen writes the name down first).
+        return "(" + own + " or " + org.calacademy.antweb.home.MorphoLocalSpecimen.recognizedCondition(alias) + " or " + under + ")";
     }
 
     /**
